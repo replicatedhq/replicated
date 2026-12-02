@@ -1,0 +1,28 @@
+cli/cmd/enterprise_portal_preview.go
+  s_29b59f6f11fbaf::t_e27e58177f8c46 218-226,229-233,235,237-238,240-242,245,249
+  s_29b59f6f11fbaf::t_7d2acb94b37a9c 332-344,351-384,393,395,407-410
+  s_29b59f6f11fbaf::t_5b4cc1e1cd2713 227-228
+  s_29b59f6f11fbaf::t_dae0604851d640 422
+  s_29b59f6f11fbaf::t_19e146610956e5 64-65
+  s_29b59f6f11fbaf::t_2b6f1f080eb1c1 29-33,35-40
+  s_29b59f6f11fbaf::t_2880201816dcb4 236
+  s_29b59f6f11fbaf::t_53dece21332f4e 7
+cli/cmd/enterprise_portal_preview_test.go
+  s_29b59f6f11fbaf::t_19e7b31412c5d7 178-180,183,187-211
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.5",
+  "base_commit_sha": "ff787b0b06e6a9c9648e618092fb73290bc37522",
+  "prompts": {},
+  "sessions": {
+    "s_29b59f6f11fbaf": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "a87c7996-9a28-4426-b07d-62256e41573f",
+        "model": "unknown"
+      },
+      "human_author": "Lawrence Lee Keener <lawrence@replicated.com>"
+    }
+  }
+}
