@@ -1,10 +1,17 @@
 package cmd
 
 import (
+	"archive/tar"
+	"bytes"
+	"io"
+	"path"
+	"strings"
 	"testing"
+	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func TestCustomerToPreviewLicense_HelmInstallEnabled(t *testing.T) {
@@ -166,4 +173,48 @@ func TestCustomerToPreviewLicense_AllCapabilities(t *testing.T) {
 	assert.True(t, pl.IsHelmInstallEnabled)
 	assert.True(t, pl.IsKurlInstallEnabled)
 	assert.True(t, pl.IsHelmAirgapEnabled)
+}
+
+func TestComposeTemplateKeepsCustomerDataAndTokenOutOfEnv(t *testing.T) {
+	tmpl, err := template.New("compose").Parse(composeTemplate)
+	require.NoError(t, err)
+	var out bytes.Buffer
+	require.NoError(t, tmpl.Execute(&out, composeTemplateData{AppSlug: "app", Port: 3000, AbsPath: "/content", Image: "img"}))
+
+	assert.NotContains(t, out.String(), "EP_PREVIEW_CUSTOMERS_JSON")
+	assert.NotContains(t, out.String(), "REPLICATED_API_TOKEN")
+	assert.Contains(t, out.String(), "REPLICATED_APP=app")
+}
+
+func TestComposeArgs(t *testing.T) {
+	// --force-recreate keeps a previous run's copied customers out of a run
+	// without customers (no token, or the fetch failed).
+	assert.Equal(t, []string{"compose", "-f", "c.yml", "create", "--force-recreate", "--pull", "always"}, composeCreateArgs("c.yml", true))
+	assert.Equal(t, []string{"compose", "-f", "c.yml", "create", "--force-recreate"}, composeCreateArgs("c.yml", false))
+	assert.Equal(t, []string{"compose", "-f", "c.yml", "up"}, composeUpArgs("c.yml"))
+}
+
+// A list far beyond the 128 KiB single-env-string limit must survive the
+// archive intact, at the path the preview image reads.
+func TestPreviewCustomersTar(t *testing.T) {
+	payload := []byte(`[{"customerId":"` + strings.Repeat("x", 300*1024) + `"}]`)
+	archive, err := previewCustomersTar(payload)
+	require.NoError(t, err)
+
+	tr := tar.NewReader(bytes.NewReader(archive))
+	dir, err := tr.Next()
+	require.NoError(t, err)
+	assert.Equal(t, byte(tar.TypeDir), dir.Typeflag)
+	assert.Equal(t, "ep-preview/", dir.Name)
+
+	file, err := tr.Next()
+	require.NoError(t, err)
+	assert.Equal(t, "ep-preview/customers.json", file.Name)
+	assert.Equal(t, "/run/ep-preview/customers.json", path.Join(previewCustomersRoot, file.Name))
+	got, err := io.ReadAll(tr)
+	require.NoError(t, err)
+	assert.Equal(t, payload, got)
+
+	_, err = tr.Next()
+	assert.Equal(t, io.EOF, err)
 }

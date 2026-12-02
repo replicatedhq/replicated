@@ -1,8 +1,9 @@
 package cmd
 
 import (
+	"archive/tar"
+	"bytes"
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -23,6 +24,16 @@ import (
 )
 
 const defaultPreviewImage = "registry.replicated.com/library/enterprise-portal-vendor-preview:latest"
+
+// The preview image reads the customer list from this file. It is copied into
+// the created container rather than passed as an env var: Linux rejects any
+// single env string over 128 KiB at exec, which apps with ~90 customers exceed.
+const (
+	previewService       = "ep-preview"
+	previewCustomersRoot = "/run"
+	previewCustomersDir  = "ep-preview"
+	previewCustomersFile = "customers.json"
+)
 
 // Bind the host port to 127.0.0.1 so the preview (including the customer
 // dropdown) isn't reachable from the local network — otherwise anyone on the
@@ -45,8 +56,6 @@ services:
     environment:
       - PORT={{.Port}}
       - REPLICATED_APP={{.AppSlug}}
-      - REPLICATED_API_TOKEN=${REPLICATED_API_TOKEN}
-      - EP_PREVIEW_CUSTOMERS_JSON=${EP_PREVIEW_CUSTOMERS_JSON}
 `
 
 type composeTemplateData struct {
@@ -130,7 +139,7 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 			token = creds.APIToken
 			// If the token came from a profile, the profile may also point at a
 			// non-default vendor API (staging, a namespace, etc). Resolve it so
-			// buildPreviewCustomersEnv hits the same environment the token is for.
+			// buildPreviewCustomersJSON hits the same environment the token is for.
 			if creds.IsProfile && profileName != "" {
 				if origins, err := credentials.ResolveOriginsFromProfileName(profileName); err == nil && origins.VendorAPI != "" {
 					platformOrigin = strings.TrimRight(origins.VendorAPI, "/")
@@ -181,13 +190,13 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 
 	// Pre-fetch the real customer list + licenses so the preview toolbar can
 	// offer a switcher. Without a token we skip this and the switcher is hidden.
-	customersB64 := ""
+	var customersJSON []byte
 	if token != "" {
-		b64, err := buildPreviewCustomersEnv(cmd.Context(), appSlug, token)
+		raw, err := buildPreviewCustomersJSON(cmd.Context(), appSlug, token)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: could not fetch customers (%v) — switcher will be hidden\n", err)
 		} else {
-			customersB64 = b64
+			customersJSON = raw
 			fmt.Fprintf(os.Stderr, "Loaded customers — switcher available in preview UI\n")
 		}
 	} else {
@@ -197,21 +206,29 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 
 	// Only auto-pull when using the default (registry) image. A custom --image
 	// is likely a locally-built tag that won't exist in any registry.
-	dockerArgs := []string{"compose", "-f", composePath, "up"}
-	if image == defaultPreviewImage {
-		dockerArgs = append(dockerArgs, "--pull", "always")
+	pull := image == defaultPreviewImage
+
+	// Create a fresh container (pulling as `up` used to), copy the customer list
+	// in, then let `up` start that same container. Nothing is written to the
+	// host and no customer data travels in the environment. Recreating every
+	// time keeps a previous run's customers out of a run that has none.
+	if err := runDocker(nil, composeCreateArgs(composePath, pull)...); err != nil {
+		os.Remove(composePath)
+		if isInterrupt(err) {
+			return nil
+		}
+		return errors.Wrap(err, "docker compose create")
 	}
-	dockerCmd := exec.Command("docker", dockerArgs...)
+	if len(customersJSON) > 0 {
+		if err := copyPreviewCustomers(composePath, customersJSON); err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: could not pass customers to the preview (%v) — switcher will be hidden\n", err)
+		}
+	}
+
+	dockerCmd := exec.Command("docker", composeUpArgs(composePath)...)
 	dockerCmd.Stdout = os.Stdout
 	dockerCmd.Stderr = os.Stderr
 	dockerCmd.Stdin = os.Stdin
-	// Pass the resolved token to docker compose via env; the compose file
-	// interpolates ${REPLICATED_API_TOKEN} so it lands inside the container.
-	// Keeping it out of the compose file on disk avoids leaking secrets there.
-	dockerCmd.Env = append(os.Environ(),
-		"REPLICATED_API_TOKEN="+token,
-		"EP_PREVIEW_CUSTOMERS_JSON="+customersB64,
-	)
 
 	if err := dockerCmd.Run(); err != nil {
 		// Clean up compose file on error
@@ -294,24 +311,89 @@ type previewEntitlementValue struct {
 	Value string `json:"value"`
 }
 
-// buildPreviewCustomersEnv fetches the app + its customers from the vendor API
-// and returns a base64-encoded JSON array of License-shaped objects suitable
-// for the EP_PREVIEW_CUSTOMERS_JSON env var.
-func buildPreviewCustomersEnv(ctx context.Context, appSlug, token string) (string, error) {
+func composeCreateArgs(composePath string, pull bool) []string {
+	args := []string{"compose", "-f", composePath, "create", "--force-recreate"}
+	if pull {
+		args = append(args, "--pull", "always")
+	}
+	return args
+}
+
+// composeUpArgs starts the container composeCreateArgs made; it never pulls,
+// since a newer image would make `up` recreate it and drop the copied file.
+func composeUpArgs(composePath string) []string {
+	return []string{"compose", "-f", composePath, "up"}
+}
+
+// runDocker runs docker with the user's terminal attached, so pull progress and
+// errors look the same as they do from `docker compose up`.
+func runDocker(stdin []byte, args ...string) error {
+	c := exec.Command("docker", args...)
+	c.Stdout = os.Stdout
+	c.Stderr = os.Stderr
+	if stdin != nil {
+		c.Stdin = bytes.NewReader(stdin)
+	}
+	return c.Run()
+}
+
+// copyPreviewCustomers copies the customer list into the created preview
+// container. Plain `docker cp` is used because `docker compose cp` from stdin
+// is missing in older Compose releases.
+func copyPreviewCustomers(composePath string, customersJSON []byte) error {
+	out, err := exec.Command("docker", "compose", "-f", composePath, "ps", "-aq", previewService).Output()
+	if err != nil {
+		return errors.Wrap(err, "find preview container")
+	}
+	containerID := strings.TrimSpace(string(out))
+	if containerID == "" {
+		return errors.New("preview container not found")
+	}
+	archive, err := previewCustomersTar(customersJSON)
+	if err != nil {
+		return err
+	}
+	return runDocker(archive, "cp", "-", containerID+":"+previewCustomersRoot)
+}
+
+// previewCustomersTar wraps the customer list in the tar stream `docker cp -`
+// expects. The directory entry makes the copy independent of the image layout.
+func previewCustomersTar(customersJSON []byte) ([]byte, error) {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	now := time.Now()
+	if err := tw.WriteHeader(&tar.Header{Typeflag: tar.TypeDir, Name: previewCustomersDir + "/", Mode: 0o755, ModTime: now}); err != nil {
+		return nil, errors.Wrap(err, "write customers archive")
+	}
+	if err := tw.WriteHeader(&tar.Header{Typeflag: tar.TypeReg, Name: previewCustomersDir + "/" + previewCustomersFile, Mode: 0o644, Size: int64(len(customersJSON)), ModTime: now}); err != nil {
+		return nil, errors.Wrap(err, "write customers archive")
+	}
+	if _, err := tw.Write(customersJSON); err != nil {
+		return nil, errors.Wrap(err, "write customers archive")
+	}
+	if err := tw.Close(); err != nil {
+		return nil, errors.Wrap(err, "write customers archive")
+	}
+	return buf.Bytes(), nil
+}
+
+// buildPreviewCustomersJSON fetches the app + its customers from the vendor API
+// and returns a JSON array of License-shaped objects for the preview image.
+func buildPreviewCustomersJSON(ctx context.Context, appSlug, token string) ([]byte, error) {
 	httpClient := platformclient.NewHTTPClient(platformOrigin, token)
 	client := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
 
 	app, err := client.GetApp(ctx, appSlug, true)
 	if err != nil {
-		return "", errors.Wrap(err, "get app")
+		return nil, errors.Wrap(err, "get app")
 	}
 	if app == nil {
-		return "", errors.Errorf("app %q not found", appSlug)
+		return nil, errors.Errorf("app %q not found", appSlug)
 	}
 
 	customers, err := client.ListCustomers(app.ID, false)
 	if err != nil {
-		return "", errors.Wrap(err, "list customers")
+		return nil, errors.Wrap(err, "list customers")
 	}
 
 	out := make([]previewLicense, 0, len(customers))
@@ -321,9 +403,9 @@ func buildPreviewCustomersEnv(ctx context.Context, appSlug, token string) (strin
 
 	raw, err := json.Marshal(out)
 	if err != nil {
-		return "", errors.Wrap(err, "encode customers")
+		return nil, errors.Wrap(err, "encode customers")
 	}
-	return base64.StdEncoding.EncodeToString(raw), nil
+	return raw, nil
 }
 
 func customerToPreviewLicense(app *types.App, c types.Customer) previewLicense {
