@@ -7,7 +7,6 @@ import (
 	"path"
 	"strings"
 	"testing"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
@@ -175,23 +174,39 @@ func TestCustomerToPreviewLicense_AllCapabilities(t *testing.T) {
 	assert.True(t, pl.IsHelmAirgapEnabled)
 }
 
-func TestComposeTemplateKeepsCustomerDataAndTokenOutOfEnv(t *testing.T) {
-	tmpl, err := template.New("compose").Parse(composeTemplate)
-	require.NoError(t, err)
-	var out bytes.Buffer
-	require.NoError(t, tmpl.Execute(&out, composeTemplateData{AppSlug: "app", Port: 3000, AbsPath: "/content", Image: "img"}))
-
-	assert.NotContains(t, out.String(), "EP_PREVIEW_CUSTOMERS_JSON")
-	assert.NotContains(t, out.String(), "REPLICATED_API_TOKEN")
-	assert.Contains(t, out.String(), "REPLICATED_APP=app")
-}
-
 func TestComposeArgs(t *testing.T) {
+	// Images without the label get the original single `up`, unchanged.
+	assert.Equal(t, []string{"compose", "-f", "c.yml", "up", "--pull", "always"}, legacyComposeUpArgs("c.yml", true))
+	assert.Equal(t, []string{"compose", "-f", "c.yml", "up"}, legacyComposeUpArgs("c.yml", false))
 	// --force-recreate keeps a previous run's copied customers out of a run
 	// without customers (no token, or the fetch failed).
-	assert.Equal(t, []string{"compose", "-f", "c.yml", "create", "--force-recreate", "--pull", "always"}, composeCreateArgs("c.yml", true))
-	assert.Equal(t, []string{"compose", "-f", "c.yml", "create", "--force-recreate"}, composeCreateArgs("c.yml", false))
+	assert.Equal(t, []string{"compose", "-f", "c.yml", "create", "--force-recreate"}, composeCreateArgs("c.yml"))
 	assert.Equal(t, []string{"compose", "-f", "c.yml", "up"}, composeUpArgs("c.yml"))
+}
+
+func TestCustomersFileLabelSet(t *testing.T) {
+	tests := []struct {
+		name   string
+		labels string
+		want   bool
+	}{
+		{name: "label at the copied path", labels: `{"` + previewCustomersLabel + `":"` + previewCustomersPath + `"}`, want: true},
+		{name: "older image without labels", labels: `null`},
+		{name: "other labels only", labels: `{"org.opencontainers.image.version":"1"}`},
+		{name: "label at another path", labels: `{"` + previewCustomersLabel + `":"/elsewhere.json"}`},
+		{name: "unparseable inspect output", labels: `<no value>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, customersFileLabelSet([]byte(tt.labels)))
+		})
+	}
+}
+
+func TestPreviewEnvSetsComposeVariables(t *testing.T) {
+	env := previewEnv("tok", "abc")
+	assert.Contains(t, env, "REPLICATED_API_TOKEN=tok")
+	assert.Contains(t, env, "EP_PREVIEW_CUSTOMERS_JSON=abc")
 }
 
 // A list far beyond the 128 KiB single-env-string limit must survive the

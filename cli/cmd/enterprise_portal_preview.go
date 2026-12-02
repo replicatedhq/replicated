@@ -4,6 +4,7 @@ import (
 	"archive/tar"
 	"bytes"
 	"context"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"net"
@@ -25,14 +26,18 @@ import (
 
 const defaultPreviewImage = "registry.replicated.com/library/enterprise-portal-vendor-preview:latest"
 
-// The preview image reads the customer list from this file. It is copied into
-// the created container rather than passed as an env var: Linux rejects any
-// single env string over 128 KiB at exec, which apps with ~90 customers exceed.
+// Newer preview images read the customer list from a file, which the CLI copies
+// into the created container: Linux rejects any single env string over 128 KiB
+// at exec, which apps with ~90 customers exceed. Such images carry this label
+// with the file's path. Images without it get the original env var flow, so an
+// older image behaves exactly as before.
 const (
-	previewService       = "ep-preview"
-	previewCustomersRoot = "/run"
-	previewCustomersDir  = "ep-preview"
-	previewCustomersFile = "customers.json"
+	previewService        = "ep-preview"
+	previewCustomersLabel = "com.replicated.ep-preview.customers-file"
+	previewCustomersRoot  = "/run"
+	previewCustomersDir   = "ep-preview"
+	previewCustomersFile  = "customers.json"
+	previewCustomersPath  = previewCustomersRoot + "/" + previewCustomersDir + "/" + previewCustomersFile
 )
 
 // Bind the host port to 127.0.0.1 so the preview (including the customer
@@ -56,6 +61,8 @@ services:
     environment:
       - PORT={{.Port}}
       - REPLICATED_APP={{.AppSlug}}
+      - REPLICATED_API_TOKEN=${REPLICATED_API_TOKEN}
+      - EP_PREVIEW_CUSTOMERS_JSON=${EP_PREVIEW_CUSTOMERS_JSON}
 `
 
 type composeTemplateData struct {
@@ -208,27 +215,38 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 	// is likely a locally-built tag that won't exist in any registry.
 	pull := image == defaultPreviewImage
 
-	// Create a fresh container (pulling as `up` used to), copy the customer list
-	// in, then let `up` start that same container. Nothing is written to the
-	// host and no customer data travels in the environment. Recreating every
-	// time keeps a previous run's customers out of a run that has none.
-	if err := runDocker(nil, composeCreateArgs(composePath, pull)...); err != nil {
-		os.Remove(composePath)
-		if isInterrupt(err) {
-			return nil
+	// Pass the resolved token to docker compose via env; the compose file
+	// interpolates ${REPLICATED_API_TOKEN} so it lands inside the container.
+	// Keeping it out of the compose file on disk avoids leaking secrets there.
+	customersEnv := ""
+	upArgs := legacyComposeUpArgs(composePath, pull)
+	if previewImageReadsCustomersFile(composePath, image, pull) {
+		// Create a fresh container, copy the customer list in, then let `up`
+		// start that same container. Nothing is written to the host. Recreating
+		// every time keeps a previous run's customers out of a run that has none.
+		env := previewEnv(token, "")
+		if err := runDocker(env, nil, composeCreateArgs(composePath)...); err != nil {
+			os.Remove(composePath)
+			if isInterrupt(err) {
+				return nil
+			}
+			return errors.Wrap(err, "docker compose create")
 		}
-		return errors.Wrap(err, "docker compose create")
-	}
-	if len(customersJSON) > 0 {
-		if err := copyPreviewCustomers(composePath, customersJSON); err != nil {
-			fmt.Fprintf(os.Stderr, "Warning: could not pass customers to the preview (%v) — switcher will be hidden\n", err)
+		if len(customersJSON) > 0 {
+			if err := copyPreviewCustomers(env, composePath, customersJSON); err != nil {
+				fmt.Fprintf(os.Stderr, "Warning: could not pass customers to the preview (%v) — switcher will be hidden\n", err)
+			}
 		}
+		upArgs = composeUpArgs(composePath)
+	} else if len(customersJSON) > 0 {
+		customersEnv = base64.StdEncoding.EncodeToString(customersJSON)
 	}
 
-	dockerCmd := exec.Command("docker", composeUpArgs(composePath)...)
+	dockerCmd := exec.Command("docker", upArgs...)
 	dockerCmd.Stdout = os.Stdout
 	dockerCmd.Stderr = os.Stderr
 	dockerCmd.Stdin = os.Stdin
+	dockerCmd.Env = previewEnv(token, customersEnv)
 
 	if err := dockerCmd.Run(); err != nil {
 		// Clean up compose file on error
@@ -311,12 +329,57 @@ type previewEntitlementValue struct {
 	Value string `json:"value"`
 }
 
-func composeCreateArgs(composePath string, pull bool) []string {
-	args := []string{"compose", "-f", composePath, "create", "--force-recreate"}
+// previewEnv is the environment every docker compose call gets, so the compose
+// file's ${...} references resolve the same way in each step.
+func previewEnv(token, customersEnv string) []string {
+	return append(os.Environ(),
+		"REPLICATED_API_TOKEN="+token,
+		"EP_PREVIEW_CUSTOMERS_JSON="+customersEnv,
+	)
+}
+
+// legacyComposeUpArgs is the original single `up`, used for images that do not
+// read the customers file.
+func legacyComposeUpArgs(composePath string, pull bool) []string {
+	args := []string{"compose", "-f", composePath, "up"}
 	if pull {
 		args = append(args, "--pull", "always")
 	}
 	return args
+}
+
+// previewImageReadsCustomersFile pulls the image when the original flow would
+// have, then reports whether it carries the customers-file label. Any failure
+// returns false, so the original flow runs and reports it as it always has.
+func previewImageReadsCustomersFile(composePath, image string, pull bool) bool {
+	if pull {
+		// `docker compose pull` exists in every Compose v2 release; the
+		// `--pull` flag on `create` only arrived in v2.8.
+		if err := runDocker(previewEnv("", ""), nil, "compose", "-f", composePath, "pull"); err != nil {
+			return false
+		}
+	}
+	out, err := exec.Command("docker", "image", "inspect", "--format", "{{json .Config.Labels}}", image).Output()
+	if err != nil {
+		return false
+	}
+	return customersFileLabelSet(out)
+}
+
+// customersFileLabelSet reports whether the image labels (as JSON) declare the
+// customers file at the path this CLI copies it to.
+func customersFileLabelSet(labelsJSON []byte) bool {
+	var labels map[string]string
+	if err := json.Unmarshal(labelsJSON, &labels); err != nil {
+		return false
+	}
+	return labels[previewCustomersLabel] == previewCustomersPath
+}
+
+// composeCreateArgs makes a fresh container. It never pulls: the image was
+// already pulled, and `create --pull` needs Compose v2.8 or later.
+func composeCreateArgs(composePath string) []string {
+	return []string{"compose", "-f", composePath, "create", "--force-recreate"}
 }
 
 // composeUpArgs starts the container composeCreateArgs made; it never pulls,
@@ -327,8 +390,9 @@ func composeUpArgs(composePath string) []string {
 
 // runDocker runs docker with the user's terminal attached, so pull progress and
 // errors look the same as they do from `docker compose up`.
-func runDocker(stdin []byte, args ...string) error {
+func runDocker(env []string, stdin []byte, args ...string) error {
 	c := exec.Command("docker", args...)
+	c.Env = env
 	c.Stdout = os.Stdout
 	c.Stderr = os.Stderr
 	if stdin != nil {
@@ -340,8 +404,10 @@ func runDocker(stdin []byte, args ...string) error {
 // copyPreviewCustomers copies the customer list into the created preview
 // container. Plain `docker cp` is used because `docker compose cp` from stdin
 // is missing in older Compose releases.
-func copyPreviewCustomers(composePath string, customersJSON []byte) error {
-	out, err := exec.Command("docker", "compose", "-f", composePath, "ps", "-aq", previewService).Output()
+func copyPreviewCustomers(env []string, composePath string, customersJSON []byte) error {
+	ps := exec.Command("docker", "compose", "-f", composePath, "ps", "-aq", previewService)
+	ps.Env = env
+	out, err := ps.Output()
 	if err != nil {
 		return errors.Wrap(err, "find preview container")
 	}
@@ -353,7 +419,7 @@ func copyPreviewCustomers(composePath string, customersJSON []byte) error {
 	if err != nil {
 		return err
 	}
-	return runDocker(archive, "cp", "-", containerID+":"+previewCustomersRoot)
+	return runDocker(env, archive, "cp", "-", containerID+":"+previewCustomersRoot)
 }
 
 // previewCustomersTar wraps the customer list in the tar stream `docker cp -`
