@@ -1,0 +1,32 @@
+cli/cmd/enterprise_portal_preview_metadata_test.go
+  s_eb29d37ca5b7fe::t_9d415af052bb69 4,9,17-18,22-25,29-44,55,57,59,61,79,84,86,97,102,104,106,109,125,131,137,139,143,145-152,154-162,165-171,173-180,182-197
+cli/cmd/enterprise_portal_preview.go
+  s_eb29d37ca5b7fe::t_2dfcc25d3c27b2 194
+cli/cmd/enterprise_portal_preview_metadata.go
+  s_eb29d37ca5b7fe::t_5cbcdcfba5989b 120-138,143,146,149-150
+  s_eb29d37ca5b7fe::t_213c253b4934bf 119
+  s_eb29d37ca5b7fe::t_1eac73f48a7262 139-142
+  s_eb29d37ca5b7fe::t_23d8cd9c52ea2d 144-145
+  s_eb29d37ca5b7fe::t_fd36b3e9568469 147-148
+  s_eb29d37ca5b7fe::t_e363d9e976764c 151
+pkg/kotsclient/enterprise-portal.go
+  s_eb29d37ca5b7fe::t_d5749d020d2e50 7,92-125
+pkg/kotsclient/enterprise-portal_test.go
+  s_eb29d37ca5b7fe::t_b4a89f1efe9f28 4,47-56,87-99
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "b20735cdedb3250bfc2f612a7cc81008264b4704",
+  "prompts": {},
+  "sessions": {
+    "s_eb29d37ca5b7fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad3db88e-8556-4a2e-8572-30fa946355a8",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Lawrence Lee Keener <lawrence@replicated.com>"
+    }
+  }
+}
