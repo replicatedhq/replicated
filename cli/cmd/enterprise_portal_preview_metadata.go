@@ -8,7 +8,6 @@ import (
 	"io"
 	"os"
 	"reflect"
-	"sync"
 	"time"
 
 	"github.com/pkg/errors"
@@ -18,8 +17,10 @@ import (
 
 const maxPreviewMetadataBytes = 96 * 1024
 
-// One request per customer can be slow for a long customer list, so the
-// preview starts with whatever loaded in this time.
+// The API accepts at most this many customers per request.
+const previewMetadataBatchSize = 100
+
+// The preview starts with whatever loaded in this time.
 const previewMetadataTimeout = 30 * time.Second
 
 type previewMetadataCustomer struct {
@@ -49,66 +50,56 @@ func buildPreviewMetadataEnv(ctx context.Context, appID string, customerIDs []st
 }
 
 // collectPreviewMetadata builds the snapshot for EP_PREVIEW_METADATA_JSON. A
-// customer whose metadata fails to load, is still loading when ctx reaches its
+// customer whose metadata fails to load, is not loaded when ctx reaches its
 // deadline, or does not fit in the environment variable is marked unavailable,
 // so the preview still starts with the customers that did load.
 func collectPreviewMetadata(ctx context.Context, client *kotsclient.VendorV3Client, appID string, customerIDs []string, warn io.Writer) (string, error) {
-	results := make([]*kotsclient.EnterprisePortalPreviewMetadata, len(customerIDs))
-	lookupErrors := make([]error, len(customerIDs))
-	limit := make(chan struct{}, 4)
-	var pending sync.WaitGroup
-	for i, customerID := range customerIDs {
-		pending.Add(1)
-		go func() {
-			defer pending.Done()
-			select {
-			case limit <- struct{}{}:
-				defer func() { <-limit }()
-			case <-ctx.Done():
-				lookupErrors[i] = ctx.Err()
-				return
-			}
-			results[i], lookupErrors[i] = client.GetEnterprisePortalPreviewMetadata(ctx, appID, customerID)
-		}()
-	}
-	pending.Wait()
-	if err := ctx.Err(); errors.Is(err, context.Canceled) {
-		return "", errors.Wrap(err, "collect preview metadata")
-	}
-
 	snapshot := previewMetadataSnapshot{
 		Version:    1,
 		CapturedAt: time.Now().UTC().Format(time.RFC3339Nano),
 		AppID:      appID,
 		Customers:  make([]previewMetadataCustomer, 0, len(customerIDs)),
 	}
+	loaded := make(map[string]kotsclient.EnterprisePortalPreviewMetadataCustomer, len(customerIDs))
 	sharedSet := false
 	timedOut := 0
-	for i, customerID := range customerIDs {
-		result := results[i]
-		if errors.Is(lookupErrors[i], context.DeadlineExceeded) {
-			timedOut++
+	for start := 0; start < len(customerIDs); start += previewMetadataBatchSize {
+		result, err := client.GetEnterprisePortalPreviewMetadata(ctx, appID, customerIDs[start:min(start+previewMetadataBatchSize, len(customerIDs))])
+		if errors.Is(err, context.Canceled) {
+			return "", errors.Wrap(err, "collect preview metadata")
 		}
-		if lookupErrors[i] != nil || result.Version != 1 || result.AppID != appID || result.Customer.ID != customerID || result.Customer.Status != "ok" || result.Customer.Labels == nil {
+		if errors.Is(err, context.DeadlineExceeded) {
+			timedOut = len(customerIDs) - start
+			break
+		}
+		if err != nil || result.Version != 1 || result.AppID != appID {
+			continue
+		}
+		// Branches and pins are shared by every customer in the snapshot, so a
+		// batch that disagrees with the first one is left out.
+		if sharedSet && (snapshot.HideUnmatched != result.HideUnmatched || !reflect.DeepEqual(snapshot.Branches, result.Branches) || !reflect.DeepEqual(snapshot.Pins, result.Pins)) {
+			continue
+		}
+		snapshot.HideUnmatched = result.HideUnmatched
+		snapshot.Branches = result.Branches
+		snapshot.Pins = result.Pins
+		sharedSet = true
+		for _, customer := range result.Customers {
+			loaded[customer.ID] = customer
+		}
+	}
+	for _, customerID := range customerIDs {
+		customer, ok := loaded[customerID]
+		if !ok || customer.Status != "ok" || customer.Labels == nil {
 			snapshot.Customers = append(snapshot.Customers, previewMetadataCustomer{ID: customerID, Status: "error", Error: "metadata unavailable"})
 			continue
 		}
-		if sharedSet && (snapshot.HideUnmatched != result.HideUnmatched || !reflect.DeepEqual(snapshot.Branches, result.Branches) || !reflect.DeepEqual(snapshot.Pins, result.Pins)) {
-			snapshot.Customers = append(snapshot.Customers, previewMetadataCustomer{ID: customerID, Status: "error", Error: "metadata changed during capture"})
-			continue
-		}
-		if !sharedSet {
-			snapshot.HideUnmatched = result.HideUnmatched
-			snapshot.Branches = result.Branches
-			snapshot.Pins = result.Pins
-			sharedSet = true
-		}
 		snapshot.Customers = append(snapshot.Customers, previewMetadataCustomer{
-			ID:             result.Customer.ID,
-			Status:         result.Customer.Status,
-			Labels:         result.Customer.Labels,
-			ChannelID:      result.Customer.ChannelID,
-			PinnedSequence: result.Customer.PinnedSequence,
+			ID:             customer.ID,
+			Status:         customer.Status,
+			Labels:         customer.Labels,
+			ChannelID:      customer.ChannelID,
+			PinnedSequence: customer.PinnedSequence,
 		})
 	}
 

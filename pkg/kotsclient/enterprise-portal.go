@@ -104,18 +104,19 @@ type EnterprisePortalPreviewMetadataPin struct {
 }
 
 type EnterprisePortalPreviewMetadata struct {
-	Version       int                                     `json:"version"`
-	AppID         string                                  `json:"appId"`
-	Customer      EnterprisePortalPreviewMetadataCustomer `json:"customer"`
-	HideUnmatched bool                                    `json:"hideUnmatched"`
-	Branches      []string                                `json:"branches"`
-	Pins          []EnterprisePortalPreviewMetadataPin    `json:"pins"`
+	Version       int                                       `json:"version"`
+	AppID         string                                    `json:"appId"`
+	Customers     []EnterprisePortalPreviewMetadataCustomer `json:"customers"`
+	HideUnmatched bool                                      `json:"hideUnmatched"`
+	Branches      []string                                  `json:"branches"`
+	Pins          []EnterprisePortalPreviewMetadataPin      `json:"pins"`
 }
 
-func (c *VendorV3Client) GetEnterprisePortalPreviewMetadata(ctx context.Context, appID string, customerID string) (*EnterprisePortalPreviewMetadata, error) {
+// GetEnterprisePortalPreviewMetadata accepts at most 100 customer IDs.
+func (c *VendorV3Client) GetEnterprisePortalPreviewMetadata(ctx context.Context, appID string, customerIDs []string) (*EnterprisePortalPreviewMetadata, error) {
 	var response = EnterprisePortalPreviewMetadata{}
 
-	endpoint := fmt.Sprintf("/v3/app/%s/enterprise-portal/preview-metadata?customer_id=%s", url.PathEscape(appID), url.QueryEscape(customerID))
+	endpoint := fmt.Sprintf("/v3/app/%s/enterprise-portal/preview-metadata?%s", url.PathEscape(appID), url.Values{"customer_id": customerIDs}.Encode())
 	err := c.DoJSON(ctx, "GET", endpoint, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "get enterprise portal preview metadata")

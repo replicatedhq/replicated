@@ -45,11 +45,14 @@ func TestEnterprisePortalClient(t *testing.T) {
 				},
 			})
 		case r.Method == http.MethodGet && r.URL.Path == "/v3/app/test-app/enterprise-portal/preview-metadata":
-			assert.Equal(t, "cus/123", r.URL.Query().Get("customer_id"))
+			assert.Equal(t, []string{"cus/123", "cus-456"}, r.URL.Query()["customer_id"])
 			_ = json.NewEncoder(w).Encode(map[string]interface{}{
-				"version":       1,
-				"appId":         "test-app",
-				"customer":      map[string]interface{}{"id": "cus/123", "status": "ok", "labels": []string{"1.2.3"}, "channelId": "stable", "pinnedSequence": 7},
+				"version": 1,
+				"appId":   "test-app",
+				"customers": []map[string]interface{}{
+					{"id": "cus/123", "status": "ok", "labels": []string{"1.2.3"}, "channelId": "stable", "pinnedSequence": 7},
+					{"id": "cus-456", "status": "error", "labels": nil, "channelId": "", "pinnedSequence": nil},
+				},
 				"hideUnmatched": true,
 				"branches":      []string{"main"},
 				"pins":          []map[string]interface{}{{"name": "v1", "sourceBranch": "main"}},
@@ -86,13 +89,16 @@ func TestEnterprisePortalClient(t *testing.T) {
 	require.Equal(t, "user2@example.com", users[1].Email)
 
 	// Test GetEnterprisePortalPreviewMetadata
-	metadata, err := client.GetEnterprisePortalPreviewMetadata(context.Background(), "test-app", "cus/123")
+	metadata, err := client.GetEnterprisePortalPreviewMetadata(context.Background(), "test-app", []string{"cus/123", "cus-456"})
 	require.NoError(t, err)
 	pinnedSequence := int64(7)
 	require.Equal(t, &EnterprisePortalPreviewMetadata{
-		Version:       1,
-		AppID:         "test-app",
-		Customer:      EnterprisePortalPreviewMetadataCustomer{ID: "cus/123", Status: "ok", Labels: []string{"1.2.3"}, ChannelID: "stable", PinnedSequence: &pinnedSequence},
+		Version: 1,
+		AppID:   "test-app",
+		Customers: []EnterprisePortalPreviewMetadataCustomer{
+			{ID: "cus/123", Status: "ok", Labels: []string{"1.2.3"}, ChannelID: "stable", PinnedSequence: &pinnedSequence},
+			{ID: "cus-456", Status: "error"},
+		},
 		HideUnmatched: true,
 		Branches:      []string{"main"},
 		Pins:          []EnterprisePortalPreviewMetadataPin{{Name: "v1", SourceBranch: "main"}},
