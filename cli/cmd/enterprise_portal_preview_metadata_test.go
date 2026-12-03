@@ -73,6 +73,36 @@ func TestCollectPreviewMetadataRejectsInconsistentSharedData(t *testing.T) {
 	require.Equal(t, "error", snapshot.Customers[1].Status)
 }
 
+// The preview container rejects the whole snapshot when an ok customer has no
+// labels key, so a customer on an empty channel must still encode "labels":[].
+func TestCollectPreviewMetadataKeepsEmptyLabelsForOkCustomers(t *testing.T) {
+	encoded, err := collectPreviewMetadata(context.Background(), "app", []string{"released", "empty", "failed"}, func(_ context.Context, _, customerID string) (previewMetadataResponse, error) {
+		switch customerID {
+		case "empty":
+			result := previewMetadataResult(customerID)
+			result.Customer.Labels = []string{}
+			return result, nil
+		case "failed":
+			return previewMetadataResponse{}, errors.New("lookup failed")
+		default:
+			return previewMetadataResult(customerID), nil
+		}
+	})
+	require.NoError(t, err)
+	raw, err := base64.StdEncoding.DecodeString(encoded)
+	require.NoError(t, err)
+	var snapshot struct {
+		Customers []map[string]json.RawMessage `json:"customers"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &snapshot))
+	require.Len(t, snapshot.Customers, 3)
+	require.JSONEq(t, `["1.2.3"]`, string(snapshot.Customers[0]["labels"]))
+	require.JSONEq(t, `"ok"`, string(snapshot.Customers[1]["status"]))
+	require.Contains(t, snapshot.Customers[1], "labels")
+	require.JSONEq(t, `[]`, string(snapshot.Customers[1]["labels"]))
+	require.JSONEq(t, `"error"`, string(snapshot.Customers[2]["status"]))
+}
+
 func TestCollectPreviewMetadataBoundsConcurrencyAndPayload(t *testing.T) {
 	ids := make([]string, 12)
 	for i := range ids {

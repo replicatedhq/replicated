@@ -25,7 +25,7 @@ type previewMetadataCustomer struct {
 	ID             string   `json:"id"`
 	Status         string   `json:"status"`
 	Error          string   `json:"error,omitempty"`
-	Labels         []string `json:"labels,omitempty"`
+	Labels         []string `json:"labels"`
 	ChannelID      string   `json:"channelId,omitempty"`
 	PinnedSequence *int64   `json:"pinnedSequence,omitempty"`
 }
