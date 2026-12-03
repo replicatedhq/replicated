@@ -1,0 +1,25 @@
+cli/cmd/enterprise_portal_preview_metadata.go
+  s_eb29d37ca5b7fe::t_5306c53777e540 20-23,53,63,66-69,71-75,78-79,83-95,98-102
+cli/cmd/enterprise_portal_preview_metadata_test.go
+  s_eb29d37ca5b7fe::t_359fa8c2e52520 21-22,25-28,31-33,36,47-54,65-69,71,78,83,89-93,111-126,131-145,149,152-153,156,161,165-166,178-182,201
+pkg/kotsclient/enterprise-portal.go
+  s_eb29d37ca5b7fe::t_8a39888a2901cd 107-112,115-116,119
+pkg/kotsclient/enterprise-portal_test.go
+  s_eb29d37ca5b7fe::t_672be5c705681c 48,50-55,92,96-101
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "bdcad235e79e677dcbd4a8183dbc0e78b37a9602",
+  "prompts": {},
+  "sessions": {
+    "s_eb29d37ca5b7fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad3db88e-8556-4a2e-8572-30fa946355a8",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Lawrence Lee Keener <lawrence@replicated.com>"
+    }
+  }
+}
