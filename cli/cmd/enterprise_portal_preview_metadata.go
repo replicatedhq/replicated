@@ -11,6 +11,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/platformclient"
 )
 
@@ -82,7 +83,7 @@ func collectPreviewMetadata(ctx context.Context, appID string, customerIDs []str
 	}
 	pending.Wait()
 	if err := ctx.Err(); err != nil {
-		return "", err
+		return "", errors.Wrap(err, "collect preview metadata")
 	}
 
 	snapshot := previewMetadataSnapshot{
@@ -113,11 +114,11 @@ func collectPreviewMetadata(ctx context.Context, appID string, customerIDs []str
 
 	raw, err := json.Marshal(snapshot)
 	if err != nil {
-		return "", fmt.Errorf("encode preview metadata: %w", err)
+		return "", errors.Wrap(err, "encode preview metadata")
 	}
 	encoded := base64.StdEncoding.EncodeToString(raw)
 	if len(encoded) > maxPreviewMetadataBytes {
-		return "", fmt.Errorf("preview metadata exceeds the %d byte environment limit", maxPreviewMetadataBytes)
+		return "", errors.Errorf("preview metadata exceeds the %d byte environment limit", maxPreviewMetadataBytes)
 	}
 	return encoded, nil
 }

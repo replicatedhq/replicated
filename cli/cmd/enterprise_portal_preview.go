@@ -307,8 +307,9 @@ type previewCustomersBundle struct {
 	encoded     string
 }
 
-// buildPreviewCustomersEnv fetches the app and customers once for both preview
-// transports. encoded is the existing License-shaped customer array.
+// buildPreviewCustomersEnv fetches the app and its customers once. encoded is
+// the License-shaped array for EP_PREVIEW_CUSTOMERS_JSON; appID and customerIDs
+// are reused to fetch release metadata for the same customers.
 func buildPreviewCustomersEnv(ctx context.Context, appSlug, token string) (previewCustomersBundle, error) {
 	httpClient := platformclient.NewHTTPClient(platformOrigin, token)
 	client := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
