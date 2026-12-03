@@ -1,6 +1,7 @@
 package kotsclient
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -43,6 +44,16 @@ func TestEnterprisePortalClient(t *testing.T) {
 					{"email": "user2@example.com"},
 				},
 			})
+		case r.Method == http.MethodGet && r.URL.Path == "/v3/app/test-app/enterprise-portal/preview-metadata":
+			assert.Equal(t, "cus/123", r.URL.Query().Get("customer_id"))
+			_ = json.NewEncoder(w).Encode(map[string]interface{}{
+				"version":       1,
+				"appId":         "test-app",
+				"customer":      map[string]interface{}{"id": "cus/123", "status": "ok", "labels": []string{"1.2.3"}, "channelId": "stable", "pinnedSequence": 7},
+				"hideUnmatched": true,
+				"branches":      []string{"main"},
+				"pins":          []map[string]interface{}{{"name": "v1", "sourceBranch": "main"}},
+			})
 		default:
 			http.NotFound(w, r)
 		}
@@ -73,4 +84,17 @@ func TestEnterprisePortalClient(t *testing.T) {
 	require.Len(t, users, 2)
 	require.Equal(t, "user1@example.com", users[0].Email)
 	require.Equal(t, "user2@example.com", users[1].Email)
+
+	// Test GetEnterprisePortalPreviewMetadata
+	metadata, err := client.GetEnterprisePortalPreviewMetadata(context.Background(), "test-app", "cus/123")
+	require.NoError(t, err)
+	pinnedSequence := int64(7)
+	require.Equal(t, &EnterprisePortalPreviewMetadata{
+		Version:       1,
+		AppID:         "test-app",
+		Customer:      EnterprisePortalPreviewMetadataCustomer{ID: "cus/123", Status: "ok", Labels: []string{"1.2.3"}, ChannelID: "stable", PinnedSequence: &pinnedSequence},
+		HideUnmatched: true,
+		Branches:      []string{"main"},
+		Pins:          []EnterprisePortalPreviewMetadataPin{{Name: "v1", SourceBranch: "main"}},
+	}, metadata)
 }

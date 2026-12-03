@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/http"
+	"net/url"
 
 	"github.com/pkg/errors"
 )
@@ -87,4 +88,38 @@ func (c *VendorV3Client) ListEnterprisePortalUsers(appID string, includeInvites 
 	}
 
 	return response.Users, nil
+}
+
+type EnterprisePortalPreviewMetadataCustomer struct {
+	ID             string   `json:"id"`
+	Status         string   `json:"status"`
+	Labels         []string `json:"labels"`
+	ChannelID      string   `json:"channelId"`
+	PinnedSequence *int64   `json:"pinnedSequence"`
+}
+
+type EnterprisePortalPreviewMetadataPin struct {
+	Name         string `json:"name"`
+	SourceBranch string `json:"sourceBranch"`
+}
+
+type EnterprisePortalPreviewMetadata struct {
+	Version       int                                     `json:"version"`
+	AppID         string                                  `json:"appId"`
+	Customer      EnterprisePortalPreviewMetadataCustomer `json:"customer"`
+	HideUnmatched bool                                    `json:"hideUnmatched"`
+	Branches      []string                                `json:"branches"`
+	Pins          []EnterprisePortalPreviewMetadataPin    `json:"pins"`
+}
+
+func (c *VendorV3Client) GetEnterprisePortalPreviewMetadata(ctx context.Context, appID string, customerID string) (*EnterprisePortalPreviewMetadata, error) {
+	var response = EnterprisePortalPreviewMetadata{}
+
+	endpoint := fmt.Sprintf("/v3/app/%s/enterprise-portal/preview-metadata?customer_id=%s", url.PathEscape(appID), url.QueryEscape(customerID))
+	err := c.DoJSON(ctx, "GET", endpoint, http.StatusOK, nil, &response)
+	if err != nil {
+		return nil, errors.Wrap(err, "get enterprise portal preview metadata")
+	}
+
+	return &response, nil
 }

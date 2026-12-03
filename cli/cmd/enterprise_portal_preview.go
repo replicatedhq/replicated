@@ -191,6 +191,7 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 		} else {
 			customersB64 = customers.encoded
 			fmt.Fprintf(os.Stderr, "Loaded customers — switcher available in preview UI\n")
+			fmt.Fprintf(os.Stderr, "Loading release metadata for %d customers...\n", len(customers.customerIDs))
 			metadataB64, err = buildPreviewMetadataEnv(cmd.Context(), customers.appID, customers.customerIDs, token)
 			if err != nil {
 				fmt.Fprintf(os.Stderr, "Warning: customer release metadata unavailable (%v); draft branches remain available\n", err)
