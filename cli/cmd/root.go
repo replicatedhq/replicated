@@ -153,6 +153,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds := &runners{
 		rootCmd:     rootCmd,
 		stdin:       stdin,
+		stdout:      stdout,
 		w:           w,
 		stdoutIsTTY: stdoutIsTTY,
 	}

@@ -23,6 +23,7 @@ type runners struct {
 	platformAPI  *platformclient.HTTPClient
 	kotsAPI      *kotsclient.VendorV3Client
 	stdin        io.Reader
+	stdout       io.Writer
 	outputFormat string
 	w            *tabwriter.Writer
 	stdoutIsTTY  bool

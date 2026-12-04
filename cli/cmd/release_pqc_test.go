@@ -126,6 +126,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			defer server.Close()
 			var stdout, stderr bytes.Buffer
 			r := &runners{
+				stdout:  &stdout,
 				appID:   "test-app",
 				kotsAPI: &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")},
 			}
@@ -136,7 +137,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 				args = append(args, "--skip-attach")
 			}
 			release.SetArgs(args)
-			release.SetOut(&stdout)
+			release.SetOut(&stderr)
 			release.SetErr(&stderr)
 			require.NoError(t, release.ExecuteContext(t.Context()))
 			assert.NotContains(t, stderr.String(), "Created Doomer PQC check")
@@ -182,4 +183,13 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			assert.NotContains(t, stdout.String(), "package signer")
 		})
 	}
+}
+
+func TestPQCGitOutputPreservesDiagnostics(t *testing.T) {
+	t.Chdir(t.TempDir())
+	t.Setenv("LC_ALL", "C")
+	_, err := pqcGitOutput(exec.CommandContext(t.Context(), "git", "rev-parse", "HEAD"))
+	require.ErrorContains(t, err, "not a git repository")
+	var exit *exec.ExitError
+	require.ErrorAs(t, err, &exit)
 }

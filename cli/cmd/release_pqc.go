@@ -32,6 +32,7 @@ func (r *runners) InitReleasePQC(parent *cobra.Command) {
 			return r.attachReleaseCBOM(cmd, args[0], service, filename, generate, skipAttach)
 		},
 	}
+	cbom.SetOut(r.stdout)
 	cbom.Flags().StringVar(&service, "service", "", "Service or component name within the release")
 	cbom.Flags().StringVar(&filename, "file", "", "Path to an existing CycloneDX CBOM JSON file")
 	cbom.Flags().BoolVar(&generate, "generate", false, "Scan the committed Git HEAD through Vendor API and Doomer")
@@ -160,9 +161,9 @@ func (r *runners) generateReleaseCBOM(cmd *cobra.Command, sequence int64, servic
 }
 
 func pqcGitHubRepository(ctx context.Context) (string, error) {
-	raw, err := exec.CommandContext(ctx, "git", "config", "--get", "remote.origin.url").Output()
+	raw, err := pqcGitOutput(exec.CommandContext(ctx, "git", "config", "--get", "remote.origin.url"))
 	if err != nil {
-		return "", fmt.Errorf("CBOM generation requires a GitHub origin remote")
+		return "", fmt.Errorf("CBOM generation requires a GitHub origin remote: %w", err)
 	}
 	remote := strings.TrimSpace(string(raw))
 	var path string
@@ -183,7 +184,7 @@ func pqcGitHubRepository(ctx context.Context) (string, error) {
 func pqcCommitDiff(ctx context.Context, snapshot sourcesnapshot.ScanSnapshot) (string, error) {
 	emptyTree := exec.CommandContext(ctx, "git", "hash-object", "-t", "tree", "--stdin")
 	emptyTree.Stdin = strings.NewReader("")
-	base, err := emptyTree.Output()
+	base, err := pqcGitOutput(emptyTree)
 	if err != nil {
 		return "", fmt.Errorf("resolve empty Git tree: %w", err)
 	}
@@ -197,11 +198,21 @@ func pqcCommitDiff(ctx context.Context, snapshot sourcesnapshot.ScanSnapshot) (s
 		for _, entry := range files[start:min(start+100, len(files))] {
 			args = append(args, ":(top,literal)"+entry.Path)
 		}
-		patch, err := exec.CommandContext(ctx, "git", args...).Output()
+		patch, err := pqcGitOutput(exec.CommandContext(ctx, "git", args...))
 		if err != nil {
 			return "", fmt.Errorf("build committed Git diff: %w", err)
 		}
 		diff.Write(patch)
 	}
 	return diff.String(), nil
+}
+
+func pqcGitOutput(cmd *exec.Cmd) ([]byte, error) {
+	output, err := cmd.Output()
+	if exit, ok := err.(*exec.ExitError); ok {
+		if diagnostic := strings.TrimSpace(string(exit.Stderr)); diagnostic != "" {
+			return nil, fmt.Errorf("%s: %w", diagnostic, err)
+		}
+	}
+	return output, err
 }
