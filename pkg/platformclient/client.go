@@ -130,17 +130,16 @@ func (c *HTTPClient) GetOrigin() string {
 }
 
 func (c *HTTPClient) DoJSONWithoutUnmarshal(ctx context.Context, method string, path string, reqBody string) ([]byte, error) {
+	return c.DoRawJSON(ctx, method, path, strings.NewReader(reqBody))
+}
+
+// DoRawJSON sends a JSON body and returns the response without unmarshaling it.
+func (c *HTTPClient) DoRawJSON(ctx context.Context, method string, path string, reqBody io.Reader) ([]byte, error) {
 	endpoint := fmt.Sprintf("%s%s", c.apiOrigin, path)
-	var buf *bytes.Buffer
-	if reqBody != "" {
-		buf = bytes.NewBuffer([]byte(reqBody))
-	} else {
-		buf = &bytes.Buffer{}
-	}
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	req, err := http.NewRequestWithContext(ctx, method, endpoint, buf)
+	req, err := http.NewRequestWithContext(ctx, method, endpoint, reqBody)
 	if err != nil {
 		return nil, err
 	}

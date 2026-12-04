@@ -1,6 +1,6 @@
 module github.com/replicatedhq/replicated
 
-go 1.26.10
+go 1.26.11
 
 require (
 	github.com/Masterminds/semver v1.5.0
@@ -9,6 +9,7 @@ require (
 	github.com/bmatcuk/doublestar/v4 v4.10.3
 	github.com/creack/pty v1.1.24
 	github.com/distribution/reference v0.6.0
+	github.com/doomerlabs/doomer v0.0.0-20261204163838-48f2e8d8e254
 	github.com/fatih/color v1.19.0
 	github.com/go-git/go-git/v5 v5.19.3
 	github.com/google/uuid v1.6.0
