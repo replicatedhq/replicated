@@ -59,11 +59,11 @@ type composeTemplateData struct {
 func (r *runners) InitEnterprisePortalPreviewCmd(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "preview <path>",
-		Short: "Preview Enterprise Portal v2 content locally",
-		Long: `Start a local preview of your Enterprise Portal v2 content.
+		Short: "Preview Enterprise Portal content locally",
+		Long: `Start a local preview of your Enterprise Portal content.
 
 Mounts the specified content repository into a Docker container running the
-real EP v2 app. Content is read directly from disk — no commit or push needed.
+real Enterprise Portal app. Content is read directly from disk — no commit or push needed.
 
 If REPLICATED_API_TOKEN is set, the preview toolbar will show a customer
 switcher so you can preview as any of your real customers.`,
@@ -177,7 +177,7 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 	}
 	f.Close()
 
-	fmt.Fprintf(os.Stderr, "Starting EP v2 preview for app %q on http://localhost:%d\n", appSlug, port)
+	fmt.Fprintf(os.Stderr, "Starting Enterprise Portal preview for app %q on http://localhost:%d\n", appSlug, port)
 
 	// Pre-fetch the real customer list + licenses so the preview toolbar can
 	// offer a switcher. Without a token we skip this and the switcher is hidden.
