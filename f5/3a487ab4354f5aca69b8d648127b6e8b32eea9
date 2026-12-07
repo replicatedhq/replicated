@@ -1,0 +1,19 @@
+cli/cmd/enterprise_portal_preview.go
+  s_d5f2830df3c11e::t_e7d886900c2aa8 62-63,66,180
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "f53a487ab4354f5aca69b8d648127b6e8b32eea9",
+  "prompts": {},
+  "sessions": {
+    "s_d5f2830df3c11e": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "151b6e24-e0a6-4bf7-bac5-39142f01c5f0",
+        "model": "unknown"
+      },
+      "human_author": "Lawrence Lee Keener <lawrence@replicated.com>"
+    }
+  }
+}
