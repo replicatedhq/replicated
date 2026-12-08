@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -45,8 +46,8 @@ services:
     environment:
       - PORT={{.Port}}
       - REPLICATED_APP={{.AppSlug}}
-      - REPLICATED_API_TOKEN=${REPLICATED_API_TOKEN}
       - EP_PREVIEW_CUSTOMERS_JSON=${EP_PREVIEW_CUSTOMERS_JSON}
+      - EP_PREVIEW_RELAY_APP_ID=${EP_PREVIEW_RELAY_APP_ID}
 `
 
 type composeTemplateData struct {
@@ -66,12 +67,17 @@ Mounts the specified content repository into a Docker container running the
 real Enterprise Portal app. Content is read directly from disk — no commit or push needed.
 
 If REPLICATED_API_TOKEN is set, the preview toolbar will show a customer
-switcher so you can preview as any of your real customers.`,
+switcher so you can preview as any of your real customers. Customers are looked
+up as you search and pick them. With --offline, every customer is loaded when
+the preview starts instead; that works for up to about 90 customers.`,
 		Example: `  # Preview local content on port 3000
   replicated enterprise-portal preview ./enterprise-portal-myapp
 
   # Preview on a custom port
-  replicated enterprise-portal preview ./enterprise-portal-myapp --port 8080`,
+  replicated enterprise-portal preview ./enterprise-portal-myapp --port 8080
+
+  # Load every customer at startup
+  replicated enterprise-portal preview ./enterprise-portal-myapp --offline`,
 		RunE: r.enterprisePortalPreview,
 		Args: cobra.ExactArgs(1),
 		// Override parent's pre-run. The preview command runs entirely locally
@@ -82,6 +88,7 @@ switcher so you can preview as any of your real customers.`,
 	parent.AddCommand(cmd)
 
 	cmd.Flags().IntVar(&r.args.enterprisePortalPreviewPort, "port", 3000, "Local port to expose the preview on")
+	cmd.Flags().BoolVar(&r.args.enterprisePortalPreviewOffline, "offline", false, "Load every customer when the preview starts instead of looking them up as you pick them")
 	cmd.Flags().StringVar(&r.args.enterprisePortalPreviewImage, "image", defaultPreviewImage, "Docker image to use for the preview")
 	cmd.Flags().MarkHidden("image")
 
@@ -179,39 +186,67 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 
 	fmt.Fprintf(os.Stderr, "Starting Enterprise Portal preview for app %q on http://localhost:%d\n", appSlug, port)
 
-	// Pre-fetch the real customer list + licenses so the preview toolbar can
-	// offer a switcher. Without a token we skip this and the switcher is hidden.
+	// Only auto-pull when using the default (registry) image. A custom --image
+	// is likely a locally-built tag that won't exist in any registry.
+	pull := image == defaultPreviewImage
+
+	// The customer switcher gets its data one of two ways. Images that support
+	// the relay look customers up through this CLI as the vendor picks them, so
+	// the token never enters the container. Otherwise, and with --offline, the
+	// CLI loads every customer up front into one env var, as it always has.
+	// Without a token the switcher is hidden.
+	var relay *previewRelay
 	customersB64 := ""
-	if token != "" {
+	useRelay := false
+	if token != "" && !r.args.enterprisePortalPreviewOffline {
+		useRelay, pull = previewImageHasRelay(previewEnv("", ""), composePath, image, pull)
+	}
+	switch {
+	case token == "":
+		fmt.Fprintf(os.Stderr, "No API token found — preview will use mock customer data\n")
+	case useRelay:
+		app, err := getPreviewApp(cmd.Context(), appSlug, token)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "Warning: could not fetch app (%v) — switcher will be hidden\n", err)
+		} else {
+			relay = &previewRelay{origin: platformOrigin, token: token, appID: app.ID, client: &http.Client{Timeout: 30 * time.Second}}
+			fmt.Fprintf(os.Stderr, "Customer switcher available in preview UI\n")
+		}
+	default:
 		b64, err := buildPreviewCustomersEnv(cmd.Context(), appSlug, token)
 		if err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: could not fetch customers (%v) — switcher will be hidden\n", err)
-		} else {
-			customersB64 = b64
-			fmt.Fprintf(os.Stderr, "Loaded customers — switcher available in preview UI\n")
+			break
 		}
-	} else {
-		fmt.Fprintf(os.Stderr, "No API token found — preview will use mock customer data\n")
+		if err := checkPreviewCustomersSize(b64); err != nil {
+			os.Remove(composePath)
+			return err
+		}
+		customersB64 = b64
+		fmt.Fprintf(os.Stderr, "Loaded customers — switcher available in preview UI\n")
 	}
 	fmt.Fprintf(os.Stderr, "Press Ctrl+C to stop.\n\n")
 
-	// Only auto-pull when using the default (registry) image. A custom --image
-	// is likely a locally-built tag that won't exist in any registry.
 	dockerArgs := []string{"compose", "-f", composePath, "up"}
-	if image == defaultPreviewImage {
+	if pull {
 		dockerArgs = append(dockerArgs, "--pull", "always")
 	}
+	relayAppID := ""
+	if relay != nil {
+		relayAppID = relay.appID
+	}
+	env := previewEnv(customersB64, relayAppID)
 	dockerCmd := exec.Command("docker", dockerArgs...)
 	dockerCmd.Stdout = os.Stdout
 	dockerCmd.Stderr = os.Stderr
 	dockerCmd.Stdin = os.Stdin
-	// Pass the resolved token to docker compose via env; the compose file
-	// interpolates ${REPLICATED_API_TOKEN} so it lands inside the container.
-	// Keeping it out of the compose file on disk avoids leaking secrets there.
-	dockerCmd.Env = append(os.Environ(),
-		"REPLICATED_API_TOKEN="+token,
-		"EP_PREVIEW_CUSTOMERS_JSON="+customersB64,
-	)
+	dockerCmd.Env = env
+
+	relayCtx, stopRelay := context.WithCancel(cmd.Context())
+	defer stopRelay()
+	if relay != nil {
+		relay.run(relayCtx, env, composePath)
+	}
 
 	if err := dockerCmd.Run(); err != nil {
 		// Clean up compose file on error
@@ -294,21 +329,55 @@ type previewEntitlementValue struct {
 	Value string `json:"value"`
 }
 
+// previewEnv is the environment for docker compose. The compose file reads
+// these values with ${...}, so the customer list never lands in the file on
+// disk. The vendor token is not passed: the preview image never uses it.
+func previewEnv(customersB64, relayAppID string) []string {
+	return append(os.Environ(),
+		"EP_PREVIEW_CUSTOMERS_JSON="+customersB64,
+		"EP_PREVIEW_RELAY_APP_ID="+relayAppID,
+	)
+}
+
+// maxPreviewEnvBytes is the longest single environment string Linux accepts
+// when it starts a process. The customer list is one such string, so a longer
+// list makes the preview container exit with "argument list too long".
+const maxPreviewEnvBytes = 128 << 10
+
+// checkPreviewCustomersSize fails before Docker starts when the customer list
+// is too long to pass to the container.
+func checkPreviewCustomersSize(customersB64 string) error {
+	size := len("EP_PREVIEW_CUSTOMERS_JSON=") + len(customersB64) + 1
+	if size <= maxPreviewEnvBytes {
+		return nil
+	}
+	return errors.Errorf("this app has too many customers to load at startup (%d KiB; the limit is %d KiB). Run without --offline, using the default preview image, to look customers up as you pick them", (size+1023)/1024, maxPreviewEnvBytes/1024)
+}
+
+func getPreviewApp(ctx context.Context, appSlug, token string) (*types.App, error) {
+	httpClient := platformclient.NewHTTPClient(platformOrigin, token)
+	client := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
+	app, err := client.GetApp(ctx, appSlug, true)
+	if err != nil {
+		return nil, errors.Wrap(err, "get app")
+	}
+	if app == nil {
+		return nil, errors.Errorf("app %q not found", appSlug)
+	}
+	return app, nil
+}
+
 // buildPreviewCustomersEnv fetches the app + its customers from the vendor API
 // and returns a base64-encoded JSON array of License-shaped objects suitable
 // for the EP_PREVIEW_CUSTOMERS_JSON env var.
 func buildPreviewCustomersEnv(ctx context.Context, appSlug, token string) (string, error) {
+	app, err := getPreviewApp(ctx, appSlug, token)
+	if err != nil {
+		return "", err
+	}
+
 	httpClient := platformclient.NewHTTPClient(platformOrigin, token)
 	client := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
-
-	app, err := client.GetApp(ctx, appSlug, true)
-	if err != nil {
-		return "", errors.Wrap(err, "get app")
-	}
-	if app == nil {
-		return "", errors.Errorf("app %q not found", appSlug)
-	}
-
 	customers, err := client.ListCustomers(app.ID, false)
 	if err != nil {
 		return "", errors.Wrap(err, "list customers")

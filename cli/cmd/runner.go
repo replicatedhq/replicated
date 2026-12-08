@@ -307,8 +307,9 @@ type runnerArgs struct {
 	unDemoteChannelSequence int64
 
 	// Enterprise portal preview
-	enterprisePortalPreviewPort  int
-	enterprisePortalPreviewImage string
+	enterprisePortalPreviewPort    int
+	enterprisePortalPreviewImage   string
+	enterprisePortalPreviewOffline bool
 
 	// Profile management
 	profileAddToken           string
