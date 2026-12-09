@@ -1,12 +1,8 @@
 package cmd
 
 import (
-	"context"
-	"encoding/base64"
-	"encoding/json"
 	"fmt"
 	"net"
-	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,9 +13,6 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/credentials"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
-	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
 
@@ -46,8 +39,11 @@ services:
     environment:
       - PORT={{.Port}}
       - REPLICATED_APP={{.AppSlug}}
-      - EP_PREVIEW_CUSTOMERS_JSON=${EP_PREVIEW_CUSTOMERS_JSON}
-      - EP_PREVIEW_RELAY_APP_ID=${EP_PREVIEW_RELAY_APP_ID}
+      - REPLICATED_API_TOKEN=${REPLICATED_API_TOKEN}
+      - REPLICATED_API_ORIGIN=${REPLICATED_API_ORIGIN}
+      - HTTPS_PROXY
+      - HTTP_PROXY
+      - NO_PROXY
 `
 
 type composeTemplateData struct {
@@ -67,17 +63,14 @@ Mounts the specified content repository into a Docker container running the
 real Enterprise Portal app. Content is read directly from disk — no commit or push needed.
 
 If REPLICATED_API_TOKEN is set, the preview toolbar will show a customer
-switcher so you can preview as any of your real customers. Customers are looked
-up as you search and pick them. With --offline, every customer is loaded when
-the preview starts instead; that works for up to about 90 customers.`,
+switcher so you can preview as any of your real customers. The preview looks
+customers up from the vendor API as you search and pick them, through your
+HTTPS_PROXY / HTTP_PROXY / NO_PROXY settings if they are set.`,
 		Example: `  # Preview local content on port 3000
   replicated enterprise-portal preview ./enterprise-portal-myapp
 
   # Preview on a custom port
-  replicated enterprise-portal preview ./enterprise-portal-myapp --port 8080
-
-  # Load every customer at startup
-  replicated enterprise-portal preview ./enterprise-portal-myapp --offline`,
+  replicated enterprise-portal preview ./enterprise-portal-myapp --port 8080`,
 		RunE: r.enterprisePortalPreview,
 		Args: cobra.ExactArgs(1),
 		// Override parent's pre-run. The preview command runs entirely locally
@@ -88,7 +81,6 @@ the preview starts instead; that works for up to about 90 customers.`,
 	parent.AddCommand(cmd)
 
 	cmd.Flags().IntVar(&r.args.enterprisePortalPreviewPort, "port", 3000, "Local port to expose the preview on")
-	cmd.Flags().BoolVar(&r.args.enterprisePortalPreviewOffline, "offline", false, "Load every customer when the preview starts instead of looking them up as you pick them")
 	cmd.Flags().StringVar(&r.args.enterprisePortalPreviewImage, "image", defaultPreviewImage, "Docker image to use for the preview")
 	cmd.Flags().MarkHidden("image")
 
@@ -137,7 +129,7 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 			token = creds.APIToken
 			// If the token came from a profile, the profile may also point at a
 			// non-default vendor API (staging, a namespace, etc). Resolve it so
-			// buildPreviewCustomersEnv hits the same environment the token is for.
+			// the preview reads customers from the same environment the token is for.
 			if creds.IsProfile && profileName != "" {
 				if origins, err := credentials.ResolveOriginsFromProfileName(profileName); err == nil && origins.VendorAPI != "" {
 					platformOrigin = strings.TrimRight(origins.VendorAPI, "/")
@@ -186,67 +178,26 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 
 	fmt.Fprintf(os.Stderr, "Starting Enterprise Portal preview for app %q on http://localhost:%d\n", appSlug, port)
 
-	// Only auto-pull when using the default (registry) image. A custom --image
-	// is likely a locally-built tag that won't exist in any registry.
-	pull := image == defaultPreviewImage
-
-	// The customer switcher gets its data one of two ways. Images that support
-	// the relay look customers up through this CLI as the vendor picks them, so
-	// the token never enters the container. Otherwise, and with --offline, the
-	// CLI loads every customer up front into one env var, as it always has.
-	// Without a token the switcher is hidden.
-	var relay *previewRelay
-	customersB64 := ""
-	useRelay := false
-	if token != "" && !r.args.enterprisePortalPreviewOffline {
-		useRelay, pull = previewImageHasRelay(previewEnv("", ""), composePath, image, pull)
-	}
-	switch {
-	case token == "":
+	// The preview reads customers from the vendor API itself as the vendor
+	// searches and picks them. Without a token the switcher is hidden.
+	if token != "" {
+		fmt.Fprintf(os.Stderr, "Customer switcher available in preview UI\n")
+	} else {
 		fmt.Fprintf(os.Stderr, "No API token found — preview will use mock customer data\n")
-	case useRelay:
-		app, err := getPreviewApp(cmd.Context(), appSlug, token)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Warning: could not fetch app (%v) — switcher will be hidden\n", err)
-		} else {
-			relay = &previewRelay{origin: platformOrigin, token: token, appID: app.ID, client: &http.Client{Timeout: 30 * time.Second}}
-			fmt.Fprintf(os.Stderr, "Customer switcher available in preview UI\n")
-		}
-	default:
-		b64, err := buildPreviewCustomersEnv(cmd.Context(), appSlug, token)
-		if err != nil {
-			fmt.Fprintf(os.Stderr, "Warning: could not fetch customers (%v) — switcher will be hidden\n", err)
-			break
-		}
-		if err := checkPreviewCustomersSize(b64); err != nil {
-			os.Remove(composePath)
-			return err
-		}
-		customersB64 = b64
-		fmt.Fprintf(os.Stderr, "Loaded customers — switcher available in preview UI\n")
 	}
 	fmt.Fprintf(os.Stderr, "Press Ctrl+C to stop.\n\n")
 
+	// Only auto-pull when using the default (registry) image. A custom --image
+	// is likely a locally-built tag that won't exist in any registry.
 	dockerArgs := []string{"compose", "-f", composePath, "up"}
-	if pull {
+	if image == defaultPreviewImage {
 		dockerArgs = append(dockerArgs, "--pull", "always")
 	}
-	relayAppID := ""
-	if relay != nil {
-		relayAppID = relay.appID
-	}
-	env := previewEnv(customersB64, relayAppID)
 	dockerCmd := exec.Command("docker", dockerArgs...)
 	dockerCmd.Stdout = os.Stdout
 	dockerCmd.Stderr = os.Stderr
 	dockerCmd.Stdin = os.Stdin
-	dockerCmd.Env = env
-
-	relayCtx, stopRelay := context.WithCancel(cmd.Context())
-	defer stopRelay()
-	if relay != nil {
-		relay.run(relayCtx, env, composePath)
-	}
+	dockerCmd.Env = append(os.Environ(), previewEnv(token, platformOrigin, os.Getenv)...)
 
 	if err := dockerCmd.Run(); err != nil {
 		// Clean up compose file on error
@@ -267,185 +218,38 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 	return nil
 }
 
-// previewLicense mirrors the fields portal-components' fetchLicense reads off
-// the /enterprise-portal/license envelope. Kept in sync with the LicenseResponse
-// struct in handlers/market-api/enterpriseportal/license.go.
-type previewLicense struct {
-	ID                                string                    `json:"id"`
-	AppID                             string                    `json:"appId"`
-	AppName                           string                    `json:"appName"`
-	AppIcon                           *string                   `json:"appIcon"`
-	Channels                          []previewLicenseChannel   `json:"channels"`
-	CustomerID                        string                    `json:"customerId"`
-	CustomerName                      string                    `json:"customerName"`
-	CustomerEmail                     string                    `json:"customerEmail"`
-	CreatedAt                         string                    `json:"createdAt"`
-	UpdatedAt                         string                    `json:"updatedAt"`
-	ExpireAt                          *string                   `json:"expireAt"`
-	IsExpired                         bool                      `json:"isExpired"`
-	IsArchived                        bool                      `json:"isArchived"`
-	LicenseType                       string                    `json:"licenseType"`
-	Sequence                          int64                     `json:"sequence"`
-	IsAirgapSupported                 bool                      `json:"isAirgapSupported"`
-	IsGitopsSupported                 bool                      `json:"isGitopsSupported"`
-	IsIdentityServiceSupported        bool                      `json:"isIdentityServiceSupported"`
-	IsGeoaxisSupported                bool                      `json:"isGeoaxisSupported"`
-	IsSnapshotSupported               bool                      `json:"isSnapshotSupported"`
-	IsDisasterRecoverySupported       bool                      `json:"isDisasterRecoverySupported"`
-	IsSupportBundleUploadSupported    bool                      `json:"isSupportBundleUploadSupported"`
-	IsEmbeddedClusterDownloadEnabled  bool                      `json:"isEmbeddedClusterDownloadEnabled"`
-	IsEmbeddedClusterMultiNodeEnabled bool                      `json:"isEmbeddedClusterMultiNodeEnabled"`
-	IsKotsInstallEnabled              bool                      `json:"isKotsInstallEnabled"`
-	IsHelmInstallEnabled              bool                      `json:"isHelmInstallEnabled"`
-	IsKurlInstallEnabled              bool                      `json:"isKurlInstallEnabled"`
-	IsHelmAirgapEnabled               bool                      `json:"isHelmAirgapEnabled"`
-	EntitlementFields                 []previewEntitlementField `json:"entitlementFields"`
-	EntitlementValues                 []previewEntitlementValue `json:"entitlementValues"`
+// previewEnv is what the container needs to read customers from the vendor
+// API. The compose file names these variables and docker compose fills them in
+// from here, so the token and any proxy credentials stay out of the file on
+// disk. A proxy variable the vendor has not set is left out, and the container
+// then connects directly.
+func previewEnv(token, origin string, getenv func(string) string) []string {
+	env := []string{"REPLICATED_API_TOKEN=" + token, "REPLICATED_API_ORIGIN=" + origin}
+	proxied := false
+	for _, name := range []string{"HTTPS_PROXY", "HTTP_PROXY"} {
+		if value := envEitherCase(getenv, name); value != "" {
+			env = append(env, name+"="+value)
+			proxied = true
+		}
+	}
+	if !proxied {
+		return env
+	}
+	// Inside the container the portal calls its own preview server on
+	// loopback; that must never go to the proxy.
+	noProxy := "localhost,127.0.0.1"
+	if value := envEitherCase(getenv, "NO_PROXY"); value != "" {
+		noProxy = value + "," + noProxy
+	}
+	return append(env, "NO_PROXY="+noProxy)
 }
 
-type previewLicenseChannel struct {
-	AppID                 string `json:"appId"`
-	LicenseID             string `json:"licenseId"`
-	ChannelID             string `json:"channelId"`
-	ChannelName           string `json:"channelName"`
-	ChannelSlug           string `json:"channelSlug"`
-	IsSemverRequired      int    `json:"isSemverRequired"`
-	IsDefault             int    `json:"isDefault"`
-	PinnedChannelSequence *int64 `json:"pinnedChannelSequence"`
-	HasKurlInstaller      bool   `json:"hasKurlInstaller"`
-}
-
-type previewEntitlementField struct {
-	Name       string `json:"name"`
-	Title      string `json:"title"`
-	Type       string `json:"type"`
-	Required   int    `json:"required"`
-	Hidden     int    `json:"hidden"`
-	DefaultVal string `json:"defaultVal"`
-}
-
-type previewEntitlementValue struct {
-	Name  string `json:"name"`
-	Value string `json:"value"`
-}
-
-// previewEnv is the environment for docker compose. The compose file reads
-// these values with ${...}, so the customer list never lands in the file on
-// disk. The vendor token is not passed: the preview image never uses it.
-func previewEnv(customersB64, relayAppID string) []string {
-	return append(os.Environ(),
-		"EP_PREVIEW_CUSTOMERS_JSON="+customersB64,
-		"EP_PREVIEW_RELAY_APP_ID="+relayAppID,
-	)
-}
-
-// maxPreviewEnvBytes is the longest single environment string Linux accepts
-// when it starts a process. The customer list is one such string, so a longer
-// list makes the preview container exit with "argument list too long".
-const maxPreviewEnvBytes = 128 << 10
-
-// checkPreviewCustomersSize fails before Docker starts when the customer list
-// is too long to pass to the container.
-func checkPreviewCustomersSize(customersB64 string) error {
-	size := len("EP_PREVIEW_CUSTOMERS_JSON=") + len(customersB64) + 1
-	if size <= maxPreviewEnvBytes {
-		return nil
+// envEitherCase reads NAME, then name: proxy settings are written both ways.
+func envEitherCase(getenv func(string) string, name string) string {
+	if value := getenv(name); value != "" {
+		return value
 	}
-	return errors.Errorf("this app has too many customers to load at startup (%d KiB; the limit is %d KiB). Run without --offline, using the default preview image, to look customers up as you pick them", (size+1023)/1024, maxPreviewEnvBytes/1024)
-}
-
-func getPreviewApp(ctx context.Context, appSlug, token string) (*types.App, error) {
-	httpClient := platformclient.NewHTTPClient(platformOrigin, token)
-	client := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
-	app, err := client.GetApp(ctx, appSlug, true)
-	if err != nil {
-		return nil, errors.Wrap(err, "get app")
-	}
-	if app == nil {
-		return nil, errors.Errorf("app %q not found", appSlug)
-	}
-	return app, nil
-}
-
-// buildPreviewCustomersEnv fetches the app + its customers from the vendor API
-// and returns a base64-encoded JSON array of License-shaped objects suitable
-// for the EP_PREVIEW_CUSTOMERS_JSON env var.
-func buildPreviewCustomersEnv(ctx context.Context, appSlug, token string) (string, error) {
-	app, err := getPreviewApp(ctx, appSlug, token)
-	if err != nil {
-		return "", err
-	}
-
-	httpClient := platformclient.NewHTTPClient(platformOrigin, token)
-	client := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
-	customers, err := client.ListCustomers(app.ID, false)
-	if err != nil {
-		return "", errors.Wrap(err, "list customers")
-	}
-
-	out := make([]previewLicense, 0, len(customers))
-	for _, cust := range customers {
-		out = append(out, customerToPreviewLicense(app, cust))
-	}
-
-	raw, err := json.Marshal(out)
-	if err != nil {
-		return "", errors.Wrap(err, "encode customers")
-	}
-	return base64.StdEncoding.EncodeToString(raw), nil
-}
-
-func customerToPreviewLicense(app *types.App, c types.Customer) previewLicense {
-	channels := make([]previewLicenseChannel, 0, len(c.Channels))
-	for _, ch := range c.Channels {
-		channels = append(channels, previewLicenseChannel{
-			AppID:       app.ID,
-			LicenseID:   c.InstallationID,
-			ChannelID:   ch.ID,
-			ChannelName: ch.Name,
-			ChannelSlug: ch.Slug,
-		})
-	}
-
-	values := make([]previewEntitlementValue, 0, len(c.Entitlements))
-	for _, e := range c.Entitlements {
-		values = append(values, previewEntitlementValue{Name: e.Name, Value: e.Value})
-	}
-
-	var expireAt *string
-	isExpired := false
-	if c.Expires != nil {
-		s := c.Expires.Format("2006-01-02T15:04:05.000Z")
-		expireAt = &s
-		isExpired = c.Expires.Before(time.Now())
-	}
-
-	return previewLicense{
-		ID:                                c.InstallationID,
-		AppID:                             app.ID,
-		AppName:                           app.Name,
-		Channels:                          channels,
-		CustomerID:                        c.ID,
-		CustomerName:                      c.Name,
-		CustomerEmail:                     c.Email,
-		ExpireAt:                          expireAt,
-		IsExpired:                         isExpired,
-		LicenseType:                       c.Type,
-		IsAirgapSupported:                 c.IsAirgapEnabled,
-		IsGitopsSupported:                 c.IsGitopsSupported,
-		IsIdentityServiceSupported:        c.IsIdentityServiceSupported,
-		IsGeoaxisSupported:                c.IsGeoaxisSupported,
-		IsSnapshotSupported:               c.IsSnapshotSupported,
-		IsSupportBundleUploadSupported:    c.IsSupportBundleUploadEnabled,
-		IsEmbeddedClusterDownloadEnabled:  c.IsEmbeddedClusterDownloadEnabled,
-		IsEmbeddedClusterMultiNodeEnabled: c.IsEmbeddedClusterMultinodeEnabled,
-		IsKotsInstallEnabled:              c.IsKotsInstallEnabled,
-		IsHelmInstallEnabled:              c.IsHelmInstallEnabled,
-		IsKurlInstallEnabled:              c.IsKurlInstallEnabled,
-		IsHelmAirgapEnabled:               c.IsHelmAirgapEnabled,
-		EntitlementFields:                 []previewEntitlementField{},
-		EntitlementValues:                 values,
-	}
+	return getenv(strings.ToLower(name))
 }
 
 // findFreePort returns the first port starting at `start` (inclusive) that
