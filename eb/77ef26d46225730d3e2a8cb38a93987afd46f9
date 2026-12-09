@@ -1,0 +1,21 @@
+cli/cmd/enterprise_portal_preview.go
+  s_eb29d37ca5b7fe::t_1ae0089ef96ea4 234-236
+cli/cmd/enterprise_portal_preview_test.go
+  s_eb29d37ca5b7fe::t_376649850b3570 21-24
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.7",
+  "base_commit_sha": "eb77ef26d46225730d3e2a8cb38a93987afd46f9",
+  "prompts": {},
+  "sessions": {
+    "s_eb29d37ca5b7fe": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "ad3db88e-8556-4a2e-8572-30fa946355a8",
+        "model": "claude-fable-5-2"
+      },
+      "human_author": "Lawrence Lee Keener <lawrence@replicated.com>"
+    }
+  }
+}
