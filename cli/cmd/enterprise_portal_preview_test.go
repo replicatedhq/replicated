@@ -1,169 +1,59 @@
 package cmd
 
 import (
+	"strings"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
 )
 
-func TestCustomerToPreviewLicense_HelmInstallEnabled(t *testing.T) {
-	app := &types.App{
-		ID:   "app_abc",
-		Name: "Test App",
+func TestPreviewEnv(t *testing.T) {
+	env := func(vars map[string]string) func(string) string {
+		return func(name string) string { return vars[name] }
 	}
+	base := []string{"REPLICATED_API_TOKEN=tok", "REPLICATED_API_ORIGIN=https://api.test/vendor"}
 
 	tests := []struct {
-		name     string
-		customer types.Customer
-		want     bool
+		name string
+		host map[string]string
+		want []string
 	}{
-		{
-			name: "IsHelmInstallEnabled true is mapped",
-			customer: types.Customer{
-				ID:                   "cust_abc",
-				Name:                 "Helm Customer",
-				IsHelmInstallEnabled: true,
-			},
-			want: true,
-		},
-		{
-			name: "IsHelmInstallEnabled false is mapped",
-			customer: types.Customer{
-				ID:                   "cust_def",
-				Name:                 "No Helm Customer",
-				IsHelmInstallEnabled: false,
-			},
-			want: false,
-		},
+		{"with no proxy on the host only the loopback exemption is set", map[string]string{},
+			append(append([]string{}, base...), "NO_PROXY=localhost,127.0.0.1")},
+		{"the vendor's NO_PROXY is kept when no proxy is set", map[string]string{"NO_PROXY": "internal.test"},
+			append(append([]string{}, base...), "NO_PROXY=internal.test,localhost,127.0.0.1")},
+		{"a proxy is passed on and loopback is kept off it", map[string]string{"HTTPS_PROXY": "http://proxy:3128"},
+			append(append([]string{}, base...), "HTTPS_PROXY=http://proxy:3128", "NO_PROXY=localhost,127.0.0.1")},
+		{"lowercase names are read and the vendor's NO_PROXY is kept", map[string]string{"https_proxy": "http://s:1", "http_proxy": "http://p:2", "no_proxy": "internal.test"},
+			append(append([]string{}, base...), "HTTPS_PROXY=http://s:1", "HTTP_PROXY=http://p:2", "NO_PROXY=internal.test,localhost,127.0.0.1")},
+		{"uppercase wins over lowercase", map[string]string{"HTTP_PROXY": "http://upper:1", "http_proxy": "http://lower:1"},
+			append(append([]string{}, base...), "HTTP_PROXY=http://upper:1", "NO_PROXY=localhost,127.0.0.1")},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			pl := customerToPreviewLicense(app, tt.customer)
-			assert.Equal(t, tt.want, pl.IsHelmInstallEnabled)
+			assert.Equal(t, tt.want, previewEnv("tok", "https://api.test/vendor", env(tt.host)))
 		})
 	}
 }
 
-func TestCustomerToPreviewLicense_KurlInstallEnabled(t *testing.T) {
-	app := &types.App{
-		ID:   "app_abc",
-		Name: "Test App",
+// Every variable previewEnv can set has to be named in the compose file, or
+// docker compose does not pass it into the container.
+func TestComposeTemplatePassesPreviewEnv(t *testing.T) {
+	all := previewEnv("tok", "origin", func(string) string { return "set" })
+	for _, entry := range all {
+		name, _, _ := strings.Cut(entry, "=")
+		assert.Contains(t, composeTemplate, "      - "+name, name)
 	}
-
-	tests := []struct {
-		name     string
-		customer types.Customer
-		want     bool
-	}{
-		{
-			name: "IsKurlInstallEnabled true is mapped",
-			customer: types.Customer{
-				ID:                   "cust_abc",
-				Name:                 "Kurl Customer",
-				IsKurlInstallEnabled: true,
-			},
-			want: true,
-		},
-		{
-			name: "IsKurlInstallEnabled false is mapped",
-			customer: types.Customer{
-				ID:                   "cust_def",
-				Name:                 "No Kurl Customer",
-				IsKurlInstallEnabled: false,
-			},
-			want: false,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			pl := customerToPreviewLicense(app, tt.customer)
-			assert.Equal(t, tt.want, pl.IsKurlInstallEnabled)
-		})
-	}
+	assert.NotContains(t, composeTemplate, "EP_PREVIEW_CUSTOMERS_JSON")
 }
 
-func TestCustomerToPreviewLicense_HelmAirgapEnabled(t *testing.T) {
-	app := &types.App{
-		ID:   "app_abc",
-		Name: "Test App",
-	}
+func TestPreviewRequiresAPIToken(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("REPLICATED_API_TOKEN", "")
+	oldToken, oldApp, oldProfile := apiToken, appSlugOrID, profileNameFlag
+	t.Cleanup(func() { apiToken, appSlugOrID, profileNameFlag = oldToken, oldApp, oldProfile })
+	apiToken, appSlugOrID, profileNameFlag = "", "acme", ""
 
-	tests := []struct {
-		name     string
-		customer types.Customer
-		want     bool
-	}{
-		{
-			name: "IsHelmAirgapEnabled true is mapped",
-			customer: types.Customer{
-				ID:                  "cust_abc",
-				Name:                "Airgap Customer",
-				IsHelmAirgapEnabled: true,
-			},
-			want: true,
-		},
-		{
-			name: "IsHelmAirgapEnabled false is mapped",
-			customer: types.Customer{
-				ID:   "cust_def",
-				Name: "No Airgap Customer",
-			},
-			want: false,
-		},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			pl := customerToPreviewLicense(app, tt.customer)
-			assert.Equal(t, tt.want, pl.IsHelmAirgapEnabled)
-		})
-	}
-}
-
-func TestCustomerToPreviewLicense_AllCapabilities(t *testing.T) {
-	app := &types.App{
-		ID:   "app_abc",
-		Name: "Test App",
-	}
-
-	cust := types.Customer{
-		ID:                                "cust_full",
-		Name:                              "Full Customer",
-		Email:                             "full@example.com",
-		InstallationID:                    "inst_123",
-		IsAirgapEnabled:                   true,
-		IsGitopsSupported:                 true,
-		IsIdentityServiceSupported:        true,
-		IsGeoaxisSupported:                true,
-		IsSnapshotSupported:               true,
-		IsSupportBundleUploadEnabled:      true,
-		IsEmbeddedClusterDownloadEnabled:  true,
-		IsEmbeddedClusterMultinodeEnabled: true,
-		IsKotsInstallEnabled:              true,
-		IsHelmInstallEnabled:              true,
-		IsKurlInstallEnabled:              true,
-		IsHelmAirgapEnabled:               true,
-	}
-
-	pl := customerToPreviewLicense(app, cust)
-
-	assert.Equal(t, "inst_123", pl.ID)
-	assert.Equal(t, app.ID, pl.AppID)
-	assert.Equal(t, app.Name, pl.AppName)
-	assert.Equal(t, "cust_full", pl.CustomerID)
-	assert.Equal(t, "Full Customer", pl.CustomerName)
-	assert.Equal(t, "full@example.com", pl.CustomerEmail)
-
-	assert.True(t, pl.IsAirgapSupported)
-	assert.True(t, pl.IsGitopsSupported)
-	assert.True(t, pl.IsIdentityServiceSupported)
-	assert.True(t, pl.IsGeoaxisSupported)
-	assert.True(t, pl.IsSnapshotSupported)
-	assert.True(t, pl.IsSupportBundleUploadSupported)
-	assert.True(t, pl.IsEmbeddedClusterDownloadEnabled)
-	assert.True(t, pl.IsEmbeddedClusterMultiNodeEnabled)
-	assert.True(t, pl.IsKotsInstallEnabled)
-	assert.True(t, pl.IsHelmInstallEnabled)
-	assert.True(t, pl.IsKurlInstallEnabled)
-	assert.True(t, pl.IsHelmAirgapEnabled)
+	err := (&runners{}).enterprisePortalPreview(nil, []string{t.TempDir()})
+	assert.ErrorContains(t, err, "API token")
 }
