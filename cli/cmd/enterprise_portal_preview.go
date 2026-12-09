@@ -62,10 +62,11 @@ func (r *runners) InitEnterprisePortalPreviewCmd(parent *cobra.Command) *cobra.C
 Mounts the specified content repository into a Docker container running the
 real Enterprise Portal app. Content is read directly from disk — no commit or push needed.
 
-If REPLICATED_API_TOKEN is set, the preview toolbar will show a customer
-switcher so you can preview as any of your real customers. The preview looks
-customers up from the vendor API as you search and pick them, through your
-HTTPS_PROXY / HTTP_PROXY / NO_PROXY settings if they are set.`,
+Requires an API token: pass --token, set REPLICATED_API_TOKEN, or log in with
+"replicated login". The preview toolbar shows a customer switcher so you can
+preview as any of your real customers. The preview looks customers up from the
+vendor API as you search and pick them, through your HTTPS_PROXY / HTTP_PROXY /
+NO_PROXY settings if they are set.`,
 		Example: `  # Preview local content on port 3000
   replicated enterprise-portal preview ./enterprise-portal-myapp
 
@@ -137,8 +138,9 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 			}
 		}
 	}
-	// Token is optional: without it the customer switcher in the preview UI
-	// is hidden, but the rest of the preview still works with mock data.
+	if token == "" {
+		return errors.New("Please provide your API token or log in with `replicated login`")
+	}
 
 	// Probe for a free port starting from the requested one. Without this, a
 	// busy default port makes `docker compose up` fail with a cryptic
@@ -179,12 +181,8 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 	fmt.Fprintf(os.Stderr, "Starting Enterprise Portal preview for app %q on http://localhost:%d\n", appSlug, port)
 
 	// The preview reads customers from the vendor API itself as the vendor
-	// searches and picks them. Without a token the switcher is hidden.
-	if token != "" {
-		fmt.Fprintf(os.Stderr, "Customer switcher available in preview UI\n")
-	} else {
-		fmt.Fprintf(os.Stderr, "No API token found — preview will use mock customer data\n")
-	}
+	// searches and picks them.
+	fmt.Fprintf(os.Stderr, "Customer switcher available in preview UI\n")
 	fmt.Fprintf(os.Stderr, "Press Ctrl+C to stop.\n\n")
 
 	// Only auto-pull when using the default (registry) image. A custom --image

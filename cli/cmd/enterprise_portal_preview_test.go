@@ -46,3 +46,14 @@ func TestComposeTemplatePassesPreviewEnv(t *testing.T) {
 	}
 	assert.NotContains(t, composeTemplate, "EP_PREVIEW_CUSTOMERS_JSON")
 }
+
+func TestPreviewRequiresAPIToken(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("REPLICATED_API_TOKEN", "")
+	oldToken, oldApp, oldProfile := apiToken, appSlugOrID, profileNameFlag
+	t.Cleanup(func() { apiToken, appSlugOrID, profileNameFlag = oldToken, oldApp, oldProfile })
+	apiToken, appSlugOrID, profileNameFlag = "", "acme", ""
+
+	err := (&runners{}).enterprisePortalPreview(nil, []string{t.TempDir()})
+	assert.ErrorContains(t, err, "API token")
+}
