@@ -225,18 +225,15 @@ func (r *runners) enterprisePortalPreview(cmd *cobra.Command, args []string) err
 // then connects directly.
 func previewEnv(token, origin string, getenv func(string) string) []string {
 	env := []string{"REPLICATED_API_TOKEN=" + token, "REPLICATED_API_ORIGIN=" + origin}
-	proxied := false
 	for _, name := range []string{"HTTPS_PROXY", "HTTP_PROXY"} {
 		if value := envEitherCase(getenv, name); value != "" {
 			env = append(env, name+"="+value)
-			proxied = true
 		}
 	}
-	if !proxied {
-		return env
-	}
 	// Inside the container the portal calls its own preview server on
-	// loopback; that must never go to the proxy.
+	// loopback; that must never go to a proxy. This is set even when no proxy
+	// is passed on, because the container can get one from elsewhere, such as
+	// Docker's own proxy settings.
 	noProxy := "localhost,127.0.0.1"
 	if value := envEitherCase(getenv, "NO_PROXY"); value != "" {
 		noProxy = value + "," + noProxy

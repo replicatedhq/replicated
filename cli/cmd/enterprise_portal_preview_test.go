@@ -18,7 +18,10 @@ func TestPreviewEnv(t *testing.T) {
 		host map[string]string
 		want []string
 	}{
-		{"no proxy on the host sets no proxy variables", map[string]string{"NO_PROXY": "internal.test"}, base},
+		{"with no proxy on the host only the loopback exemption is set", map[string]string{},
+			append(append([]string{}, base...), "NO_PROXY=localhost,127.0.0.1")},
+		{"the vendor's NO_PROXY is kept when no proxy is set", map[string]string{"NO_PROXY": "internal.test"},
+			append(append([]string{}, base...), "NO_PROXY=internal.test,localhost,127.0.0.1")},
 		{"a proxy is passed on and loopback is kept off it", map[string]string{"HTTPS_PROXY": "http://proxy:3128"},
 			append(append([]string{}, base...), "HTTPS_PROXY=http://proxy:3128", "NO_PROXY=localhost,127.0.0.1")},
 		{"lowercase names are read and the vendor's NO_PROXY is kept", map[string]string{"https_proxy": "http://s:1", "http_proxy": "http://p:2", "no_proxy": "internal.test"},
