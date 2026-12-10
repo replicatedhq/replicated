@@ -73,7 +73,8 @@ func (c *VendorV3Client) CreateChannel(appID, name, description string) (*types.
 }
 
 func (c *VendorV3Client) GetChannel(appID string, channelID string, includeInstallerImages string) (*types.Channel, error) {
-	channel, err := c.getKotsChannel(appID, channelID, includeInstallerImages, true)
+	// Preserve the full request when the caller explicitly asks for installer images.
+	channel, err := c.getKotsChannel(appID, channelID, includeInstallerImages, includeInstallerImages == "")
 	if err != nil {
 		return nil, errors.Wrap(err, "get kots channel")
 	}
