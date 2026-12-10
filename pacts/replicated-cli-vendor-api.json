@@ -209,6 +209,7 @@
       "request": {
         "method": "GET",
         "path": "/v3/app/replicated-cli-get-channel-app/channel/replicated-cli-get-channel-unstable",
+        "query": "excludeReleases=true",
         "headers": {
           "Authorization": "replicated-cli-get-channel-token",
           "Content-Type": "application/json"

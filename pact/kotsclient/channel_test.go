@@ -128,6 +128,9 @@ func Test_GetChannel(t *testing.T) {
 		WithRequest(dsl.Request{
 			Method: "GET",
 			Path:   dsl.String("/v3/app/replicated-cli-get-channel-app/channel/replicated-cli-get-channel-unstable"),
+			Query: dsl.MapMatcher{
+				"excludeReleases": dsl.String("true"),
+			},
 			Headers: dsl.MapMatcher{
 				"Authorization": dsl.String("replicated-cli-get-channel-token"),
 				"Content-Type":  dsl.String("application/json"),

@@ -219,7 +219,7 @@ func (c *Client) GetCustomHostnames(appID string, appType string, channelID stri
 	if appType == "platform" {
 		return nil, errors.New("This feature is not currently supported for Platform applications.")
 	} else if appType == "kots" {
-		kotsChannel, err := c.KotsClient.GetKotsChannel(appID, channelID, "")
+		kotsChannel, err := c.KotsClient.GetKotsChannelMetadata(appID, channelID)
 		if err != nil {
 			return nil, err
 		}
