@@ -8,8 +8,45 @@ import (
 
 	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
+	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
+
+func TestGetKotsChannelMetadataOmitsReleaseHistory(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		assert.Equal(t, "/v3/app/app-id/channel/channel-id", r.URL.Path)
+		w.Header().Set("Content-Type", "application/json")
+		if r.URL.Query().Get("excludeReleases") == "true" {
+			assert.Empty(t, r.URL.Query().Get("includeInstallerImages"))
+			_, _ = w.Write([]byte(`{"channel":{"id":"channel-id","channelSequence":42,"chartReleases":[{"name":"example"}],"replicatedRegistryDomain":"registry.example.com","customHostNameOverrides":{"registry":{"hostname":"custom.example.com"}},"releases":[]}}`))
+			return
+		}
+		assert.False(t, r.URL.Query().Has("excludeReleases"))
+		assert.Equal(t, "all", r.URL.Query().Get("includeInstallerImages"))
+		_, _ = w.Write([]byte(`{"channel":{"id":"channel-id","channelSequence":42,"releases":[{"channelSequence":42}]}}`))
+	}))
+	defer server.Close()
+
+	api := platformclient.NewHTTPClient(server.URL, "test-token")
+	client := VendorV3Client{HTTPClient: *api}
+
+	metadata, err := client.GetKotsChannelMetadata("app-id", "channel-id")
+	require.NoError(t, err)
+	assert.Equal(t, int32(42), metadata.ChannelSequence)
+	assert.Empty(t, metadata.Releases)
+	assert.Len(t, metadata.ChartReleases, 1)
+	assert.Equal(t, "registry.example.com", metadata.ReplicatedRegistryDomain)
+	assert.Equal(t, "custom.example.com", metadata.CustomHostNameOverrides.Registry.Hostname)
+
+	channel, err := client.GetChannel("app-id", "channel-id", "all")
+	require.NoError(t, err)
+	assert.Equal(t, int64(42), channel.ChannelSequence)
+
+	full, err := client.GetKotsChannel("app-id", "channel-id", "all")
+	require.NoError(t, err)
+	require.Len(t, full.Releases, 1)
+	assert.Equal(t, int32(42), full.Releases[0].ChannelSequence)
+}
 
 func TestListChannelReleasesByVersion(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

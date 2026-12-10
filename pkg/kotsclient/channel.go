@@ -73,7 +73,8 @@ func (c *VendorV3Client) CreateChannel(appID, name, description string) (*types.
 }
 
 func (c *VendorV3Client) GetChannel(appID string, channelID string, includeInstallerImages string) (*types.Channel, error) {
-	channel, err := c.GetKotsChannel(appID, channelID, includeInstallerImages)
+	// Preserve the full request when the caller explicitly asks for installer images.
+	channel, err := c.getKotsChannel(appID, channelID, includeInstallerImages, includeInstallerImages == "")
 	if err != nil {
 		return nil, errors.Wrap(err, "get kots channel")
 	}
@@ -82,14 +83,30 @@ func (c *VendorV3Client) GetChannel(appID string, channelID string, includeInsta
 }
 
 func (c *VendorV3Client) GetKotsChannel(appID string, channelID string, includeInstallerImages string) (*types.KotsChannel, error) {
+	return c.getKotsChannel(appID, channelID, includeInstallerImages, false)
+}
+
+// GetKotsChannelMetadata returns channel details without the release history.
+func (c *VendorV3Client) GetKotsChannelMetadata(appID, channelID string) (*types.KotsChannel, error) {
+	return c.getKotsChannel(appID, channelID, "", true)
+}
+
+func (c *VendorV3Client) getKotsChannel(appID, channelID, includeInstallerImages string, excludeReleases bool) (*types.KotsChannel, error) {
 	type getChannelResponse struct {
 		Channel types.KotsChannel `json:"channel"`
 	}
 
 	response := getChannelResponse{}
 	reqURL := fmt.Sprintf("/v3/app/%s/channel/%s", appID, url.QueryEscape(channelID))
+	params := url.Values{}
 	if includeInstallerImages != "" {
-		reqURL = fmt.Sprintf("%s?includeInstallerImages=%s", reqURL, url.QueryEscape(includeInstallerImages))
+		params.Set("includeInstallerImages", includeInstallerImages)
+	}
+	if excludeReleases {
+		params.Set("excludeReleases", "true")
+	}
+	if len(params) > 0 {
+		reqURL += "?" + params.Encode()
 	}
 	err := c.DoJSON(context.TODO(), "GET", reqURL, http.StatusOK, nil, &response)
 	if err != nil {
