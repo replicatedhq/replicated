@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"encoding/json"
+	"os"
 	"time"
 
 	"github.com/pkg/errors"
@@ -11,6 +13,7 @@ import (
 )
 
 type createCustomerOpts struct {
+	ImageAccessPolicyFile             string
 	Name                              string
 	CustomID                          string
 	ChannelName                       string
@@ -94,6 +97,8 @@ replicated customer create --app myapp --name "Full Options Inc" --custom-id "FU
 	cmd.Flags().BoolVar(&opts.IsDeveloperModeEnabled, "developer-mode", false, "If set, Replicated SDK installed in dev mode will use mock data.")
 	cmd.Flags().StringVar(&opts.Email, "email", "", "Email address of the customer that is to be created.")
 	cmd.Flags().StringVar(&opts.CustomerType, "type", "dev", "The license type to create. One of: dev|trial|paid|community|test (default: dev)")
+
+	cmd.Flags().StringVar(&opts.ImageAccessPolicyFile, "image-access-policy-file", "", "Path to a JSON image access policy")
 
 	cmd.MarkFlagRequired("channel")
 	cmd.MarkFlagsMutuallyExclusive("expires-in", "expires-at")
@@ -184,6 +189,18 @@ func (r *runners) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (e
 	}
 	if cmd.Flags().Changed("embedded-cluster-multinode") {
 		createOpts.IsEmbeddedClusterMultinodeEnabled = &opts.IsEmbeddedClusterMultinodeEnabled
+	}
+
+	if cmd.Flags().Changed("image-access-policy-file") {
+		data, err := os.ReadFile(opts.ImageAccessPolicyFile)
+		if err != nil {
+			return errors.Wrap(err, "read image access policy")
+		}
+		var object map[string]json.RawMessage
+		if err := json.Unmarshal(data, &object); err != nil || object == nil {
+			return errors.New("image access policy must be a JSON object")
+		}
+		createOpts.ImageAccessPolicy = string(data)
 	}
 
 	customer, err := r.api.CreateCustomer(r.appType, createOpts)

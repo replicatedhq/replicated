@@ -243,6 +243,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds.InitCustomersUnarchiveCommand(customersCmd)
 	runCmds.InitCustomersInspectCommand(customersCmd)
 	runCmds.InitCustomerUpdateCommand(customersCmd)
+	runCmds.InitCustomerImageAccessPolicyCommand(customersCmd)
 
 	instanceCmd := runCmds.InitInstanceCommand(runCmds.rootCmd)
 	runCmds.InitInstanceLSCommand(instanceCmd)
@@ -257,6 +258,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds.InitAppList(appCmd)
 	runCmds.InitAppCreate(appCmd)
 	runCmds.InitAppRm(appCmd)
+	appImageAccessPolicyCmd := runCmds.InitAppImageAccessPolicyCommand(appCmd)
 
 	appHostnameCmd := runCmds.InitAppHostnameCommand(appCmd)
 	runCmds.InitAppHostnameListCommand(appHostnameCmd)
@@ -578,6 +580,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 
 	defaultCmd.PersistentPreRunE = preRunSetupAPIs
 	appCmd.PersistentPreRunE = preRunSetupAPIs
+	appImageAccessPolicyCmd.PersistentPreRunE = prerunCommand
 	registryCmd.PersistentPreRunE = preRunSetupAPIs
 	clusterCmd.PersistentPreRunE = preRunSetupAPIs
 	vmCmd.PersistentPreRunE = preRunSetupAPIs

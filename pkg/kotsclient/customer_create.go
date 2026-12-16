@@ -21,6 +21,7 @@ type CustomerChannel struct {
 }
 
 type CreateCustomerRequest struct {
+	ImageAccessPolicy            string             `json:"image_access_policy,omitempty"`
 	Name                         string             `json:"name"`
 	Channels                     []CustomerChannel  `json:"channels"`
 	CustomID                     string             `json:"custom_id"`
@@ -53,6 +54,7 @@ type CreateCustomerResponse struct {
 }
 
 type CreateCustomerOpts struct {
+	ImageAccessPolicy                 string
 	Name                              string
 	CustomID                          string
 	Channels                          []CustomerChannel
@@ -80,6 +82,7 @@ type CreateCustomerOpts struct {
 
 func (c *VendorV3Client) CreateCustomer(opts CreateCustomerOpts) (*types.Customer, error) {
 	request := &CreateCustomerRequest{
+		ImageAccessPolicy:                 opts.ImageAccessPolicy,
 		Name:                              opts.Name,
 		CustomID:                          opts.CustomID,
 		Channels:                          opts.Channels,
