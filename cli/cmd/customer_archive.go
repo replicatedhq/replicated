@@ -19,7 +19,7 @@ customer's access. Some requests that use an archived customer's license are
 rejected, such as logging in to the Replicated registry, but not all of them.
 To stop a customer from installing, updating, or pulling images, set an
 expiration date first with
-'replicated customer update --customer <customer_id> --expires-at <date>'.
+` + "`replicated customer update --customer <customer_id> --expires-at <date>`" + `.
 
 This action is reversible. You can unarchive a customer later if needed.
 
