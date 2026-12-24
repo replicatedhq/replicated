@@ -14,7 +14,7 @@ import (
 )
 
 func (r *runners) InitInitCommand(parent *cobra.Command) *cobra.Command {
-	var nonInteractive bool
+
 	var skipDetection bool
 
 	cmd := &cobra.Command{
@@ -36,11 +36,10 @@ replicated config init --non-interactive
 replicated config init --skip-detection`,
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return r.initConfig(cmd, nonInteractive, skipDetection)
+			return r.initConfig(cmd, nonInteractiveFlag, skipDetection)
 		},
 	}
 
-	cmd.Flags().BoolVar(&nonInteractive, "non-interactive", false, "Run without prompts, using defaults and auto-detected values")
 	cmd.Flags().BoolVar(&skipDetection, "skip-detection", false, "Skip auto-detection of resources")
 
 	parent.AddCommand(cmd)

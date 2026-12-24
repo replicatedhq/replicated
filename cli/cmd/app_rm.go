@@ -31,7 +31,7 @@ Use this command with caution as there is no way to undo this operation.`,
 replicated app delete "My App"
 
 # Delete an app and skip the confirmation prompt
-replicated app delete "Another App" --force
+replicated app delete "Another App" --yes
 
 # Delete an app and output the result in JSON format
 replicated app delete "Custom App" --output json`,
@@ -44,7 +44,8 @@ replicated app delete "Custom App" --output json`,
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
-	cmd.Flags().BoolVarP(&opts.force, "force", "f", false, "Skip confirmation prompt. There is no undo for this action.")
+	addDryRun(cmd)
+	cmd.Flags().BoolVar(&opts.force, "force", false, "Skip confirmation prompt. There is no undo for this action.")
 
 	return cmd
 }
@@ -78,7 +79,10 @@ func (r *runners) deleteApp(ctx context.Context, cmd *cobra.Command, appName str
 		return errors.Wrap(err, "print app")
 	}
 
-	if !opts.force {
+	if isDryRun(cmd) {
+		return nil
+	}
+	if !opts.force && !assumeYes {
 		answer, err := promptConfirmDelete()
 		if err != nil {
 			return errors.Wrap(err, "confirm deletion")
@@ -115,7 +119,7 @@ var templates = &promptui.PromptTemplates{
 
 func promptConfirmDelete() (string, error) {
 	if err := ensureInteractive(); err != nil {
-		return "", errors.Wrap(err, "use --force to skip the confirmation prompt")
+		return "", errors.Wrap(err, "use --yes to skip the confirmation prompt")
 	}
 
 	prompt := promptui.Prompt{

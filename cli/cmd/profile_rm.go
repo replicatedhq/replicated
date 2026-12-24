@@ -23,11 +23,12 @@ replicated profile rm dev`,
 		RunE:         r.profileRm,
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 
 	return cmd
 }
 
-func (r *runners) profileRm(_ *cobra.Command, args []string) error {
+func (r *runners) profileRm(cmd *cobra.Command, args []string) error {
 	profileName := args[0]
 
 	if profileName == "" {
@@ -43,6 +44,9 @@ func (r *runners) profileRm(_ *cobra.Command, args []string) error {
 		return errors.Wrap(err, "failed to get profile")
 	}
 
+	if isDryRun(cmd) {
+		return r.previewChange("remove profile", profileName)
+	}
 	// Remove the profile
 	if err := credentials.RemoveProfile(profileName); err != nil {
 		return errors.Wrap(err, "failed to remove profile")

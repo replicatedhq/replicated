@@ -16,11 +16,15 @@ func (r *runners) InitModelRemove(parent *cobra.Command) *cobra.Command {
 		Args:         cobra.ExactArgs(1),
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 
 	return cmd
 }
 
-func (r *runners) removeModel(_ *cobra.Command, args []string) error {
+func (r *runners) removeModel(cmd *cobra.Command, args []string) error {
+	if isDryRun(cmd) {
+		return r.previewChange("delete model", args[0])
+	}
 	models, err := r.kotsAPI.RemoveModel(args[0])
 	if err != nil {
 		return err

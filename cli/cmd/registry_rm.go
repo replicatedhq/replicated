@@ -17,15 +17,19 @@ func (r *runners) InitRegistryRemove(parent *cobra.Command) *cobra.Command {
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 
 	return cmd
 }
 
-func (r *runners) removeRegistry(_ *cobra.Command, args []string) error {
+func (r *runners) removeRegistry(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 {
 		return errors.New("missing registry name")
 	}
 
+	if isDryRun(cmd) {
+		return r.previewChange("remove registry", args[0])
+	}
 	if err := r.kotsAPI.RemoveRegistry(args[0]); err != nil {
 		return err
 	}

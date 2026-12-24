@@ -17,12 +17,16 @@ func (r *runners) InitCollectionRemove(parent *cobra.Command) *cobra.Command {
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 
 	return cmd
 }
 
-func (r *runners) removeCollection(_ *cobra.Command, args []string) error {
+func (r *runners) removeCollection(cmd *cobra.Command, args []string) error {
 	collectionID := args[0]
+	if isDryRun(cmd) {
+		return r.previewChange("remove collection", collectionID)
+	}
 	err := r.kotsAPI.DeleteCollection(collectionID)
 	if err != nil {
 		return err

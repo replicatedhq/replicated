@@ -75,7 +75,7 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	cmd.Flags().Bool("notify-users", false, "When used with --promote <channel>, notify Enterprise Portal users of this release promotion")
 	cmd.Flags().BoolVar(&r.args.createReleaseAutoDefaults, "auto", false, "generate default values for use in CI")
 	cmd.Flag("auto").Deprecated = "use a .replicated file instead"
-	cmd.Flags().BoolVarP(&r.args.createReleaseAutoDefaultsAccept, "confirm-auto", "y", false, "skip the confirmation prompt")
+	cmd.Flags().BoolVar(&r.args.createReleaseAutoDefaultsAccept, "confirm-auto", false, "skip the confirmation prompt")
 	cmd.Flags().StringVar(&r.args.createReleaseOutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Existing contents of the directory are removed before each run. The directory is preserved after the command completes.")
 	cmd.Flags().BoolVar(&r.args.createReleaseNoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote.")
 
@@ -298,7 +298,7 @@ Prepared to create release with defaults:
     lint-release    %t
 
 `, r.args.createReleaseYamlDir, r.args.createReleasePromote, r.args.createReleasePromoteVersion, r.args.createReleasePromoteNotes, r.args.createReleasePromoteEnsureChannel, r.args.createReleaseLint)
-		if !r.args.createReleaseAutoDefaultsAccept {
+		if !r.args.createReleaseAutoDefaultsAccept && !assumeYes {
 			var confirmed string
 			confirmed, err = promptForConfirm()
 			if err != nil {
@@ -647,7 +647,7 @@ func makeReleaseFromChart(chartFile string) (string, error) {
 
 func promptForConfirm() (string, error) {
 	if err := ensureInteractive(); err != nil {
-		return "", errors.Wrap(err, "use --confirm-auto or -y to skip the confirmation prompt")
+		return "", errors.Wrap(err, "use --yes or -y to skip the confirmation prompt")
 	}
 
 	prompt := promptui.Prompt{

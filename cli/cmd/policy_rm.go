@@ -24,16 +24,17 @@ Vendors not on an enterprise plan cannot remove policies.`,
   replicated policy rm pol_abc123`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return r.policyRm(args[0])
+			return r.policyRm(cmd, args[0])
 		},
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 
 	return cmd
 }
 
-func (r *runners) policyRm(nameOrID string) error {
+func (r *runners) policyRm(cmd *cobra.Command, nameOrID string) error {
 	policy, err := r.kotsAPI.GetPolicyByNameOrID(nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
@@ -43,6 +44,9 @@ func (r *runners) policyRm(nameOrID string) error {
 		return fmt.Errorf("policy %q is read-only and cannot be removed", policy.Name)
 	}
 
+	if isDryRun(cmd) {
+		return r.previewChange("delete policy", policy.ID)
+	}
 	if err := r.kotsAPI.DeletePolicy(policy.ID); err != nil {
 		if errors.Cause(err) == platformclient.ErrForbidden {
 			return errors.New("removing policies requires an enterprise plan")
