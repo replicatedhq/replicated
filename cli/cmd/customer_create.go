@@ -77,7 +77,7 @@ replicated customer create --app myapp --name "Full Options Inc" --custom-id "FU
 	parent.AddCommand(cmd)
 	cmd.Flags().StringVar(&opts.Name, "name", "", "Name of the customer")
 	cmd.Flags().StringVar(&opts.CustomID, "custom-id", "", "Set a custom customer ID to more easily tie this customer record to your external data systems")
-	cmd.Flags().StringVar(&opts.ChannelName, "channel", "", "Release channel to which the customer should be assigned")
+	cmd.Flags().StringVarP(&opts.ChannelName, "channel", "c", "", "Release channel to which the customer should be assigned")
 	cmd.Flags().DurationVar(&opts.ExpiryDuration, "expires-in", 0, "If set, an expiration date will be set on the license. Supports Go durations like '72h' or '3600m'")
 	cmd.Flags().StringVar(&opts.ExpiresAt, "expires-at", "", "If set, the license will expire at this date. Accepts RFC3339 timestamps like '2027-01-31T15:04:05Z' or dates like '2027-01-31' (midnight UTC)")
 	cmd.Flags().BoolVar(&opts.EnsureChannel, "ensure-channel", false, "If set, channel will be created if it does not exist.")

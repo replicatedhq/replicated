@@ -34,7 +34,7 @@ replicated release image ls --channel 2abc123
 replicated release image ls --channel Stable --keep-proxy`,
 	}
 
-	lsCmd.Flags().StringVar(&r.args.releaseImageLSChannel, "channel", "", "The channel name, slug, or ID (required)")
+	lsCmd.Flags().StringVarP(&r.args.releaseImageLSChannel, "channel", "c", "", "The channel name, slug, or ID (required)")
 	lsCmd.Flags().StringVar(&r.args.releaseImageLSVersion, "version", "", "The specific semver version to get images for (optional, defaults to current release)")
 	lsCmd.Flags().BoolVar(&r.args.releaseImageLSKeepProxy, "keep-proxy", false, "Keep proxy registry domain in image names instead of stripping it")
 	lsCmd.Flags().StringVar(&r.args.releaseImageLSIncludeInstallerImages, "include-installer-images", "", "Include installer images in the output (valid values: online, airgap)")

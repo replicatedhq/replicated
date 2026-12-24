@@ -15,10 +15,10 @@ import (
 
 func (r *runners) InitReleasePromote(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:           "promote SEQUENCE CHANNEL_ID",
+		Use:           "promote SEQUENCE --channel CHANNEL",
 		Short:         "Set the release for a channel",
 		Long:          `Set the release for a channel`,
-		Example:       `replicated release promote 15 fe4901690971757689f022f7a460f9b2`,
+		Example:       `replicated release promote 15 --channel Stable`,
 		SilenceErrors: true, // this command uses custom error printing
 	}
 
@@ -31,6 +31,14 @@ func (r *runners) InitReleasePromote(parent *cobra.Command) {
 	cmd.Flags().DurationVar(&r.args.releasePromoteWaitForAirgapTimeout, "wait-for-airgap-timeout", 30*time.Minute, "Timeout for waiting on airgap bundle builds")
 	cmd.Flags().Bool("notify-users", false, "Notify Enterprise Portal users of this release promotion")
 
+	cmd.Flags().StringP("channel", "c", "", "Channel name, slug or ID")
+	cmd.Args = func(cmd *cobra.Command, args []string) error {
+		if err := cobra.RangeArgs(1, 2)(cmd, args); err != nil {
+			return err
+		}
+		_, err := promotionChannel(cmd, args)
+		return err
+	}
 	cmd.RunE = r.releasePromote
 }
 
@@ -67,16 +75,14 @@ func (r *runners) releasePromote(cmd *cobra.Command, args []string) (err error) 
 		return errors.New("no app specified")
 	}
 
-	// parse sequence and channel ID positional arguments
-	if len(args) != 2 {
-		return errors.New("release sequence and channel ID are required")
+	channelName, err := promotionChannel(cmd, args)
+	if err != nil {
+		return err
 	}
 	seq, err := strconv.ParseInt(args[0], 10, 64)
 	if err != nil {
 		return fmt.Errorf("Failed to parse sequence argument %s", args[0])
 	}
-	channelName := args[1]
-	newID := channelName
 
 	// try to turn chanID into an actual id if it was a channel name
 	opts := client.GetOrCreateChannelOptions{
@@ -88,7 +94,7 @@ func (r *runners) releasePromote(cmd *cobra.Command, args []string) (err error) 
 	if err != nil {
 		return errors.Wrapf(err, "unable to get channel ID from name")
 	}
-	newID = channelID.ID
+	newID := channelID.ID
 
 	var notifyUsers *bool
 	if cmd.Flags().Changed("notify-users") {
@@ -216,4 +222,29 @@ func (r *runners) waitForAirgapBuilds(promoteResp *types.PromoteReleaseResponse,
 
 		<-ticker.C
 	}
+}
+
+func bindPromoteTo(cmd *cobra.Command, target *string) {
+	cmd.Flags().StringVar(target, "promote-to", "", "Promote to this channel name, slug or ID after creation")
+	cmd.Flags().MarkHidden("promote")
+	cmd.MarkFlagsMutuallyExclusive("promote", "promote-to")
+}
+
+// Accept the original second positional argument for scripts, but never
+// silently prefer one destination over another.
+func promotionChannel(cmd *cobra.Command, args []string) (string, error) {
+	channel, err := cmd.Flags().GetString("channel")
+	if err != nil {
+		return "", err
+	}
+	if len(args) == 2 {
+		if cmd.Flags().Changed("channel") {
+			return "", errors.New("provide the channel only once, using --channel")
+		}
+		channel = args[1]
+	}
+	if channel == "" {
+		return "", errors.New("--channel is required")
+	}
+	return channel, nil
 }

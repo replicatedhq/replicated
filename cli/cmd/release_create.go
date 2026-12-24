@@ -49,10 +49,10 @@ appSlug: "my-app"
     - ./manifests/*.yaml
 
 # With this config, simply run:
-replicated release create --version 1.0.0 --promote Unstable
+replicated release create --version 1.0.0 --promote-to Unstable
 
 # To mark a release as required during upgrades:
-replicated release create --version 1.0.0 --promote Unstable --required`,
+replicated release create --version 1.0.0 --promote-to Unstable --required`,
 		SilenceUsage:  false,
 		SilenceErrors: true, // this command uses custom error printing
 	}
@@ -62,22 +62,23 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	cmd.Flags().StringVar(&r.args.createReleaseYamlDir, "yaml-dir", "", "Directory containing release manifests.")
 	cmd.Flags().StringVar(&r.args.createReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with --yaml-dir.")
 	cmd.Flags().StringVar(&r.args.createReleasePromote, "promote", "", "Channel name (case sensitive) or id to promote this release to")
-	cmd.Flags().StringVar(&r.args.createReleasePromoteNotes, "release-notes", "", "When used with --promote <channel>, sets the **markdown** release notes")
-	cmd.Flags().StringVar(&r.args.createReleasePromoteVersion, "version", "", "When used with --promote <channel>, sets the version label for the release in this channel")
+	cmd.Flags().StringVar(&r.args.createReleasePromoteNotes, "release-notes", "", "When used with --promote-to <channel>, sets the **markdown** release notes")
+	cmd.Flags().StringVar(&r.args.createReleasePromoteVersion, "version", "", "When used with --promote-to <channel>, sets the version label for the release in this channel")
+	bindPromoteTo(cmd, &r.args.createReleasePromote)
 	// Fail-on linting flag (from release_lint.go)
 	cmd.Flags().StringVar(&r.args.lintReleaseFailOn, "fail-on", "error", "The minimum severity to cause the command to exit with a non-zero exit code. Supported values are [info, warn, error, none].")
 	// Replicated release create lint flag
 	cmd.Flags().BoolVar(&r.args.createReleaseLint, "lint", false, "Lint a manifests directory prior to creation of the KOTS Release.")
-	cmd.Flags().BoolVar(&r.args.createReleasePromoteRequired, "required", false, "When used with --promote <channel>, marks this release as required during upgrades.")
-	cmd.Flags().BoolVar(&r.args.createReleasePromoteEnsureChannel, "ensure-channel", false, "When used with --promote <channel>, will create the channel if it doesn't exist")
-	cmd.Flags().BoolVar(&r.args.createReleasePromoteWaitForAirgap, "wait-for-airgap", false, "When used with --promote <channel>, wait for airgap bundle builds to complete")
+	cmd.Flags().BoolVar(&r.args.createReleasePromoteRequired, "required", false, "When used with --promote-to <channel>, marks this release as required during upgrades.")
+	cmd.Flags().BoolVar(&r.args.createReleasePromoteEnsureChannel, "ensure-channel", false, "When used with --promote-to <channel>, will create the channel if it doesn't exist")
+	cmd.Flags().BoolVar(&r.args.createReleasePromoteWaitForAirgap, "wait-for-airgap", false, "When used with --promote-to <channel>, wait for airgap bundle builds to complete")
 	cmd.Flags().DurationVar(&r.args.createReleasePromoteWaitForAirgapTimeout, "wait-for-airgap-timeout", 30*time.Minute, "Timeout for waiting on airgap bundle builds")
-	cmd.Flags().Bool("notify-users", false, "When used with --promote <channel>, notify Enterprise Portal users of this release promotion")
+	cmd.Flags().Bool("notify-users", false, "When used with --promote-to <channel>, notify Enterprise Portal users of this release promotion")
 	cmd.Flags().BoolVar(&r.args.createReleaseAutoDefaults, "auto", false, "generate default values for use in CI")
 	cmd.Flag("auto").Deprecated = "use a .replicated file instead"
 	cmd.Flags().BoolVarP(&r.args.createReleaseAutoDefaultsAccept, "confirm-auto", "y", false, "skip the confirmation prompt")
 	cmd.Flags().StringVar(&r.args.createReleaseOutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Existing contents of the directory are removed before each run. The directory is preserved after the command completes.")
-	cmd.Flags().BoolVar(&r.args.createReleaseNoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote.")
+	cmd.Flags().BoolVar(&r.args.createReleaseNoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote-to.")
 
 	// Override parent's PersistentPreRunE to handle config-based flow
 	// The parent prerun tries to resolve app from cache/env which may fail
@@ -395,7 +396,7 @@ Prepared to create release with defaults:
 		return nil
 	}
 
-	// if the --promote param was used make sure it identifies exactly one
+	// if the --promote-to param was used make sure it identifies exactly one
 	// channel before proceeding
 	var promoteChanID string
 	if r.args.createReleasePromote != "" {
@@ -488,13 +489,13 @@ func (r *runners) validateReleaseCreateParams() error {
 
 	// can't mark a release as required if you didn't pass a promote channel
 	if r.args.createReleasePromoteRequired && r.args.createReleasePromote == "" {
-		return errors.New("--required can only be used with --promote <channel>")
+		return errors.New("--required can only be used with --promote-to <channel>")
 	}
 
 	// --no-upload skips the upload, so promotion flags don't make sense
 	if r.args.createReleaseNoUpload {
 		if r.args.createReleasePromote != "" {
-			return errors.New("--no-upload cannot be used with --promote (no release is uploaded)")
+			return errors.New("--no-upload cannot be used with --promote-to (no release is uploaded)")
 		}
 		if r.args.createReleasePromoteEnsureChannel {
 			return errors.New("--no-upload cannot be used with --ensure-channel (no release is uploaded)")
@@ -512,7 +513,7 @@ func (r *runners) validateReleaseCreateParams() error {
 
 	// can't ensure a channel if you didn't pass one
 	if r.args.createReleasePromoteEnsureChannel && r.args.createReleasePromote == "" {
-		return errors.New("cannot use the flag --ensure-channel without also using --promote <channel> ")
+		return errors.New("cannot use the flag --ensure-channel without also using --promote-to <channel> ")
 	}
 
 	return nil
