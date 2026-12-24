@@ -32,7 +32,7 @@ You can also use this command to automatically update your current Kubernetes co
 replicated cluster kubeconfig CLUSTER_ID_OR_NAME
 
 # Save the kubeconfig to a specific file
-replicated cluster kubeconfig CLUSTER_ID_OR_NAME --output-path ./kubeconfig
+replicated cluster kubeconfig CLUSTER_ID_OR_NAME --output-file ./kubeconfig
 
 # Print the kubeconfig to stdout
 replicated cluster kubeconfig CLUSTER_ID_OR_NAME --stdout
@@ -55,7 +55,7 @@ replicated cluster kubeconfig --id CLUSTER_ID`,
 	cmd.RegisterFlagCompletionFunc("id", r.completeClusterIDs)
 	cmd.Flag("id").Deprecated = "use ID_OR_NAME arguments instead"
 
-	cmd.Flags().StringVar(&r.args.kubeconfigPath, "output-path", "", "path to kubeconfig file to write to, if not provided, it will be merged into your existing kubeconfig")
+	cmd.Flags().StringVar(&r.args.kubeconfigPath, "output-file", "", "path to kubeconfig file to write to, if not provided, it will be merged into your existing kubeconfig")
 	cmd.Flags().BoolVar(&r.args.kubeconfigStdout, "stdout", false, "write kubeconfig to stdout")
 
 	return cmd
@@ -104,12 +104,12 @@ func (r *runners) kubeconfigCluster(_ *cobra.Command, args []string) error {
 	}
 
 	if r.args.kubeconfigStdout && r.args.kubeconfigPath != "" {
-		return errors.New("cannot use both --stdout and --output-path")
+		return errors.New("cannot use both --stdout and --output-file")
 	}
 
-	if r.args.kubeconfigStdout {
-		fmt.Print(string(kubeconfig))
-		return nil
+	if r.args.kubeconfigStdout || r.args.kubeconfigPath == "-" {
+		_, err := r.stdout.Write(kubeconfig)
+		return err
 	}
 
 	if r.args.kubeconfigPath != "" {
@@ -119,7 +119,7 @@ func (r *runners) kubeconfigCluster(_ *cobra.Command, args []string) error {
 				return errors.Wrap(err, "create kubeconfig dir")
 			}
 		}
-		if err := os.WriteFile(r.args.kubeconfigPath, kubeconfig, 0o644); err != nil {
+		if err := os.WriteFile(r.args.kubeconfigPath, kubeconfig, 0o600); err != nil {
 			return errors.Wrap(err, "write kubeconfig")
 		}
 

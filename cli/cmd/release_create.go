@@ -287,7 +287,7 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 		time.Sleep(500 * time.Millisecond)
 		log.FinishSpinner()
 
-		fmt.Fprintf(r.w, `
+		fmt.Fprintf(cmd.ErrOrStderr(), `
 Prepared to create release with defaults:
 
     yaml-dir        %q
@@ -307,7 +307,7 @@ Prepared to create release with defaults:
 			if strings.ToLower(confirmed) != "y" {
 				return errors.New("configuration declined")
 			}
-			fmt.Printf("You can use the --confirm-auto or -y flag in the future to skip this prompt.\n")
+			fmt.Fprintf(cmd.ErrOrStderr(), "You can use the --confirm-auto or -y flag in the future to skip this prompt.\n")
 		}
 	}
 
@@ -329,7 +329,9 @@ Prepared to create release with defaults:
 	}
 
 	if r.args.createReleaseYamlDir != "" {
-		fmt.Fprintln(r.w)
+		if r.outputFormat != "json" {
+			fmt.Fprintln(r.w)
+		}
 		log.ActionWithSpinner("Reading manifests from %s", r.args.createReleaseYamlDir)
 		var err error
 		releaseSpec, err = makeReleaseFromDir(r.args.createReleaseYamlDir)
@@ -342,7 +344,9 @@ Prepared to create release with defaults:
 
 	// Handle config-based flow
 	if useConfigFlow && config != nil {
-		fmt.Fprintln(r.w)
+		if r.outputFormat != "json" {
+			fmt.Fprintln(r.w)
+		}
 		var err error
 		stagingDir, releaseSpec, err = r.createReleaseFromConfig(config, log)
 		if err != nil {
@@ -351,10 +355,12 @@ Prepared to create release with defaults:
 	}
 
 	if r.args.createReleaseChart != "" {
-		fmt.Fprint(r.w, "You are creating a release that will only be installable with the helm CLI.\n"+
+		fmt.Fprint(cmd.ErrOrStderr(), "You are creating a release that will only be installable with the helm CLI.\n"+
 			"For more information, see \n"+
 			"https://docs.replicated.com/vendor/helm-install#about-helm-installations-with-replicated\n")
-		fmt.Fprintln(r.w)
+		if r.outputFormat != "json" {
+			fmt.Fprintln(r.w)
+		}
 		log.ActionWithSpinner("Reading chart from %s", r.args.createReleaseChart)
 		releaseSpec, err = makeReleaseFromChart(r.args.createReleaseChart)
 		if err != nil {

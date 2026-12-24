@@ -1,8 +1,7 @@
 package cmd
 
 import (
-	"fmt"
-	"io/ioutil"
+	"os"
 
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
@@ -15,7 +14,7 @@ func (r *runners) InitCustomersDownloadLicenseCommand(parent *cobra.Command) *co
 	)
 
 	cmd := &cobra.Command{
-		Use:   "download-license [flags]",
+		Use:   "download-license CUSTOMER",
 		Short: "Download a customer's license",
 		Long: `The download-license command allows you to retrieve and save a customer's license.
 
@@ -23,24 +22,33 @@ This command fetches the license for a specified customer and either outputs it
 to stdout or saves it to a file. The license contains crucial information about
 the customer's subscription and usage rights.
 
-You must specify the customer using either their name or ID with the --customer flag.`,
+You must specify the customer using either their name or ID.`,
 		Example: `# Download license for a customer by ID and output to stdout
-replicated customer download-license --customer cus_abcdef123456
+replicated customer download-license cus_abcdef123456
 
 # Download license for a customer by name and save to a file
-replicated customer download-license --customer "Acme Inc" --output license.yaml
+replicated customer download-license "Acme Inc" --output-file license.yaml
 
 # Download license for a customer in a specific app (if you have multiple apps)
-replicated customer download-license --app myapp --customer "Acme Inc" --output license.yaml`,
+replicated customer download-license --app myapp "Acme Inc" --output-file license.yaml`,
+		Args: func(cmd *cobra.Command, args []string) error {
+			if cmd.Flags().Changed("customer") {
+				return cobra.NoArgs(cmd, args)
+			}
+			return cobra.ExactArgs(1)(cmd, args)
+		},
 		RunE: func(cmd *cobra.Command, args []string) (err error) {
+			if len(args) == 1 {
+				customer = args[0]
+			}
 			return r.downloadCustomerLicense(cmd, customer, output)
 		},
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
 	cmd.Flags().StringVar(&customer, "customer", "", "The Customer Name or ID")
-	cmd.Flags().StringVarP(&output, "output", "o", "-", "Path to output license to. Defaults to stdout")
-	cmd.MarkFlagRequired("customer")
+	cmd.Flags().StringVar(&output, "output-file", "-", "Path to output license to. Defaults to stdout")
+	cmd.Flags().MarkHidden("customer")
 
 	return cmd
 }
@@ -50,17 +58,12 @@ func (r *runners) downloadCustomerLicense(cmd *cobra.Command, customer string, o
 		return errors.New("no app specified")
 	}
 
-	customerNameOrId, err := cmd.Flags().GetString("customer")
-	if err != nil {
-		return errors.Wrap(err, "get customer flag")
+	if customer == "" {
+		return errors.New("customer is required")
 	}
-	if customerNameOrId == "" {
-		return errors.New("missing or invalid parameters: customer")
-	}
-
 	c, err := r.api.GetCustomerByNameOrId(r.appID, customer)
 	if err != nil {
-		return errors.Wrapf(err, "find customer %q", customerNameOrId)
+		return errors.Wrapf(err, "find customer %q", customer)
 	}
 
 	license, err := r.api.DownloadLicense(r.appID, c.ID)
@@ -68,11 +71,10 @@ func (r *runners) downloadCustomerLicense(cmd *cobra.Command, customer string, o
 		return errors.Wrapf(err, "download license for customer %q", c.Name)
 	}
 
-	defer r.w.Flush()
 	if output == "-" {
-		_, err = fmt.Fprintln(r.w, string(license))
+		_, err = r.stdout.Write(license)
 		return err
 	}
 
-	return ioutil.WriteFile(output, license, 0644)
+	return os.WriteFile(output, license, 0600)
 }

@@ -24,8 +24,8 @@ func (r *runners) InitCollectionCreate(parent *cobra.Command) *cobra.Command {
 	return cmd
 }
 
-func (r *runners) createCollection(_ *cobra.Command, args []string) error {
-	fmt.Printf("Creating collection %s\n", r.args.modelCollectionCreateName)
+func (r *runners) createCollection(cmd *cobra.Command, args []string) error {
+	fmt.Fprintf(cmd.ErrOrStderr(), "Creating collection %s\n", r.args.modelCollectionCreateName)
 	collection, err := r.kotsAPI.CreateCollection(r.args.modelCollectionCreateName)
 	if err != nil {
 		return err
