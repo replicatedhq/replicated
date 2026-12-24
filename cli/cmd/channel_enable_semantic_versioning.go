@@ -9,10 +9,10 @@ import (
 
 func (r *runners) InitChannelEnableSemanticVersioning(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:     "enable-semantic-versioning CHANNEL_ID",
-		Short:   "Enable semantic versioning for CHANNEL_ID",
-		Long:    `Enable semantic versioning for the CHANNEL_ID.`,
-		Example: `replicated channel enable-semantic-versioning CHANNEL_ID`,
+		Use:     "enable-semantic-versioning CHANNEL",
+		Short:   "Enable semantic versioning for CHANNEL",
+		Long:    `Enable semantic versioning for the CHANNEL.`,
+		Example: `replicated channel enable-semantic-versioning CHANNEL`,
 	}
 	parent.AddCommand(cmd)
 	cmd.RunE = r.channelEnableSemanticVersioning
@@ -24,7 +24,7 @@ func (r *runners) channelEnableSemanticVersioning(cmd *cobra.Command, args []str
 	}
 
 	if len(args) != 1 {
-		return errors.New("channel ID is required")
+		return errors.New("channel name, slug or ID is required")
 	}
 	chanID := args[0]
 	if err := r.api.UpdateSemanticVersioningForChannel(r.appID, chanID, true); err != nil {

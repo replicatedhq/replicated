@@ -78,3 +78,18 @@ func TestCurrentChannelReleasePtrsReturnsNilWhenAllReleasesAreDemoted(t *testing
 
 	require.Nil(t, currentRelease)
 }
+
+func TestChannelSelector(t *testing.T) {
+	c := Client{}
+	channels := []*types.Channel{{ID: "one", Name: "My Channel", Slug: "my-channel"}}
+	for _, s := range []string{"one", "My Channel", "my-channel"} {
+		got, _, err := c.findChannel(channels, s)
+		if err != nil || got != channels[0] {
+			t.Fatalf("%s: %v, %v", s, got, err)
+		}
+	}
+	channels = append(channels, &types.Channel{ID: "two", Name: "my-channel"})
+	if _, _, err := c.findChannel(channels, "my-channel"); err == nil {
+		t.Fatal("expected ambiguous channel error")
+	}
+}

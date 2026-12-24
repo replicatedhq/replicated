@@ -65,6 +65,10 @@ func TestCustomerUpdateChannelOnlyUsesPatchWithoutOptionalFields(t *testing.T) {
 func TestCustomerUpdateNameOnlyDoesNotRequireChannel(t *testing.T) {
 	var patchBody map[string]interface{}
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodGet && r.URL.Path == "/v3/customer/customer-id" {
+			_, _ = w.Write([]byte(`{"customer":{"id":"customer-id"}}`))
+			return
+		}
 		require.Equal(t, http.MethodPatch, r.Method)
 		require.Equal(t, "/v3/customer/customer-id", r.URL.Path)
 		require.NoError(t, json.NewDecoder(r.Body).Decode(&patchBody))
@@ -120,6 +124,10 @@ func TestCustomerUpdateExpiresAt(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			var patchBody map[string]interface{}
 			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == http.MethodGet && r.URL.Path == "/v3/customer/customer-id" {
+					_, _ = w.Write([]byte(`{"customer":{"id":"customer-id"}}`))
+					return
+				}
 				require.Equal(t, http.MethodPatch, r.Method)
 				require.NoError(t, json.NewDecoder(r.Body).Decode(&patchBody))
 

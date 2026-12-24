@@ -10,7 +10,7 @@ import (
 
 func (r *runners) InitChannelInspect(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:   "inspect CHANNEL_ID",
+		Use:   "inspect CHANNEL",
 		Short: "Show full details for a channel",
 		Long:  "Show full details for a channel",
 	}
