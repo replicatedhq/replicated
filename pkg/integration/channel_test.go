@@ -164,6 +164,7 @@ func TestChannelReleases(t *testing.T) {
 // setupChannelTestServer wires the minimum endpoints needed to drive
 // `replicated channel releases` end-to-end.
 func setupChannelTestServer(t *testing.T, channels []map[string]interface{}, releases interface{}, capturedQuery *sync.Map) *httptest.Server {
+	t.Helper()
 	r := mux.NewRouter()
 
 	r.Methods(http.MethodGet).Path("/v3/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

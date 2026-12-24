@@ -239,6 +239,7 @@ func TestReleaseList(t *testing.T) {
 // `replicated release ls`. Kots releases are paginated by the
 // currentPage and pageSize query params, and each kots query is passed to onList.
 func setupReleaseListTestServer(t *testing.T, totalReleases int, failPage int, onList func(query string)) *httptest.Server {
+	t.Helper()
 	r := mux.NewRouter()
 
 	r.Methods(http.MethodGet).Path("/v3/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {

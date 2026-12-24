@@ -3,6 +3,8 @@ package types
 import "time"
 
 type App struct {
+	// IsKotsApp is confirmed by Vendor v3, never inferred from cached metadata.
+	IsKotsApp    bool   `json:"-"`
 	ID           string `json:"id"`
 	Name         string `json:"name"`
 	Scheduler    string `json:"scheduler"`

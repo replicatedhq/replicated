@@ -23,6 +23,7 @@ func (c *VendorV3Client) ListApps(ctx context.Context, excludeChannels bool) ([]
 		app := types.AppAndChannels{
 			App: &types.App{
 				ID:           kotsApp.Id,
+				IsKotsApp:    kotsApp.IsKotsApp,
 				Name:         kotsApp.Name,
 				Slug:         kotsApp.Slug,
 				IsFoundation: kotsApp.IsFoundation,
@@ -44,13 +45,7 @@ func (c *VendorV3Client) GetApp(ctx context.Context, appIDOrSlug string, exclude
 
 	for _, app := range apps {
 		if app.App.ID == appIDOrSlug || app.App.Slug == appIDOrSlug {
-			return &types.App{
-				ID:           app.App.ID,
-				Name:         app.App.Name,
-				Slug:         app.App.Slug,
-				IsFoundation: app.App.IsFoundation,
-				Scheduler:    "kots",
-			}, nil
+			return app.App, nil
 		}
 	}
 

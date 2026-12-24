@@ -233,7 +233,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds.InitCustomersUnarchiveCommand(customersCmd)
 	runCmds.InitCustomersInspectCommand(customersCmd)
 	runCmds.InitCustomerUpdateCommand(customersCmd)
-	runCmds.InitCustomerImageAccessPolicyCommand(customersCmd)
+	customerImageAccessPolicyCmd := runCmds.InitCustomerImageAccessPolicyCommand(customersCmd)
 
 	instanceCmd := runCmds.InitInstanceCommand(runCmds.rootCmd)
 	runCmds.InitInstanceLSCommand(instanceCmd)
@@ -557,7 +557,17 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 
 	defaultCmd.PersistentPreRunE = preRunSetupAPIs
 	appCmd.PersistentPreRunE = preRunSetupAPIs
-	appImageAccessPolicyCmd.PersistentPreRunE = prerunCommand
+	// Policy reads and writes require a current eligibility check. The shared
+	// app cache only records the scheduler inferred by older CLI versions.
+	preRunImageAccessPolicy := func(cmd *cobra.Command, args []string) error {
+		runCmds.resolveOutputFormat(cmd)
+		if err := preRunSetupAPIs(cmd, args); err != nil {
+			return errors.Wrap(err, "set up APIs")
+		}
+		return runCmds.resolveImageAccessPolicyApp(cmd, resolveAppSlugOrID(appSlugOrID))
+	}
+	appImageAccessPolicyCmd.PersistentPreRunE = preRunImageAccessPolicy
+	customerImageAccessPolicyCmd.PersistentPreRunE = preRunImageAccessPolicy
 	registryCmd.PersistentPreRunE = preRunSetupAPIs
 	clusterCmd.PersistentPreRunE = preRunSetupAPIs
 	vmCmd.PersistentPreRunE = preRunSetupAPIs

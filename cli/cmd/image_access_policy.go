@@ -12,6 +12,21 @@ import (
 	"github.com/spf13/cobra"
 )
 
+func (r *runners) resolveImageAccessPolicyApp(cmd *cobra.Command, selector string) error {
+	if selector == "" {
+		return fmt.Errorf("specify a Replicated app with --app")
+	}
+	app, err := r.kotsAPI.GetApp(cmd.Context(), selector, true)
+	if err != nil {
+		return fmt.Errorf("get app: %w", err)
+	}
+	if !app.IsKotsApp || app.ID == "" {
+		return fmt.Errorf("image access policies require a KOTS app")
+	}
+	r.appID, r.appSlug = app.ID, app.Slug
+	return nil
+}
+
 func (r *runners) InitAppImageAccessPolicyCommand(parent *cobra.Command) *cobra.Command {
 	group := &cobra.Command{Use: "image-access-policy", Short: "Manage application image access policies"}
 	parent.AddCommand(group)
