@@ -200,6 +200,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 
 	runCmds.rootCmd.AddCommand(channelCmd)
 	runCmds.InitChannelCreate(channelCmd)
+	runCmds.initChannelUpdate(channelCmd)
 	runCmds.InitChannelInspect(channelCmd)
 	runCmds.InitChannelReleases(channelCmd)
 	runCmds.InitChannelList(channelCmd)
@@ -614,6 +615,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 
 	runCmds.rootCmd.AddCommand(runCmds.Version())
 
+	canonicalizeVerbs(runCmds.rootCmd)
 	return runCmds.rootCmd.Execute()
 }
 
