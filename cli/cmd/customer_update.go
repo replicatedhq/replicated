@@ -62,7 +62,7 @@ func (r *runners) InitCustomerUpdateCommand(parent *cobra.Command) *cobra.Comman
 	opts := updateCustomerOpts{}
 
 	cmd := &cobra.Command{
-		Use:   "update --customer <id> [options]",
+		Use:   "update CUSTOMER",
 		Short: "Update an existing customer",
 		Long: `Update an existing customer's information and settings.
 
@@ -70,27 +70,27 @@ func (r *runners) InitCustomerUpdateCommand(parent *cobra.Command) *cobra.Comman
 	custom ID, assigned channel, license type, and feature flags. You can update expiration dates,
 	enable or disable specific features, and change the channel assignment.
 
-	The --customer flag is required to specify which customer to update.`,
+	Specify the customer to update as an argument.`,
 		Example: `# Update a customer's name
-replicated customer update --customer cus_abcdef123456 --name "New Company Name"
+replicated customer update cus_abcdef123456 --name "New Company Name"
 
 # Change a customer's channel
-replicated customer update --customer cus_abcdef123456 --channel stable
+replicated customer update cus_abcdef123456 --channel stable
 
 # Enable airgap installations for a customer
-replicated customer update --customer cus_abcdef123456 --airgap
+replicated customer update cus_abcdef123456 --airgap
 
 # Update multiple attributes at once
-replicated customer update --customer cus_abcdef123456 --name "Updated Corp" --type paid --channel enterprise --airgap --snapshot
+replicated customer update cus_abcdef123456 --name "Updated Corp" --type paid --channel enterprise --airgap --snapshot
 
 # Set an expiration date for a customer's license
-replicated customer update --customer cus_abcdef123456 --expires-in 8760h
+replicated customer update cus_abcdef123456 --expires-in 8760h
 
 # Set the license to expire at a specific date and time
-replicated customer update --customer cus_abcdef123456 --expires-at 2027-01-31T00:00:00Z
+replicated customer update cus_abcdef123456 --expires-at 2027-01-31T00:00:00Z
 
 # Update a customer and output the result in JSON format
-replicated customer update --customer cus_abcdef123456 --name "JSON Corp" --output json`,
+replicated customer update cus_abcdef123456 --name "JSON Corp" --output json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.updateCustomer(cmd, opts)
 		},
@@ -100,7 +100,7 @@ replicated customer update --customer cus_abcdef123456 --name "JSON Corp" --outp
 
 	parent.AddCommand(cmd)
 
-	cmd.Flags().StringVar(&opts.CustomerID, "customer", "", "The ID of the customer to update")
+	bindCustomerSelector(cmd, &opts.CustomerID)
 	cmd.Flags().StringVar(&opts.Name, "name", "", "Name of the customer")
 	cmd.Flags().StringVar(&opts.CustomID, "custom-id", "", "Set a custom customer ID to more easily tie this customer record to your external data systems")
 	cmd.Flags().StringVar(&opts.Channel, "channel", "", "Release channel to which the customer should be assigned")
@@ -123,7 +123,6 @@ replicated customer update --customer cus_abcdef123456 --name "JSON Corp" --outp
 	cmd.Flags().StringVar(&opts.Email, "email", "", "Email address of the customer that is to be updated.")
 	cmd.Flags().StringVar(&opts.Type, "type", "", "The license type to update. One of: dev|trial|paid|community|test")
 
-	cmd.MarkFlagRequired("customer")
 	cmd.MarkFlagsMutuallyExclusive("expires-in", "expires-at")
 
 	return cmd

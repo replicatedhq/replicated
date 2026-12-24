@@ -22,7 +22,7 @@ Use the various subcommands to:
 replicated app ls
 
 # Create a new application
-replicated app create "My New App"
+replicated app create --name "My New App"
 
 # Delete an application
 replicated app rm "app-slug"

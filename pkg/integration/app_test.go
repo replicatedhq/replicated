@@ -75,7 +75,7 @@ func TestApp(t *testing.T) {
 		},
 		{
 			name:    "app create",
-			cliArgs: []string{"app", "create", "App Name"},
+			cliArgs: []string{"app", "create", "--name", "App Name"},
 			getServer: func() *httptest.Server {
 				r := mux.NewRouter()
 
