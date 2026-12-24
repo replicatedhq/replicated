@@ -18,13 +18,12 @@ func (r *runners) InitReleaseUpdate(parent *cobra.Command) {
 	}
 
 	parent.AddCommand(cmd)
+	inputAliases(cmd)
 
-	cmd.Flags().StringVar(&r.args.updateReleaseYaml, "yaml", "", "The new YAML config for this release. Use '-' to read from stdin. Cannot be used with the --yaml-file flag.")
-	cmd.Flags().StringVar(&r.args.updateReleaseYamlFile, "yaml-file", "", "The file name with YAML config for this release. Cannot be used with the --yaml flag.")
-	cmd.Flags().StringVar(&r.args.updateReleaseYamlDir, "yaml-dir", "", "The directory containing multiple yamls for a Kots release. Cannot be used with the --yaml flag.")
-	cmd.Flags().StringVar(&r.args.updateReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with the --yaml, --yaml-file, or --yaml-dir flags.")
-
-	cmd.Flags().MarkHidden("chart")
+	cmd.Flags().StringVar(&r.args.updateReleaseYaml, "yaml", "", "The new YAML config for this release. Use '-' to read from stdin. Cannot be used with the --file flag.")
+	cmd.Flags().StringVarP(&r.args.updateReleaseYamlFile, "file", "f", "", "Input file or - for stdin")
+	cmd.Flags().StringVar(&r.args.updateReleaseYamlDir, "dir", "", "The directory containing multiple yamls for a Kots release. Cannot be used with the --yaml flag.")
+	cmd.Flags().StringVar(&r.args.updateReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with the --yaml, --file, or --dir flags.")
 
 	cmd.RunE = r.releaseUpdate
 }
@@ -49,16 +48,16 @@ func (r *runners) releaseUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	if numSources == 0 {
-		return errors.New("one of --yaml, --yaml-file, --yaml-dir, or --chart is required")
+		return errors.New("one of --yaml, --file, --dir, or --chart is required")
 	}
 
 	if numSources > 1 {
-		return errors.New("only one of --yaml, --yaml-file, --yaml-dir, or --chart may be specified")
+		return errors.New("only one of --yaml, --file, --dir, or --chart may be specified")
 	}
 
 	if (strings.HasSuffix(r.args.updateReleaseYaml, ".yaml") || strings.HasSuffix(r.args.updateReleaseYaml, ".yml")) &&
 		len(strings.Split(r.args.updateReleaseYaml, " ")) == 1 {
-		return errors.New("use the --yaml-file flag when passing a yaml filename")
+		return errors.New("use the --file flag when passing a yaml filename")
 	}
 
 	if r.args.updateReleaseYaml == "-" {
@@ -70,7 +69,7 @@ func (r *runners) releaseUpdate(cmd *cobra.Command, args []string) error {
 	}
 
 	if r.args.updateReleaseYamlFile != "" {
-		bytes, err := ioutil.ReadFile(r.args.updateReleaseYamlFile)
+		bytes, err := r.readInput(r.args.updateReleaseYamlFile)
 		if err != nil {
 			return err
 		}

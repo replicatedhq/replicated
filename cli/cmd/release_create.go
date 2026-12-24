@@ -58,9 +58,10 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	}
 
 	parent.AddCommand(cmd)
+	inputAliases(cmd)
 
-	cmd.Flags().StringVar(&r.args.createReleaseYamlDir, "yaml-dir", "", "Directory containing release manifests.")
-	cmd.Flags().StringVar(&r.args.createReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with --yaml-dir.")
+	cmd.Flags().StringVar(&r.args.createReleaseYamlDir, "dir", "", "Directory containing release manifests.")
+	cmd.Flags().StringVar(&r.args.createReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with --dir.")
 	cmd.Flags().StringVar(&r.args.createReleasePromote, "promote", "", "Channel name (case sensitive) or id to promote this release to")
 	cmd.Flags().StringVar(&r.args.createReleasePromoteNotes, "release-notes", "", "When used with --promote <channel>, sets the **markdown** release notes")
 	cmd.Flags().StringVar(&r.args.createReleasePromoteVersion, "version", "", "When used with --promote <channel>, sets the version label for the release in this channel")
@@ -85,8 +86,8 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	originalPreRun := parent.PersistentPreRunE
 	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
 		// Check if we're using config-based flow
-		// Note: --auto flag will set yaml-dir later, so don't use config flow when --auto is specified
-		useConfigFlow := r.args.createReleaseYamlDir == "" &&
+		// Note: --auto flag will set dir later, so don't use config flow when --auto is specified
+		useConfigFlow := !cmd.Flags().Changed("file") && r.args.createReleaseYamlDir == "" &&
 			r.args.createReleaseChart == "" &&
 			!r.args.createReleaseAutoDefaults
 
@@ -120,7 +121,7 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 		return nil
 	}
 
-	cmd.RunE = r.releaseCreate
+	r.addManifestFile(cmd, &r.args.createReleaseYamlDir, r.releaseCreate)
 	return nil
 }
 
@@ -229,7 +230,7 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 	}
 
 	// Check if we should use config-based flow (no explicit source flags provided)
-	// Note: --auto flag will set yaml-dir later, so don't use config flow when --auto is specified
+	// Note: --auto flag will set dir later, so don't use config flow when --auto is specified
 	useConfigFlow := r.args.createReleaseYamlDir == "" &&
 		r.args.createReleaseChart == "" &&
 		!r.args.createReleaseAutoDefaults
@@ -249,7 +250,7 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 
 		// Check if config has any charts or manifests configured
 		if len(config.Charts) == 0 && len(config.Manifests) == 0 {
-			return errors.New("no charts or manifests configured in .replicated config file. Either configure them in .replicated or use --yaml-dir flag")
+			return errors.New("no charts or manifests configured in .replicated config file. Either configure them in .replicated or use --dir flag")
 		}
 
 		// Validate app ID/slug from config vs CLI flag
@@ -290,7 +291,7 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 		fmt.Fprintf(r.w, `
 Prepared to create release with defaults:
 
-    yaml-dir        %q
+    dir        %q
     promote         %q
     version         %q
     release-notes   %q
@@ -507,7 +508,7 @@ func (r *runners) validateReleaseCreateParams() error {
 	}
 
 	if numSources > 1 {
-		return errors.New("only one of --yaml-dir or --chart may be specified")
+		return errors.New("only one of --dir or --chart may be specified")
 	}
 
 	// can't ensure a channel if you didn't pass one

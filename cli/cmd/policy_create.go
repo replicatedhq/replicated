@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"encoding/json"
-	"os"
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
@@ -37,27 +36,28 @@ The definition file must be valid JSON in the following format:
 
 Vendors not on an enterprise plan cannot create policies.`,
 		Example: `  # Create a policy from a definition file
-  replicated policy create --name "My Policy" --definition policy.json
+  replicated policy create --name "My Policy" --file policy.json
 
   # Create a policy with a description
-  replicated policy create --name "My Policy" --description "Custom access policy" --definition policy.json`,
+  replicated policy create --name "My Policy" --description "Custom access policy" --file policy.json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.policyCreate(name, description, definitionFile)
 		},
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	policyInputAlias(cmd)
 	cmd.Flags().StringVar(&name, "name", "", "Name of the policy")
 	cmd.Flags().StringVar(&description, "description", "", "Description of the policy")
-	cmd.Flags().StringVar(&definitionFile, "definition", "", "Path to the JSON file containing the policy definition")
+	cmd.Flags().StringVarP(&definitionFile, "file", "f", "", "Input file or - for stdin")
 	cmd.MarkFlagRequired("name")
-	cmd.MarkFlagRequired("definition")
+	cmd.MarkFlagRequired("file")
 
 	return cmd
 }
 
 func (r *runners) policyCreate(name, description, definitionFile string) error {
-	definition, err := readPolicyDefinition(definitionFile)
+	definition, err := r.readPolicyDefinition(definitionFile)
 	if err != nil {
 		return errors.Wrap(err, "read policy definition")
 	}
@@ -73,8 +73,8 @@ func (r *runners) policyCreate(name, description, definitionFile string) error {
 	return print.Policy(r.outputFormat, r.w, policy)
 }
 
-func readPolicyDefinition(path string) (string, error) {
-	data, err := os.ReadFile(path)
+func (r *runners) readPolicyDefinition(path string) (string, error) {
+	data, err := r.readInput(path)
 	if err != nil {
 		return "", errors.Wrap(err, "read file")
 	}
