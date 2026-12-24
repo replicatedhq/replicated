@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"errors"
+	"github.com/replicatedhq/replicated/pkg/types"
 
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/spf13/cobra"
@@ -28,6 +29,7 @@ replicated channel releases Stable --page 1 --page-size 50`,
 
 	cmd.Flags().IntVar(&r.args.channelReleasesPage, "page", 0, "The page to fetch.")
 	cmd.Flags().IntVar(&r.args.channelReleasesPageSize, "page-size", 0, "The number of releases per page.")
+	addListOptions(cmd, "sequence, version")
 
 	cmd.RunE = r.channelReleases
 }
@@ -51,10 +53,18 @@ func (r *runners) channelReleases(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
-	releases, err := r.api.ListChannelReleasesPaged(r.appID, channel.ID, "", r.args.channelReleasesPage, r.args.channelReleasesPageSize)
+	q := readListOptions(cmd)
+	page, size := q.page, q.size
+	if q.local() || q.limit > 0 {
+		page, size = 0, 0
+	}
+	releases, err := r.api.ListChannelReleasesPaged(r.appID, channel.ID, "", page, size)
 	if err != nil {
 		return err
 	}
 
+	if q.local() || q.limit > 0 {
+		releases = listRows(q, releases, func(x *types.ChannelRelease) listKey { return listKey{sequence: int64(x.Sequence), version: x.Semver} })
+	}
 	return print.KotsChannelReleases(r.outputFormat, r.w, releases)
 }

@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
 
@@ -15,15 +16,17 @@ func (r *runners) InitModelList(parent *cobra.Command) *cobra.Command {
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "name")
 
 	return cmd
 }
 
-func (r *runners) listModels(_ *cobra.Command, args []string) error {
+func (r *runners) listModels(cmd *cobra.Command, args []string) error {
 	models, err := r.kotsAPI.ListModels()
 	if err != nil {
 		return err
 	}
 
+	models = listRows(readListOptions(cmd), models, func(x types.Model) listKey { return listKey{name: x.Name} })
 	return print.Models(r.outputFormat, r.w, models)
 }

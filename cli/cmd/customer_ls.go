@@ -3,6 +3,7 @@ package cmd
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
 
@@ -33,18 +34,19 @@ replicated customer ls --app myapp --output json
 # Combine multiple flags
 replicated customer ls --app myapp --output json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return r.listCustomers(appVersion, includeTest)
+			return r.listCustomers(cmd, appVersion, includeTest)
 		},
 	}
 
 	parent.AddCommand(customersLsCmd)
+	addListOptions(customersLsCmd, "name, id")
 	customersLsCmd.Flags().StringVar(&appVersion, "app-version", "", "Filter customers by a specific app version")
 	customersLsCmd.Flags().BoolVar(&includeTest, "include-test", false, "Include test customers in the results")
 
 	return customersLsCmd
 }
 
-func (r *runners) listCustomers(appVersion string, includeTest bool) error {
+func (r *runners) listCustomers(cmd *cobra.Command, appVersion string, includeTest bool) error {
 	if !r.hasApp() {
 		return errors.New("no app specified")
 	}
@@ -54,6 +56,7 @@ func (r *runners) listCustomers(appVersion string, includeTest bool) error {
 		if err != nil {
 			return errors.Wrap(err, "list customers")
 		}
+		customers = listRows(readListOptions(cmd), customers, func(x types.Customer) listKey { return listKey{name: x.Name, id: x.ID} })
 		return print.Customers(r.outputFormat, r.w, customers)
 	} else {
 		customers, err := r.api.ListCustomersByAppAndVersion(r.appID, appVersion)
@@ -62,6 +65,7 @@ func (r *runners) listCustomers(appVersion string, includeTest bool) error {
 		} else if err != nil {
 			return errors.Wrap(err, "list customers by app and app version")
 		}
+		customers = listRows(readListOptions(cmd), customers, func(x types.Customer) listKey { return listKey{name: x.Name, id: x.ID} })
 		return print.CustomersWithInstances(r.outputFormat, r.w, customers)
 	}
 }

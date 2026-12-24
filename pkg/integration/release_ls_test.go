@@ -156,13 +156,15 @@ func TestReleaseList(t *testing.T) {
 			wantRequests:  []string{"currentPage=1&pageSize=20"},
 			wantStderr:    []string{"page failed"},
 		},
+		{name: "sort before limit", cliArgs: []string{"release", "ls", "--output", "json", "--sort", "sequence", "--limit", "2"}, totalReleases: 4, failPage: -1, wantSequences: []int64{1, 2}, wantRequests: []string{"currentPage=0&pageSize=20", "currentPage=1&pageSize=20"}},
 		{
-			name:          "--page without --page-size is left to the API",
+			name:          "--page without --page-size is rejected",
 			cliArgs:       []string{"release", "ls", "--page", "1", "--output", "json"},
 			totalReleases: 45,
 			failPage:      -1,
-			wantSequences: []int64{},
-			wantRequests:  []string{"currentPage=1&pageSize=0"},
+			wantExit:      true,
+			wantRequests:  []string{},
+			wantStderr:    []string{"--page requires --page-size"},
 		},
 		{
 			name:          "--debug logs each page fetched",

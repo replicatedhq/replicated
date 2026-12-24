@@ -40,7 +40,9 @@ replicated app ls "App Name" --output table`,
 		},
 		SilenceUsage: true,
 	}
+	cmd.Args = cobra.MaximumNArgs(1)
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "name, id, slug")
 	return cmd
 }
 
@@ -50,16 +52,16 @@ func (r *runners) listApps(ctx context.Context, cmd *cobra.Command, args []strin
 		return errors.Wrap(err, "list apps")
 	}
 
-	if len(args) == 0 {
-		return print.Apps(r.outputFormat, r.w, kotsApps)
-	}
-
-	appSearch := args[0]
-	var resultApps []types.AppAndChannels
-	for _, app := range kotsApps {
-		if strings.Contains(app.App.ID, appSearch) || strings.Contains(app.App.Slug, appSearch) || strings.Contains(strings.ToLower(app.App.Name), strings.ToLower(appSearch)) {
-			resultApps = append(resultApps, app)
+	if len(args) > 0 {
+		appSearch := args[0]
+		var resultApps []types.AppAndChannels
+		for _, app := range kotsApps {
+			if strings.Contains(app.App.ID, appSearch) || strings.Contains(app.App.Slug, appSearch) || strings.Contains(strings.ToLower(app.App.Name), strings.ToLower(appSearch)) {
+				resultApps = append(resultApps, app)
+			}
 		}
+		kotsApps = resultApps
 	}
-	return print.Apps(r.outputFormat, r.w, resultApps)
+	kotsApps = listRows(readListOptions(cmd), kotsApps, func(x types.AppAndChannels) listKey { return listKey{name: x.App.Name, id: x.App.ID, slug: x.App.Slug} })
+	return print.Apps(r.outputFormat, r.w, kotsApps)
 }

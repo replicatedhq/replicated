@@ -18,29 +18,31 @@ func (r *runners) InitRegistryList(parent *cobra.Command) *cobra.Command {
 		RunE:         r.listRegistries,
 		SilenceUsage: true,
 	}
+	cmd.Args = cobra.MaximumNArgs(1)
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "slug, name")
 
 	return cmd
 }
 
-func (r *runners) listRegistries(_ *cobra.Command, args []string) error {
+func (r *runners) listRegistries(cmd *cobra.Command, args []string) error {
 	kotsRegistries, err := r.kotsAPI.ListRegistries()
 	if err != nil {
 		return errors.Wrap(err, "list registries")
 	}
 
-	if len(args) == 0 {
-		return print.Registries(r.outputFormat, r.w, kotsRegistries)
-	}
-
-	registrySearch := args[0]
-	var resultRegistries []types.Registry
-	for _, registry := range kotsRegistries {
-		if strings.Contains(registry.Endpoint, registrySearch) ||
-			strings.Contains(registry.Slug, registrySearch) {
-			resultRegistries = append(resultRegistries, registry)
+	if len(args) > 0 {
+		registrySearch := args[0]
+		var resultRegistries []types.Registry
+		for _, registry := range kotsRegistries {
+			if strings.Contains(registry.Endpoint, registrySearch) ||
+				strings.Contains(registry.Slug, registrySearch) {
+				resultRegistries = append(resultRegistries, registry)
+			}
 		}
-	}
 
-	return print.Registries(r.outputFormat, r.w, resultRegistries)
+		kotsRegistries = resultRegistries
+	}
+	kotsRegistries = listRows(readListOptions(cmd), kotsRegistries, func(x types.Registry) listKey { return listKey{slug: x.Slug, name: x.Endpoint} })
+	return print.Registries(r.outputFormat, r.w, kotsRegistries)
 }

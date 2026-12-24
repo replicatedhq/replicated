@@ -42,6 +42,7 @@ replicated cluster ls --output wide`,
 		RunE: r.listClusters,
 	}
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "name, id")
 
 	cmd.Flags().BoolVar(&r.args.lsClusterShowTerminated, "show-terminated", false, "when set, only show terminated clusters")
 	cmd.Flags().StringVar(&r.args.lsClusterStartTime, "start-time", "", "start time for the query (Format: 2006-01-02T15:04:05Z)")
@@ -51,7 +52,7 @@ replicated cluster ls --output wide`,
 	return cmd
 }
 
-func (r *runners) listClusters(_ *cobra.Command, args []string) error {
+func (r *runners) listClusters(cmd *cobra.Command, args []string) error {
 	const longForm = "2006-01-02T15:04:05Z"
 	var startTime, endTime *time.Time
 	if r.args.lsClusterStartTime != "" {
@@ -79,6 +80,7 @@ func (r *runners) listClusters(_ *cobra.Command, args []string) error {
 		return errors.Wrap(err, "list clusters")
 	}
 
+	clusters = listRows(readListOptions(cmd), clusters, func(x *types.Cluster) listKey { return listKey{name: x.Name, id: x.ID} })
 	header := true
 	if r.args.lsClusterWatch {
 
