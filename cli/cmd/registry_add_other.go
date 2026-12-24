@@ -13,6 +13,7 @@ import (
 func (r *runners) InitRegistryAddOther(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "other",
+		Args:         cobra.NoArgs,
 		Short:        "Add a generic registry",
 		Long:         `Add a generic registry using a username/password`,
 		SilenceUsage: true,

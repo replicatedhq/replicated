@@ -8,7 +8,8 @@ import (
 
 func (r *runners) InitRegistryLogs(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "logs [NAME]",
+		Use:          "logs NAME",
+		Args:         cobra.ExactArgs(1),
 		Short:        "show registry logs",
 		Long:         `show registry logs for a single registry`,
 		RunE:         r.logsRegistry,

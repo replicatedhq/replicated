@@ -14,6 +14,7 @@ import (
 func (r *runners) InitInstallerCreate(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:          "create",
+		Args:         cobra.NoArgs,
 		Short:        "Create a new installer spec",
 		Long:         `Create a new installer spec by providing YAML configuration for a https://kurl.sh cluster.`,
 		SilenceUsage: true,

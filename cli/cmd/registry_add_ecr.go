@@ -13,6 +13,7 @@ import (
 func (r *runners) InitRegistryAddECR(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:          "ecr",
+		Args:         cobra.NoArgs,
 		Short:        "Add an ECR registry",
 		Long:         `Add an ECR registry using an Access Key ID and Secret Access Key`,
 		SilenceUsage: true,

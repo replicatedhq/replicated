@@ -19,6 +19,7 @@ func (r *runners) InitPolicyCreate(parent *cobra.Command) *cobra.Command {
 
 	cmd := &cobra.Command{
 		Use:   "create",
+		Args:  cobra.NoArgs,
 		Short: "Create an RBAC policy",
 		Long: `Create a new RBAC policy from a JSON definition file.
 

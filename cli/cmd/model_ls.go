@@ -8,6 +8,7 @@ import (
 func (r *runners) InitModelList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "ls",
+		Args:         cobra.NoArgs,
 		Aliases:      []string{"list"},
 		Short:        "list models",
 		Long:         `list models`,

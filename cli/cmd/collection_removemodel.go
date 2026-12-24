@@ -10,6 +10,7 @@ import (
 func (r *runners) InitCollectionRemoveModel(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "remove-model",
+		Args:         cobra.NoArgs,
 		Short:        "remove a model from a collection",
 		Long:         `remove a model from a collection`,
 		RunE:         r.removeModelFromCollection,

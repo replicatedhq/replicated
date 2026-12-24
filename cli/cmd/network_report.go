@@ -18,6 +18,7 @@ import (
 func (r *runners) InitNetworkReport(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "report [NETWORK_ID]",
+		Args:  cobra.MaximumNArgs(1),
 		Short: "Get network report",
 		Long: `Get a network report showing detailed network activity for a specified network.
 

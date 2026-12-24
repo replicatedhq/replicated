@@ -13,6 +13,7 @@ import (
 func (r *runners) InitReleaseCompatibility(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "compatibility SEQUENCE",
+		Args:  cobra.ExactArgs(1),
 		Short: "Report release compatibility",
 		Long:  "Report release compatibility for a kubernetes distribution and version",
 		RunE:  r.reportReleaseCompatibility,

@@ -13,6 +13,7 @@ import (
 func (r *runners) InitRegistryAddQuay(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "quay",
+		Args:         cobra.NoArgs,
 		Short:        "Add a quay.io registry",
 		Long:         `Add a quay.io registry using a username/password (or a robot account)`,
 		SilenceUsage: true,

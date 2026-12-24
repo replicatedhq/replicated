@@ -13,6 +13,7 @@ import (
 func (r *runners) InitProfileLsCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ls",
+		Args:  cobra.NoArgs,
 		Short: "List all authentication profiles",
 		Long: `List all authentication profiles configured in ~/.replicated/config.yaml.
 

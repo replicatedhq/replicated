@@ -10,6 +10,7 @@ import (
 func (r *runners) InitCollectionAddModel(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "add-model",
+		Args:         cobra.NoArgs,
 		Short:        "add a model to a collection",
 		Long:         `add a model to a collection`,
 		RunE:         r.addModelToCollection,

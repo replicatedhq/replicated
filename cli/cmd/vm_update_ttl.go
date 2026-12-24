@@ -11,6 +11,7 @@ import (
 func (r *runners) InitVMUpdateTTL(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "ttl [ID_OR_NAME]",
+		Args:  cobra.MaximumNArgs(1),
 		Short: "Update TTL for a test VM.",
 		Long: `The 'ttl' command allows you to update the Time to Live (TTL) for a test VM. This command modifies the lifespan of a running VM by updating its TTL, which is a duration starting from the moment the VM is provisioned.
 

@@ -13,6 +13,7 @@ import (
 func (r *runners) InitClusterUpdateNodegroup(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "nodegroup [ID_OR_NAME]",
+		Args:  cobra.MaximumNArgs(1),
 		Short: "Update a nodegroup for a test cluster.",
 		Long: `The 'nodegroup' command allows you to update the configuration of a nodegroup within a test cluster. You can update attributes like the number of nodes, minimum and maximum node counts for autoscaling, and more.
 

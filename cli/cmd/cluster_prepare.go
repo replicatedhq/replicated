@@ -44,6 +44,7 @@ import (
 func (r *runners) InitClusterPrepare(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "prepare",
+		Args:  cobra.NoArgs,
 		Short: "Prepare cluster for testing.",
 		Long: `The 'cluster prepare' command provisions a Kubernetes cluster and installs an application using a Helm chart or KOTS YAML configuration.
 

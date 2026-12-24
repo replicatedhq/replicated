@@ -22,6 +22,7 @@ const (
 func (r *runners) InitClusterKubeconfig(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "kubeconfig [ID_OR_NAME]",
+		Args:  cobra.MaximumNArgs(1),
 		Short: "Download credentials for a test cluster.",
 		Long: `The 'cluster kubeconfig' command downloads the credentials (kubeconfig) required to access a test cluster. You can either merge these credentials into your existing kubeconfig file or save them as a new file.
 

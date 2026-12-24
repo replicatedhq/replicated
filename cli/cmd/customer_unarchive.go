@@ -7,7 +7,7 @@ import (
 
 func (r *runners) InitCustomersUnarchiveCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "unarchive <customer_name_or_id>",
+		Use:   "unarchive CUSTOMER [CUSTOMER...]",
 		Short: "Unarchive a customer",
 		Long: `Unarchive a customer for the current application.
 

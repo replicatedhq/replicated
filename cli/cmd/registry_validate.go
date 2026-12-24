@@ -12,6 +12,7 @@ import (
 func (r *runners) InitRegistryTest(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:          "test NAME",
+		Args:         cobra.ExactArgs(1),
 		Short:        "test registry",
 		Long:         `test registry`,
 		SilenceUsage: true,

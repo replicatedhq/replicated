@@ -11,6 +11,7 @@ import (
 func (r *runners) InitVMUpdateRBACPolicy(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:    "rbac-policy [ID_OR_NAME]",
+		Args:   cobra.MaximumNArgs(1),
 		Hidden: true,
 		Short:  "(alpha) Update the RBAC policy assigned to a VM.",
 		Long: `(alpha) The 'rbac-policy' command assigns or removes the RBAC policy on a running VM.

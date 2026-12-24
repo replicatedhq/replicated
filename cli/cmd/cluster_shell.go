@@ -21,6 +21,7 @@ import (
 func (r *runners) InitClusterShell(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "shell [ID_OR_NAME]",
+		Args:  cobra.MaximumNArgs(1),
 		Short: "Open a new shell with kubeconfig configured.",
 		Long: `The 'shell' command opens a new shell session with the kubeconfig configured for the specified test cluster. This allows you to have immediate kubectl access to the cluster within the shell environment.
 

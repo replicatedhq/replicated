@@ -10,7 +10,7 @@ import (
 
 func (r *runners) InitProfileRmCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "rm [profile-name]",
+		Use:   "rm PROFILE",
 		Short: "Remove an authentication profile",
 		Long: `Remove an authentication profile by name.
 

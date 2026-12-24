@@ -11,6 +11,7 @@ import (
 func (r *runners) InitNetworkUpdateCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "update [ID_OR_NAME]",
+		Args:  cobra.MaximumNArgs(1),
 		Short: "Update network settings",
 		Long: `The 'update' command allows you to update various settings of a test network, including network policy and report collection.
 

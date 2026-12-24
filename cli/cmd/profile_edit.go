@@ -10,7 +10,7 @@ import (
 
 func (r *runners) InitProfileEditCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "edit [profile-name]",
+		Use:   "edit PROFILE",
 		Short: "Edit an existing authentication profile",
 		Long: `Edit an existing authentication profile.
 

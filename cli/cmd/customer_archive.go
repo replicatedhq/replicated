@@ -9,7 +9,7 @@ func (r *runners) InitCustomersArchiveCommand(parent *cobra.Command) *cobra.Comm
 	var customer string
 
 	cmd := &cobra.Command{
-		Use:   "archive <customer_name_or_id>",
+		Use:   "archive CUSTOMER [CUSTOMER...]",
 		Short: "Archive a customer",
 		Long: `Archive a customer for the current application.
 

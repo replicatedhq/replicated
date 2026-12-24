@@ -22,7 +22,7 @@ import (
 
 func (r *runners) InitModelPull(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "pull [NAME:TAG] [DESTINATION]",
+		Use:          "pull NAME:TAG DESTINATION",
 		Short:        "pull a model from the model repository",
 		Long:         `pull a model from the model repository`,
 		RunE:         r.pullModel,
