@@ -26,7 +26,7 @@ func (r *runners) channelCreate(cmd *cobra.Command, args []string) error {
 		return errors.New("no app specified")
 	}
 
-	allChannels, err := r.api.CreateChannel(r.appID, r.appType, r.args.channelCreateName, r.args.channelCreateDescription)
+	allChannels, err := r.api.CreateChannel(r.appID, r.args.channelCreateName, r.args.channelCreateDescription)
 	if err != nil {
 		return err
 	}

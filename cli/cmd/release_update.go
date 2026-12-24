@@ -97,7 +97,7 @@ func (r *runners) releaseUpdate(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if err := r.api.UpdateRelease(r.appID, r.appType, seq, r.args.updateReleaseYaml); err != nil {
+	if err := r.api.UpdateRelease(r.appID, seq, r.args.updateReleaseYaml); err != nil {
 		return errors.Wrap(err, "failure setting new yaml config for release")
 	}
 

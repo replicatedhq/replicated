@@ -43,7 +43,7 @@ func (r *runners) releaseInspect(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("Failed to parse sequence argument %s", args[0])
 	}
 
-	release, err := r.api.GetRelease(r.appID, r.appType, seq)
+	release, err := r.api.GetRelease(r.appID, seq)
 	if err != nil {
 		if err == platformclient.ErrNotFound {
 			return fmt.Errorf("No such release %d", seq)

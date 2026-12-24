@@ -250,7 +250,7 @@ func (r *runners) prepareCluster(cmd *cobra.Command, args []string) error {
 		customerOpts.IsKotsInstallEnabled = false
 	}
 	log.ActionWithSpinner("Creating Customer")
-	customer, err := r.api.CreateCustomer(r.appType, customerOpts)
+	customer, err := r.api.CreateCustomer(customerOpts)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return errors.Wrap(err, "failed to create customer")
@@ -324,7 +324,7 @@ func prepareRelease(r *runners, log *logger.Logger) (*types.ReleaseInfo, error) 
 	}
 
 	log.ActionWithSpinner("Creating Release")
-	release, err := r.api.CreateRelease(r.appID, r.appType, r.args.prepareClusterYaml)
+	release, err := r.api.CreateRelease(r.appID, r.args.prepareClusterYaml)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return nil, errors.Wrap(err, "create release")
@@ -349,7 +349,7 @@ func getReadyAppRelease(r *runners, log *logger.Logger, release types.ReleaseInf
 		case <-timer.C:
 			return nil, errors.Errorf("timed out waiting for release to be ready after %s", timeout)
 		default:
-			appRelease, err := r.api.GetRelease(r.appID, r.appType, release.Sequence)
+			appRelease, err := r.api.GetRelease(r.appID, release.Sequence)
 			if err != nil {
 				return nil, errors.Wrap(err, "failed to get release")
 			}
@@ -626,7 +626,7 @@ func installKotsApp(ctx context.Context, r *runners, log *logger.Logger, kubeCon
 		return errors.Wrap(err, "failed to install KOTS cli")
 	}
 
-	license, err := r.api.DownloadLicense(r.appType, r.appID, customer.ID)
+	license, err := r.api.DownloadLicense(r.appID, customer.ID)
 	if err != nil {
 		return errors.Wrapf(err, "failed to download license for customer %q", customer.Name)
 	}

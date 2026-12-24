@@ -43,7 +43,6 @@ var customerAttrsTmpl = template.Must(template.New("CustomerAttributes").Parse(c
 
 func CustomerAttrs(outputFormat string,
 	w *tabwriter.Writer,
-	appType string,
 	appSlug string,
 	ch *types.KotsChannel,
 	registryHostname string,
@@ -58,8 +57,8 @@ func CustomerAttrs(outputFormat string,
 		}{
 			Cust: cust,
 		}
-		if appType == "kots" {
-			attrs.Login = loginCommand(registryHostname, cust.Email, cust.InstallationID)
+		attrs.Login = loginCommand(registryHostname, cust.Email, cust.InstallationID)
+		if ch != nil {
 			attrs.Preflight = preflightCommand(registryHostname, appSlug, ch)
 			attrs.Install = installCommand(registryHostname, appSlug, ch)
 		}

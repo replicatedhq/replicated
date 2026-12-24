@@ -5,7 +5,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"io/ioutil"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -60,10 +59,8 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 
 	parent.AddCommand(cmd)
 
-	cmd.Flags().StringVar(&r.args.createReleaseYaml, "yaml", "", "The YAML config for this release. Use '-' to read from stdin. Cannot be used with the --yaml-file flag.")
-	cmd.Flags().StringVar(&r.args.createReleaseYamlFile, "yaml-file", "", "The file name with YAML config for this release. Cannot be used with the --yaml flag.")
-	cmd.Flags().StringVar(&r.args.createReleaseYamlDir, "yaml-dir", "", "The directory containing multiple yamls for a Kots release. Cannot be used with the --yaml flag.")
-	cmd.Flags().StringVar(&r.args.createReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with the --yaml, --yaml-file, or --yaml-dir flags.")
+	cmd.Flags().StringVar(&r.args.createReleaseYamlDir, "yaml-dir", "", "Directory containing release manifests.")
+	cmd.Flags().StringVar(&r.args.createReleaseChart, "chart", "", "Helm chart to create the release from. Cannot be used with --yaml-dir.")
 	cmd.Flags().StringVar(&r.args.createReleasePromote, "promote", "", "Channel name (case sensitive) or id to promote this release to")
 	cmd.Flags().StringVar(&r.args.createReleasePromoteNotes, "release-notes", "", "When used with --promote <channel>, sets the **markdown** release notes")
 	cmd.Flags().StringVar(&r.args.createReleasePromoteVersion, "version", "", "When used with --promote <channel>, sets the version label for the release in this channel")
@@ -73,7 +70,7 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	cmd.Flags().BoolVar(&r.args.createReleaseLint, "lint", false, "Lint a manifests directory prior to creation of the KOTS Release.")
 	cmd.Flags().BoolVar(&r.args.createReleasePromoteRequired, "required", false, "When used with --promote <channel>, marks this release as required during upgrades.")
 	cmd.Flags().BoolVar(&r.args.createReleasePromoteEnsureChannel, "ensure-channel", false, "When used with --promote <channel>, will create the channel if it doesn't exist")
-	cmd.Flags().BoolVar(&r.args.createReleasePromoteWaitForAirgap, "wait-for-airgap", false, "When used with --promote <channel>, wait for airgap bundle builds to complete (KOTS apps only)")
+	cmd.Flags().BoolVar(&r.args.createReleasePromoteWaitForAirgap, "wait-for-airgap", false, "When used with --promote <channel>, wait for airgap bundle builds to complete")
 	cmd.Flags().DurationVar(&r.args.createReleasePromoteWaitForAirgapTimeout, "wait-for-airgap-timeout", 30*time.Minute, "Timeout for waiting on airgap bundle builds")
 	cmd.Flags().Bool("notify-users", false, "When used with --promote <channel>, notify Enterprise Portal users of this release promotion")
 	cmd.Flags().BoolVar(&r.args.createReleaseAutoDefaults, "auto", false, "generate default values for use in CI")
@@ -82,11 +79,6 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	cmd.Flags().StringVar(&r.args.createReleaseOutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Existing contents of the directory are removed before each run. The directory is preserved after the command completes.")
 	cmd.Flags().BoolVar(&r.args.createReleaseNoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote.")
 
-	// not supported for KOTS
-	cmd.Flags().MarkHidden("yaml-file")
-	cmd.Flags().MarkHidden("yaml")
-	cmd.Flags().MarkHidden("chart")
-
 	// Override parent's PersistentPreRunE to handle config-based flow
 	// The parent prerun tries to resolve app from cache/env which may fail
 	// when using a different profile. For config flow, we'll resolve the app ourselves.
@@ -94,9 +86,7 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
 		// Check if we're using config-based flow
 		// Note: --auto flag will set yaml-dir later, so don't use config flow when --auto is specified
-		useConfigFlow := r.args.createReleaseYaml == "" &&
-			r.args.createReleaseYamlFile == "" &&
-			r.args.createReleaseYamlDir == "" &&
+		useConfigFlow := r.args.createReleaseYamlDir == "" &&
 			r.args.createReleaseChart == "" &&
 			!r.args.createReleaseAutoDefaults
 
@@ -105,11 +95,9 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 			// This prevents the parent from trying to resolve a cached/env app that doesn't exist in this profile
 			savedAppID := r.appID
 			savedAppSlug := r.appSlug
-			savedAppType := r.appType
 
 			r.appID = ""
 			r.appSlug = ""
-			r.appType = ""
 
 			// Call parent prerun (will setup APIs but skip app resolution since app is empty)
 			if originalPreRun != nil {
@@ -117,7 +105,6 @@ replicated release create --version 1.0.0 --promote Unstable --required`,
 					// Restore values
 					r.appID = savedAppID
 					r.appSlug = savedAppSlug
-					r.appType = savedAppType
 					return err
 				}
 			}
@@ -243,14 +230,13 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 
 	// Check if we should use config-based flow (no explicit source flags provided)
 	// Note: --auto flag will set yaml-dir later, so don't use config flow when --auto is specified
-	useConfigFlow := r.args.createReleaseYaml == "" &&
-		r.args.createReleaseYamlFile == "" &&
-		r.args.createReleaseYamlDir == "" &&
+	useConfigFlow := r.args.createReleaseYamlDir == "" &&
 		r.args.createReleaseChart == "" &&
 		!r.args.createReleaseAutoDefaults
 
 	var config *tools.Config
 	var stagingDir string
+	var releaseSpec string
 
 	if useConfigFlow {
 		// Try to find and parse .replicated config
@@ -271,12 +257,8 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 			return err
 		}
 
-		// After loading app from config, we need to re-resolve the app type
-		// because the prerun might have run with a different app (from cache/env) before we loaded the config
-		// Clear the appType to force a fresh resolution
-		r.appType = ""
-		if err := r.resolveAppType(cmd.Context()); err != nil {
-			return errors.Wrap(err, "resolve app type from config")
+		if err := r.resolveApp(cmd.Context()); err != nil {
+			return errors.Wrap(err, "resolve app from config")
 		}
 
 		// Defer cleanup of staging directory unless the user asked for the
@@ -295,7 +277,7 @@ func (r *runners) releaseCreate(cmd *cobra.Command, args []string) (err error) {
 		return errors.New("no app specified")
 	}
 
-	if r.appType == "kots" && r.args.createReleaseAutoDefaults {
+	if r.args.createReleaseAutoDefaults {
 		log.ActionWithSpinner("Reading Environment")
 		err = r.setKOTSDefaultReleaseParams()
 		if err != nil {
@@ -346,29 +328,11 @@ Prepared to create release with defaults:
 		}
 	}
 
-	if r.args.createReleaseYaml == "-" {
-		var bytes []byte
-		bytes, err = ioutil.ReadAll(r.stdin)
-		if err != nil {
-			return errors.Wrap(err, "read from stdin")
-		}
-		r.args.createReleaseYaml = string(bytes)
-	}
-
-	if r.args.createReleaseYamlFile != "" {
-		var bytes []byte
-		bytes, err = ioutil.ReadFile(r.args.createReleaseYamlFile)
-		if err != nil {
-			return errors.Wrap(err, "read file yaml")
-		}
-		r.args.createReleaseYaml = string(bytes)
-	}
-
 	if r.args.createReleaseYamlDir != "" {
 		fmt.Fprintln(r.w)
 		log.ActionWithSpinner("Reading manifests from %s", r.args.createReleaseYamlDir)
 		var err error
-		r.args.createReleaseYaml, err = makeReleaseFromDir(r.args.createReleaseYamlDir)
+		releaseSpec, err = makeReleaseFromDir(r.args.createReleaseYamlDir)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "make release from dir")
@@ -380,7 +344,7 @@ Prepared to create release with defaults:
 	if useConfigFlow && config != nil {
 		fmt.Fprintln(r.w)
 		var err error
-		stagingDir, r.args.createReleaseYaml, err = r.createReleaseFromConfig(config, log)
+		stagingDir, releaseSpec, err = r.createReleaseFromConfig(config, log)
 		if err != nil {
 			return errors.Wrap(err, "create release from config")
 		}
@@ -392,7 +356,7 @@ Prepared to create release with defaults:
 			"https://docs.replicated.com/vendor/helm-install#about-helm-installations-with-replicated\n")
 		fmt.Fprintln(r.w)
 		log.ActionWithSpinner("Reading chart from %s", r.args.createReleaseChart)
-		r.args.createReleaseYaml, err = makeReleaseFromChart(r.args.createReleaseChart)
+		releaseSpec, err = makeReleaseFromChart(r.args.createReleaseChart)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "make release from chart")
@@ -401,7 +365,7 @@ Prepared to create release with defaults:
 	}
 
 	// If --output-dir was given for a non-config flow, write the release payload
-	// there so it can be reused via --yaml. Config flow writes its own staging
+	// there. Config flow writes its own staging
 	// content into output-dir already (see createReleaseFromConfig).
 	if r.args.createReleaseOutputDir != "" {
 		outDir, absErr := filepath.Abs(r.args.createReleaseOutputDir)
@@ -413,7 +377,7 @@ Prepared to create release with defaults:
 				return errors.Wrapf(err, "reset output-dir %s", outDir)
 			}
 			payloadPath := filepath.Join(outDir, "release.json")
-			if err := os.WriteFile(payloadPath, []byte(r.args.createReleaseYaml), 0644); err != nil {
+			if err := os.WriteFile(payloadPath, []byte(releaseSpec), 0644); err != nil {
 				return errors.Wrapf(err, "write release payload to %s", payloadPath)
 			}
 			log.ChildActionWithoutSpinner("Release payload written to %s", payloadPath)
@@ -447,7 +411,7 @@ Prepared to create release with defaults:
 
 	log.ActionWithSpinner("Creating Release")
 	var release *types.ReleaseInfo
-	release, err = r.api.CreateRelease(r.appID, r.appType, r.args.createReleaseYaml)
+	release, err = r.api.CreateRelease(r.appID, releaseSpec)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return errors.Wrap(err, "create release")
@@ -477,7 +441,7 @@ Prepared to create release with defaults:
 			v, _ := cmd.Flags().GetBool("notify-users")
 			notifyUsers = &v
 		}
-		promoteResp, err := r.api.PromoteRelease(r.appID, r.appType, types.PromoteReleaseOptions{
+		promoteResp, err := r.api.PromoteRelease(r.appID, types.PromoteReleaseOptions{
 			Sequence:    release.Sequence,
 			Label:       r.args.createReleasePromoteVersion,
 			Notes:       r.args.createReleasePromoteNotes,
@@ -499,7 +463,7 @@ Prepared to create release with defaults:
 			log.ChildActionWithoutSpinner("Channel %s successfully set to release %d", promoteChanID, release.Sequence)
 		}
 
-		if r.appType == "kots" && r.args.createReleasePromoteWaitForAirgap {
+		if r.args.createReleasePromoteWaitForAirgap {
 			if err := r.waitForAirgapBuilds(promoteResp, r.args.createReleasePromoteWaitForAirgapTimeout, log); err != nil {
 				return err
 			}
@@ -511,8 +475,6 @@ Prepared to create release with defaults:
 
 func (r *runners) validateReleaseCreateParams() error {
 	specSources := []string{
-		r.args.createReleaseYaml,
-		r.args.createReleaseYamlFile,
 		r.args.createReleaseYamlDir,
 		r.args.createReleaseChart,
 	}
@@ -545,36 +507,12 @@ func (r *runners) validateReleaseCreateParams() error {
 	}
 
 	if numSources > 1 {
-		return errors.New("only one of --yaml, --yaml-file, --yaml-dir, or --chart may be specified")
-	}
-
-	if r.appType != "kots" {
-		if r.args.createReleaseYaml == "" && r.args.createReleaseYamlFile == "" {
-			return errors.New("one of --yaml or --yaml-file must be provided")
-		}
-
-		if (strings.HasSuffix(r.args.createReleaseYaml, ".yaml") || strings.HasSuffix(r.args.createReleaseYaml, ".yml")) &&
-			len(strings.Split(r.args.createReleaseYaml, " ")) == 1 {
-			return errors.New("use the --yaml-file flag when passing a yaml filename")
-		}
-	} else {
-		if r.args.createReleaseYaml != "" {
-			return errors.Errorf("the --yaml flag is not supported for KOTS applications, use --yaml-dir instead")
-		}
-
-		if r.args.createReleaseYamlFile != "" {
-			return errors.Errorf("the --yaml-file flag is not supported for KOTS applications, use --yaml-dir instead")
-		}
+		return errors.New("only one of --yaml-dir or --chart may be specified")
 	}
 
 	// can't ensure a channel if you didn't pass one
 	if r.args.createReleasePromoteEnsureChannel && r.args.createReleasePromote == "" {
 		return errors.New("cannot use the flag --ensure-channel without also using --promote <channel> ")
-	}
-
-	// we check this again below, but lets be explicit and fail fast
-	if r.args.createReleasePromoteEnsureChannel && r.appType != "kots" {
-		return errors.Errorf("the flag --ensure-channel is only supported for KOTS applications, app %q is of type %q", r.appID, r.appType)
 	}
 
 	return nil
@@ -585,7 +523,6 @@ func (r *runners) getOrCreateChannelForPromotion(channelName string, createIfAbs
 
 	opts := client.GetOrCreateChannelOptions{
 		AppID:          r.appID,
-		AppType:        r.appType,
 		NameOrID:       channelName,
 		Description:    description,
 		CreateIfAbsent: createIfAbsent,
@@ -961,8 +898,8 @@ func copyFile(src, dst string) error {
 	return nil
 }
 
-// resolveAppType resolves the app type by querying the API with the current appID or appSlug
-func (r *runners) resolveAppType(ctx context.Context) error {
+// resolveApp resolves the app by querying the API with the current appID or appSlug
+func (r *runners) resolveApp(ctx context.Context) error {
 	if r.appID == "" && r.appSlug == "" {
 		return nil // nothing to resolve
 	}
@@ -972,12 +909,11 @@ func (r *runners) resolveAppType(ctx context.Context) error {
 		appSlugOrID = r.appID
 	}
 
-	app, appType, err := r.api.GetAppType(ctx, appSlugOrID, true)
+	app, err := r.kotsAPI.GetApp(ctx, appSlugOrID, true)
 	if err != nil {
-		return errors.Wrapf(err, "get app type for %q", appSlugOrID)
+		return errors.Wrapf(err, "get app for %q", appSlugOrID)
 	}
 
-	r.appType = appType
 	r.appID = app.ID
 	r.appSlug = app.Slug
 

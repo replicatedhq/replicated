@@ -24,7 +24,7 @@ func (r *runners) installerList(_ *cobra.Command, _ []string) error {
 		return errors.New("no app specified")
 	}
 
-	installers, err := r.api.ListInstallers(r.appID, r.appType)
+	installers, err := r.api.ListInstallers(r.appID)
 	if err != nil {
 		return err
 	}

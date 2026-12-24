@@ -31,8 +31,8 @@ replicated release ls --page 1 --page-size 50`,
 
 	parent.AddCommand(cmd)
 	cmd.Flags().IntVar(&limit, "limit", 0, "Maximum number of most recent releases to list, fetched across as many pages as needed (0 means no limit)")
-	cmd.Flags().IntVar(&page, "page", 0, "The page to fetch, starting at 0. Use with --page-size (KOTS apps only).")
-	cmd.Flags().IntVar(&pageSize, "page-size", 0, "The number of releases per page. Without --limit, only one page is fetched (KOTS apps only).")
+	cmd.Flags().IntVar(&page, "page", 0, "The page to fetch, starting at 0. Use with --page-size.")
+	cmd.Flags().IntVar(&pageSize, "page-size", 0, "The number of releases per page. Without --limit, only one page is fetched.")
 
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {
 		return r.releaseList(cmd, limit, page, pageSize)
@@ -53,9 +53,9 @@ func (r *runners) releaseList(cmd *cobra.Command, limit int, page int, pageSize 
 	var releases []types.ReleaseInfo
 	var err error
 	if (cmd.Flags().Changed("page") || cmd.Flags().Changed("page-size")) && limit == 0 {
-		releases, err = r.api.ListReleasesPaged(r.appID, r.appType, page, pageSize)
+		releases, err = r.api.ListReleasesPaged(r.appID, page, pageSize)
 	} else {
-		releases, err = r.api.ListReleases(r.appID, r.appType, limit, pageSize)
+		releases, err = r.api.ListReleases(r.appID, limit, pageSize)
 	}
 	if err != nil {
 		return err

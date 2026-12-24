@@ -49,7 +49,7 @@ func (r *runners) tagInstance(cmd *cobra.Command, _ []string) (err error) {
 		return errors.Wrap(err, "parse tags")
 	}
 
-	customer, err := r.api.GetCustomerByNameOrId(r.appType, r.appID, r.args.instanceTagCustomer)
+	customer, err := r.api.GetCustomerByNameOrId(r.appID, r.args.instanceTagCustomer)
 	if err != nil {
 		return errors.Wrapf(err, "find customer %q", r.args.instanceTagCustomer)
 	}
@@ -59,7 +59,7 @@ func (r *runners) tagInstance(cmd *cobra.Command, _ []string) (err error) {
 		return errors.Wrap(err, "find instance")
 	}
 
-	updatedInstance, err := r.api.SetInstanceTags(r.appID, r.appType, customer.ID, instance.InstanceID, tags)
+	updatedInstance, err := r.api.SetInstanceTags(r.appID, customer.ID, instance.InstanceID, tags)
 	if err != nil {
 		return errors.Wrap(err, "set instance tags")
 	}

@@ -62,7 +62,7 @@ func TestImageAccessPolicyWrites(t *testing.T) {
 			defer server.Close()
 
 			r := &runners{
-				appID: "test-app", appType: "kots",
+				appID:       "test-app",
 				platformAPI: platformclient.NewHTTPClient(server.URL, "test-token"),
 			}
 			root := &cobra.Command{Use: "replicated"}
@@ -135,7 +135,7 @@ func TestImageAccessPolicyGetPrintsPolicyText(t *testing.T) {
 	defer server.Close()
 
 	r := &runners{
-		appID: "test-app", appType: "kots",
+		appID:       "test-app",
 		api:         client.NewClient(server.URL, "test-token", server.URL),
 		platformAPI: platformclient.NewHTTPClient(server.URL, "test-token"),
 	}
@@ -194,7 +194,7 @@ func TestAppImageAccessPolicyGetRejectsUnexpectedResponse(t *testing.T) {
 			}))
 			defer server.Close()
 			r := &runners{
-				appID: "test-app", appType: "kots",
+				appID:       "test-app",
 				platformAPI: platformclient.NewHTTPClient(server.URL, "test-token"),
 			}
 			app := &cobra.Command{Use: "app", SilenceErrors: true}

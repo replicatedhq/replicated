@@ -7,7 +7,7 @@ import (
 
 func (c Cache) GetApp(appSlugOrID string) (*types.App, error) {
 	for _, app := range c.Apps {
-		if app.Slug == appSlugOrID || app.ID == appSlugOrID {
+		if app.Scheduler == "kots" && (app.Slug == appSlugOrID || app.ID == appSlugOrID) {
 			return &app, nil
 		}
 	}
@@ -22,7 +22,7 @@ func (c Cache) GetApp(appSlugOrID string) (*types.App, error) {
 // production, staging, and local development environments.
 func (c Cache) GetAppByID(appID string) (*types.App, error) {
 	for _, app := range c.Apps {
-		if app.ID == appID {
+		if app.Scheduler == "kots" && app.ID == appID {
 			return &app, nil
 		}
 	}

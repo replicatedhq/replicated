@@ -50,13 +50,13 @@ func (r *runners) listCustomers(appVersion string, includeTest bool) error {
 	}
 
 	if appVersion == "" {
-		customers, err := r.api.ListCustomers(r.appID, r.appType, includeTest)
+		customers, err := r.api.ListCustomers(r.appID, includeTest)
 		if err != nil {
 			return errors.Wrap(err, "list customers")
 		}
 		return print.Customers(r.outputFormat, r.w, customers)
 	} else {
-		customers, err := r.api.ListCustomersByAppAndVersion(r.appID, appVersion, r.appType)
+		customers, err := r.api.ListCustomersByAppAndVersion(r.appID, appVersion)
 		if err != nil && r.outputFormat == "json" {
 			return print.CustomersWithInstances(r.outputFormat, r.w, customers)
 		} else if err != nil {

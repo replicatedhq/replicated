@@ -17,7 +17,6 @@ func TestChannelReleases(t *testing.T) {
 	tests := []struct {
 		name        string
 		cliArgs     []string
-		appType     string // "kots" or "platform" — controls which apps endpoint returns the app
 		channels    []map[string]interface{}
 		releases    interface{}
 		wantFormat  format
@@ -31,7 +30,6 @@ func TestChannelReleases(t *testing.T) {
 		{
 			name:    "kots channel releases by ID, table, with demoted state",
 			cliArgs: []string{"channel", "releases", "chan-1"},
-			appType: "kots",
 			channels: []map[string]interface{}{
 				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
 			},
@@ -52,7 +50,6 @@ func TestChannelReleases(t *testing.T) {
 			// returns the list, and we match by name.
 			name:    "kots channel releases by name resolves through ListChannels",
 			cliArgs: []string{"channel", "releases", "Stable"},
-			appType: "kots",
 			channels: []map[string]interface{}{
 				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
 			},
@@ -65,7 +62,6 @@ func TestChannelReleases(t *testing.T) {
 		{
 			name:    "--page without --page-size errors",
 			cliArgs: []string{"channel", "releases", "chan-1", "--page", "2"},
-			appType: "kots",
 			channels: []map[string]interface{}{
 				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
 			},
@@ -76,7 +72,6 @@ func TestChannelReleases(t *testing.T) {
 		{
 			name:    "kots channel releases JSON includes isDemoted/demotedAt",
 			cliArgs: []string{"channel", "releases", "chan-1", "--output", "json"},
-			appType: "kots",
 			channels: []map[string]interface{}{
 				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
 			},
@@ -96,7 +91,6 @@ func TestChannelReleases(t *testing.T) {
 		{
 			name:    "kots channel releases pagination sends currentPage=0 explicitly",
 			cliArgs: []string{"channel", "releases", "chan-1", "--page", "0", "--page-size", "5"},
-			appType: "kots",
 			channels: []map[string]interface{}{
 				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
 			},
@@ -113,7 +107,6 @@ func TestChannelReleases(t *testing.T) {
 		{
 			name:    "kots channel releases empty channel",
 			cliArgs: []string{"channel", "releases", "chan-1"},
-			appType: "kots",
 			channels: []map[string]interface{}{
 				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
 			},
@@ -121,43 +114,15 @@ func TestChannelReleases(t *testing.T) {
 			wantFormat: FormatTable,
 			wantOutput: "No releases in channel\n",
 		},
-		{
-			name:    "platform channel releases table — legacy app regression guard",
-			cliArgs: []string{"channel", "releases", "chan-1"},
-			appType: "platform",
-			releases: map[string]interface{}{
-				"channel": map[string]interface{}{
-					"Id":   "chan-1",
-					"Name": "Stable",
-				},
-				"releases": []map[string]interface{}{
-					{
-						"channel_sequence":    2,
-						"release_sequence":    42,
-						"created":             "2026-04-01T00:00:00Z",
-						"version":             "1.0.0",
-						"required":            false,
-						"airgap_build_status": "built",
-						"release_notes":       "first",
-					},
-				},
-			},
-			wantFormat: FormatTable,
-			wantContain: []string{
-				"CHANNEL_SEQUENCE", "RELEASE_SEQUENCE", "RELEASED", "VERSION", "REQUIRED", "AIRGAP_STATUS",
-				"42", "1.0.0", "built",
-			},
-		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			var capturedQuery sync.Map
-			server := setupChannelTestServer(t, tt.appType, tt.channels, tt.releases, &capturedQuery)
+			server := setupChannelTestServer(t, tt.channels, tt.releases, &capturedQuery)
 			defer server.Close()
 
 			cmd := getCommand(tt.cliArgs, server)
-			// Per-test HOME so the app-type cache from one case doesn't bleed into the next
+			// Per-test HOME so the app cache from one case doesn't bleed into the next
 			// (getCommand defaults HOME to os.TempDir(), which is shared across cases).
 			cmd.Env = append(cmd.Env, "REPLICATED_APP=test-app", "HOME="+t.TempDir())
 
@@ -197,79 +162,54 @@ func TestChannelReleases(t *testing.T) {
 }
 
 // setupChannelTestServer wires the minimum endpoints needed to drive
-// `replicated channel releases` end-to-end for either appType.
-func setupChannelTestServer(t *testing.T, appType string, channels []map[string]interface{}, releases interface{}, capturedQuery *sync.Map) *httptest.Server {
+// `replicated channel releases` end-to-end.
+func setupChannelTestServer(t *testing.T, channels []map[string]interface{}, releases interface{}, capturedQuery *sync.Map) *httptest.Server {
+	t.Helper()
 	r := mux.NewRouter()
 
-	switch appType {
-	case "kots":
-		// /v1/apps must 404-equivalent so PlatformClient.GetApp fails and GetAppType falls through to kots.
-		r.Methods(http.MethodGet).Path("/v1/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`[]`))
-		})
+	r.Methods(http.MethodGet).Path("/v3/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusOK)
+		w.Write([]byte(`{"apps":[{"id":"app-123","name":"Test App","slug":"test-app"}]}`))
+	})
 
-		r.Methods(http.MethodGet).Path("/v3/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`{"apps":[{"id":"app-123","name":"Test App","slug":"test-app"}]}`))
-		})
-
-		// GetChannelByName first tries GetChannel by ID. Returns the channel if the
-		// arg matches a known ID, else 404 to trigger the ListChannels fallthrough.
-		r.Methods(http.MethodGet).Path("/v3/app/{appID}/channel/{channelID}").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			vars := mux.Vars(req)
-			for _, c := range channels {
-				if c["id"] == vars["channelID"] {
-					body, _ := json.Marshal(map[string]interface{}{"channel": c})
-					w.WriteHeader(http.StatusOK)
-					w.Write(body)
-					return
-				}
+	// GetChannelByName first tries GetChannel by ID. Returns the channel if the
+	// arg matches a known ID, else 404 to trigger the ListChannels fallthrough.
+	r.Methods(http.MethodGet).Path("/v3/app/{appID}/channel/{channelID}").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		vars := mux.Vars(req)
+		for _, c := range channels {
+			if c["id"] == vars["channelID"] {
+				body, _ := json.Marshal(map[string]interface{}{"channel": c})
+				w.WriteHeader(http.StatusOK)
+				w.Write(body)
+				return
 			}
-			w.WriteHeader(http.StatusNotFound)
-			w.Write([]byte(`{"error":"not found"}`))
-		})
+		}
+		w.WriteHeader(http.StatusNotFound)
+		w.Write([]byte(`{"error":"not found"}`))
+	})
 
-		// ListChannels — fallthrough path when GetChannel-by-ID returned 404 because
-		// the arg was actually a name.
-		r.Methods(http.MethodGet).Path("/v3/app/{appID}/channels").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			body, _ := json.Marshal(map[string]interface{}{"channels": channels})
-			w.WriteHeader(http.StatusOK)
-			w.Write(body)
-		})
+	// ListChannels — fallthrough path when GetChannel-by-ID returned 404 because
+	// the arg was actually a name.
+	r.Methods(http.MethodGet).Path("/v3/app/{appID}/channels").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		body, _ := json.Marshal(map[string]interface{}{"channels": channels})
+		w.WriteHeader(http.StatusOK)
+		w.Write(body)
+	})
 
-		r.Methods(http.MethodGet).Path("/v3/app/{appID}/channel/{channelID}/releases").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-			for k, v := range req.URL.Query() {
-				if len(v) > 0 {
-					capturedQuery.Store(k, v[0])
-				}
+	r.Methods(http.MethodGet).Path("/v3/app/{appID}/channel/{channelID}/releases").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		for k, v := range req.URL.Query() {
+			if len(v) > 0 {
+				capturedQuery.Store(k, v[0])
 			}
-			body, _ := json.Marshal(map[string]interface{}{"releases": releases})
-			w.WriteHeader(http.StatusOK)
-			w.Write(body)
-		})
-
-	case "platform":
-		r.Methods(http.MethodGet).Path("/v1/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			w.WriteHeader(http.StatusOK)
-			w.Write([]byte(`[{"app":{"Id":"app-123","Name":"Test App","Slug":"test-app","Scheduler":"native"}}]`))
-		})
-
-		// Platform GetChannel returns channel + releases in one shot. Hit twice per command
-		// (once for GetChannelByName, once by the command itself); same handler serves both.
-		r.Methods(http.MethodGet).Path("/v1/app/{appID}/channel/{channelID}/releases").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-			body, _ := json.Marshal(releases)
-			w.WriteHeader(http.StatusOK)
-			w.Write(body)
-		})
-
-	default:
-		t.Fatalf("unknown appType %q", appType)
-	}
+		}
+		body, _ := json.Marshal(map[string]interface{}{"releases": releases})
+		w.WriteHeader(http.StatusOK)
+		w.Write(body)
+	})
 
 	// Catch-all to surface unexpected calls in test output.
 	r.PathPrefix("/").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
-		t.Logf("unexpected %s %s?%s", req.Method, req.URL.Path, req.URL.RawQuery)
+		t.Errorf("unexpected %s %s?%s", req.Method, req.URL.Path, req.URL.RawQuery)
 		http.NotFound(w, req)
 	})
 

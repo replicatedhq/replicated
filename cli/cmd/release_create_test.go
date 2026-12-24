@@ -15,16 +15,12 @@ func TestUseConfigFlow_WithAutoFlag(t *testing.T) {
 		args: runnerArgs{
 			createReleaseAutoDefaults: true,
 			// All source flags empty
-			createReleaseYaml:     "",
-			createReleaseYamlFile: "",
-			createReleaseYamlDir:  "",
-			createReleaseChart:    "",
+			createReleaseYamlDir: "",
+			createReleaseChart:   "",
 		},
 	}
 
-	useConfigFlow := r.args.createReleaseYaml == "" &&
-		r.args.createReleaseYamlFile == "" &&
-		r.args.createReleaseYamlDir == "" &&
+	useConfigFlow := r.args.createReleaseYamlDir == "" &&
 		r.args.createReleaseChart == "" &&
 		!r.args.createReleaseAutoDefaults
 
@@ -37,16 +33,12 @@ func TestUseConfigFlow_WithoutAutoFlag(t *testing.T) {
 		args: runnerArgs{
 			createReleaseAutoDefaults: false,
 			// All source flags empty
-			createReleaseYaml:     "",
-			createReleaseYamlFile: "",
-			createReleaseYamlDir:  "",
-			createReleaseChart:    "",
+			createReleaseYamlDir: "",
+			createReleaseChart:   "",
 		},
 	}
 
-	useConfigFlow := r.args.createReleaseYaml == "" &&
-		r.args.createReleaseYamlFile == "" &&
-		r.args.createReleaseYamlDir == "" &&
+	useConfigFlow := r.args.createReleaseYamlDir == "" &&
 		r.args.createReleaseChart == "" &&
 		!r.args.createReleaseAutoDefaults
 
@@ -62,9 +54,7 @@ func TestUseConfigFlow_WithYamlDir(t *testing.T) {
 		},
 	}
 
-	useConfigFlow := r.args.createReleaseYaml == "" &&
-		r.args.createReleaseYamlFile == "" &&
-		r.args.createReleaseYamlDir == "" &&
+	useConfigFlow := r.args.createReleaseYamlDir == "" &&
 		r.args.createReleaseChart == "" &&
 		!r.args.createReleaseAutoDefaults
 
@@ -80,9 +70,7 @@ func TestUseConfigFlow_WithAutoAndYamlDir(t *testing.T) {
 		},
 	}
 
-	useConfigFlow := r.args.createReleaseYaml == "" &&
-		r.args.createReleaseYamlFile == "" &&
-		r.args.createReleaseYamlDir == "" &&
+	useConfigFlow := r.args.createReleaseYamlDir == "" &&
 		r.args.createReleaseChart == "" &&
 		!r.args.createReleaseAutoDefaults
 
@@ -232,7 +220,6 @@ func TestRequiredFlagRequiresPromote(t *testing.T) {
 			createReleasePromote:         "", // No promote channel
 			createReleaseYamlDir:         "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -248,7 +235,6 @@ func TestRequiredFlagWithPromote(t *testing.T) {
 			createReleasePromote:         "Unstable",
 			createReleaseYamlDir:         "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -277,7 +263,6 @@ func TestRequiredFlagRequiresPromoteInConfigBasedFlow(t *testing.T) {
 			createReleasePromote:         "", // No promote channel
 			// No yaml sources specified - simulates config-based flow
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -292,7 +277,6 @@ func TestNoUploadRejectsPromote(t *testing.T) {
 			createReleasePromote:  "Unstable",
 			createReleaseYamlDir:  "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -307,7 +291,6 @@ func TestNoUploadRejectsEnsureChannel(t *testing.T) {
 			createReleasePromoteEnsureChannel: true,
 			createReleaseYamlDir:              "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -321,7 +304,6 @@ func TestNoUploadAloneIsValid(t *testing.T) {
 			createReleaseNoUpload: true,
 			createReleaseYamlDir:  "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -334,7 +316,6 @@ func TestOutputDirAloneIsValid(t *testing.T) {
 			createReleaseOutputDir: "./out",
 			createReleaseYamlDir:   "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()
@@ -392,7 +373,6 @@ func TestOutputDirWithPromoteIsValid(t *testing.T) {
 			createReleasePromote:   "Unstable",
 			createReleaseYamlDir:   "./manifests",
 		},
-		appType: "kots",
 	}
 
 	err := r.validateReleaseCreateParams()

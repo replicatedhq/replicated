@@ -58,12 +58,12 @@ func (r *runners) downloadCustomerLicense(cmd *cobra.Command, customer string, o
 		return errors.New("missing or invalid parameters: customer")
 	}
 
-	c, err := r.api.GetCustomerByNameOrId(r.appType, r.appID, customer)
+	c, err := r.api.GetCustomerByNameOrId(r.appID, customer)
 	if err != nil {
 		return errors.Wrapf(err, "find customer %q", customerNameOrId)
 	}
 
-	license, err := r.api.DownloadLicense(r.appType, r.appID, c.ID)
+	license, err := r.api.DownloadLicense(r.appID, c.ID)
 	if err != nil {
 		return errors.Wrapf(err, "download license for customer %q", c.Name)
 	}

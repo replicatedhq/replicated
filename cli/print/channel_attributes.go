@@ -39,7 +39,6 @@ var channelAttrsTmpl = template.Must(template.New("ChannelAttributes").Parse(cha
 
 func ChannelAttrs(outputFormat string,
 	w *tabwriter.Writer,
-	appType string,
 	appSlug string,
 	appChan *types.Channel,
 ) error {
@@ -52,11 +51,9 @@ func ChannelAttrs(outputFormat string,
 		}{
 			Chan: appChan,
 		}
-		if appType == "kots" {
-			attrs.Existing = existingInstallCommand(appSlug, appChan.Slug)
-			attrs.Embedded = embeddedInstallCommand(appSlug, appChan.Slug)
-			attrs.Airgap = embeddedAirgapInstallCommand(appSlug, appChan.Slug)
-		}
+		attrs.Existing = existingInstallCommand(appSlug, appChan.Slug)
+		attrs.Embedded = embeddedInstallCommand(appSlug, appChan.Slug)
+		attrs.Airgap = embeddedAirgapInstallCommand(appSlug, appChan.Slug)
 		if err := channelAttrsTmpl.Execute(w, attrs); err != nil {
 			return err
 		}

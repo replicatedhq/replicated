@@ -32,8 +32,8 @@ func TestCustomerCreateExpiresAt(t *testing.T) {
 	defer server.Close()
 
 	r := &runners{
-		appID:        "app-id",
-		appType:      "kots",
+		appID: "app-id",
+
 		api:          client.NewClient(server.URL, "fake-api-key", ""),
 		outputFormat: "json",
 		w:            tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
@@ -51,8 +51,7 @@ func TestCustomerCreateExpiresAt(t *testing.T) {
 
 func TestCustomerCreateExpiresAtInvalid(t *testing.T) {
 	r := &runners{
-		appID:   "app-id",
-		appType: "kots",
+		appID: "app-id",
 	}
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})

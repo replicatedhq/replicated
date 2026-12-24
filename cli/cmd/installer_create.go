@@ -54,8 +54,8 @@ func (r *runners) setKOTSDefaultInstallerParams() error {
 }
 
 func (r *runners) installerCreate(_ *cobra.Command, _ []string) error {
-	if r.appType != "kots" {
-		return errors.Errorf("Installer specs are only supported for KOTS applications, app %q has type %q", r.appID, r.appType)
+	if !r.hasApp() {
+		return errors.New("no app specified")
 	}
 
 	log := logger.NewLogger(r.w).SetIsTerminal(r.stdoutIsTTY)
@@ -138,7 +138,7 @@ Prepared to create release with defaults:
 		}
 	}
 	log.ActionWithSpinner("Creating Installer")
-	installerSpec, err := r.api.CreateInstaller(r.appID, r.appType, r.args.createInstallerYaml)
+	installerSpec, err := r.api.CreateInstaller(r.appID, r.args.createInstallerYaml)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return err
@@ -154,7 +154,6 @@ Prepared to create release with defaults:
 		log.ActionWithSpinner("Promoting")
 		if err := r.api.PromoteInstaller(
 			r.appID,
-			r.appType,
 			installerSpec.Sequence,
 			promoteChanID,
 			noVersionLabel,

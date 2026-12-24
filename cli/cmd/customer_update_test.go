@@ -45,8 +45,8 @@ func TestCustomerUpdateChannelOnlyUsesPatchWithoutOptionalFields(t *testing.T) {
 
 	api := client.NewClient(server.URL, "fake-api-key", "")
 	r := &runners{
-		appID:        "app-id",
-		appType:      "kots",
+		appID: "app-id",
+
 		api:          api,
 		outputFormat: "json",
 		w:            tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
@@ -76,8 +76,8 @@ func TestCustomerUpdateNameOnlyDoesNotRequireChannel(t *testing.T) {
 
 	api := client.NewClient(server.URL, "fake-api-key", "")
 	r := &runners{
-		appID:        "app-id",
-		appType:      "kots",
+		appID: "app-id",
+
 		api:          api,
 		outputFormat: "json",
 		w:            tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
@@ -94,8 +94,7 @@ func TestCustomerUpdateNameOnlyDoesNotRequireChannel(t *testing.T) {
 
 func TestCustomerUpdateRequiresAChangedField(t *testing.T) {
 	r := &runners{
-		appID:   "app-id",
-		appType: "kots",
+		appID: "app-id",
 	}
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
@@ -130,8 +129,8 @@ func TestCustomerUpdateExpiresAt(t *testing.T) {
 			defer server.Close()
 
 			r := &runners{
-				appID:        "app-id",
-				appType:      "kots",
+				appID: "app-id",
+
 				api:          client.NewClient(server.URL, "fake-api-key", ""),
 				outputFormat: "json",
 				w:            tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
@@ -150,8 +149,7 @@ func TestCustomerUpdateExpiresAt(t *testing.T) {
 
 func TestCustomerUpdateExpiresAtInvalid(t *testing.T) {
 	r := &runners{
-		appID:   "app-id",
-		appType: "kots",
+		appID: "app-id",
 	}
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
@@ -165,8 +163,7 @@ func TestCustomerUpdateExpiresAtInvalid(t *testing.T) {
 
 func TestCustomerUpdateExpiresAtTestLicenseLimit(t *testing.T) {
 	r := &runners{
-		appID:   "app-id",
-		appType: "kots",
+		appID: "app-id",
 	}
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
@@ -181,8 +178,7 @@ func TestCustomerUpdateExpiresAtTestLicenseLimit(t *testing.T) {
 
 func TestCustomerUpdateExpiresFlagsMutuallyExclusive(t *testing.T) {
 	r := &runners{
-		appID:   "app-id",
-		appType: "kots",
+		appID: "app-id",
 	}
 
 	root := &cobra.Command{Use: "replicated"}

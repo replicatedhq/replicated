@@ -55,7 +55,7 @@ func (r *runners) releaseImageLS(cmd *cobra.Command, args []string) error {
 	}
 
 	// Get the channel to find its current release
-	channel, err := r.api.GetChannelByName(r.appID, r.appType, r.args.releaseImageLSChannel)
+	channel, err := r.api.GetChannelByName(r.appID, r.args.releaseImageLSChannel)
 	if err != nil {
 		return fmt.Errorf("failed to get channel: %w", err)
 	}
@@ -73,8 +73,8 @@ func (r *runners) releaseImageLS(cmd *cobra.Command, args []string) error {
 
 		// Get proxy domain for version-specific releases
 		proxyDomain = targetRelease.ProxyRegistryDomain
-		if proxyDomain == "" && r.appType == "kots" {
-			customHostnames, err := r.api.GetCustomHostnames(r.appID, r.appType, channel.ID)
+		if proxyDomain == "" {
+			customHostnames, err := r.api.GetCustomHostnames(r.appID, channel.ID)
 			if err == nil && customHostnames.Proxy.Hostname != "" {
 				proxyDomain = customHostnames.Proxy.Hostname
 			}
@@ -96,7 +96,7 @@ func (r *runners) releaseImageLS(cmd *cobra.Command, args []string) error {
 	} else {
 		// For current release, use optimized method that tries to avoid extra API call
 		var err error
-		targetRelease, proxyDomain, err = r.api.GetCurrentChannelRelease(r.appID, r.appType, channel.ID, r.args.releaseImageLSIncludeInstallerImages)
+		targetRelease, proxyDomain, err = r.api.GetCurrentChannelRelease(r.appID, channel.ID, r.args.releaseImageLSIncludeInstallerImages)
 		if err != nil {
 			return fmt.Errorf("failed to get current channel release: %w", err)
 		}
@@ -171,7 +171,7 @@ func cleanImageName(image string, proxyRegistryDomain string) string {
 // ListChannelReleasesByVersion uses a server-side versionLabel filter and returns
 // matching releases sorted by channel sequence, so the first result is the target.
 func (r *runners) findReleaseByVersion(channelID string, version string) (*types.ChannelRelease, error) {
-	releases, err := r.api.ListChannelReleasesByVersion(r.appID, r.appType, channelID, version, r.args.releaseImageLSIncludeInstallerImages)
+	releases, err := r.api.ListChannelReleasesByVersion(r.appID, channelID, version, r.args.releaseImageLSIncludeInstallerImages)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list channel releases: %w", err)
 	}
