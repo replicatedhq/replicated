@@ -239,6 +239,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds.InitInstanceLSCommand(instanceCmd)
 	runCmds.InitInstanceInspectCommand(instanceCmd)
 	runCmds.InitInstanceTagCommand(instanceCmd)
+	runCmds.initSubresources(customersCmd, channelCmd)
 
 	installerCmd := runCmds.InitInstallerCommand(runCmds.rootCmd)
 	runCmds.InitInstallerCreate(installerCmd)
