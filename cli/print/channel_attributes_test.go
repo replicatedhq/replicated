@@ -13,15 +13,14 @@ import (
 func Test_ChannelAttrs(t *testing.T) {
 	tests := []struct {
 		name       string
-		appType    string
 		appSlug    string
 		appChan    *types.Channel
 		matchRegex *regexp.Regexp
 		wantMatch  bool
 	}{
 		{
-			name:    "kots channel with install commands",
-			appType: "kots",
+			name: "kots channel with install commands",
+
 			appSlug: "myapp",
 			appChan: &types.Channel{
 				ID:              "123",
@@ -35,8 +34,8 @@ func Test_ChannelAttrs(t *testing.T) {
 			wantMatch:  true,
 		},
 		{
-			name:    "kots channel without install commands",
-			appType: "kots",
+			name: "kots channel without install commands",
+
 			appSlug: "myapp",
 			appChan: &types.Channel{
 				ID:              "123",
@@ -55,7 +54,7 @@ func Test_ChannelAttrs(t *testing.T) {
 			var out bytes.Buffer
 			w := tabwriter.NewWriter(&out, 0, 8, 4, ' ', tabwriter.TabIndent)
 
-			err := ChannelAttrs("table", w, tt.appType, tt.appSlug, tt.appChan)
+			err := ChannelAttrs("table", w, tt.appSlug, tt.appChan)
 			assert.NoError(t, err)
 
 			w.Flush()

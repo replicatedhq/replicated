@@ -29,12 +29,12 @@ func (r *runners) channelInspect(_ *cobra.Command, args []string) error {
 	}
 
 	channelNameOrID := args[0]
-	appChan, err := r.api.GetChannelByName(r.appID, r.appType, channelNameOrID)
+	appChan, err := r.api.GetChannelByName(r.appID, channelNameOrID)
 	if err != nil {
 		return err
 	}
 
-	if err = print.ChannelAttrs(r.outputFormat, r.w, r.appType, r.appSlug, appChan); err != nil {
+	if err = print.ChannelAttrs(r.outputFormat, r.w, r.appSlug, appChan); err != nil {
 		return err
 	}
 

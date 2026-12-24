@@ -80,7 +80,7 @@ func (r *runners) InitCustomerImageAccessPolicyCommand(parent *cobra.Command) *c
 }
 
 func (r *runners) getAppImageAccessPolicy(cmd *cobra.Command) error {
-	if !r.hasApp() || r.appType != "kots" {
+	if !r.hasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
 	path := "/v3/app/" + url.PathEscape(r.appID) + "/image_access_policy"
@@ -105,7 +105,7 @@ func (r *runners) getAppImageAccessPolicy(cmd *cobra.Command) error {
 }
 
 func (r *runners) getCustomerImageAccessPolicy(cmd *cobra.Command, selector string) error {
-	if !r.hasApp() || r.appType != "kots" {
+	if !r.hasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
 	resolved, err := r.resolveCustomer(selector, false)
@@ -138,7 +138,7 @@ func (r *runners) getCustomerImageAccessPolicy(cmd *cobra.Command, selector stri
 }
 
 func (r *runners) setAppImageAccessPolicy(cmd *cobra.Command, filename string) error {
-	if !r.hasApp() || r.appType != "kots" {
+	if !r.hasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
 	path := "/v3/app/" + url.PathEscape(r.appID) + "/image_access_policy"
@@ -164,7 +164,7 @@ func (r *runners) setAppImageAccessPolicy(cmd *cobra.Command, filename string) e
 }
 
 func (r *runners) setCustomerImageAccessPolicy(cmd *cobra.Command, selector, filename string) error {
-	if !r.hasApp() || r.appType != "kots" {
+	if !r.hasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
 	resolved, err := r.resolveCustomer(selector, false)
@@ -200,7 +200,7 @@ func (r *runners) setCustomerImageAccessPolicy(cmd *cobra.Command, selector, fil
 }
 
 func (r *runners) clearCustomerImageAccessPolicy(cmd *cobra.Command, selector string) error {
-	if !r.hasApp() || r.appType != "kots" {
+	if !r.hasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
 	resolved, err := r.resolveCustomer(selector, false)

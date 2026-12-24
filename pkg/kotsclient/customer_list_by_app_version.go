@@ -15,7 +15,7 @@ type CustomerListWithInstancesResponse struct {
 	TotalCustomers int              `json:"totalCustomers"`
 }
 
-func (c *VendorV3Client) ListCustomersByAppAndVersion(appID string, appVersion string, appType string) ([]types.Customer, error) {
+func (c *VendorV3Client) ListCustomersByAppAndVersion(appID string, appVersion string) ([]types.Customer, error) {
 
 	matchingCustomers := []types.Customer{}
 	page := 0

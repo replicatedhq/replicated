@@ -45,7 +45,6 @@ func (r *runners) channelReleaseUnDemote(cmd *cobra.Command, args []string) erro
 
 	opts := client.GetOrCreateChannelOptions{
 		AppID:          r.appID,
-		AppType:        r.appType,
 		NameOrID:       chanID,
 		CreateIfAbsent: false,
 	}
@@ -73,7 +72,7 @@ func (r *runners) channelReleaseUnDemote(cmd *cobra.Command, args []string) erro
 		}
 	}
 
-	unDemotedRelease, err := r.api.ChannelReleaseUnDemote(r.appID, r.appType, foundChannel.ID, channelSequence)
+	unDemotedRelease, err := r.api.ChannelReleaseUnDemote(r.appID, foundChannel.ID, channelSequence)
 	if err != nil {
 		return err
 	}

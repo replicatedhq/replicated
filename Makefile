@@ -1,5 +1,3 @@
-API_PKGS=apps channels releases
-
 BUILDTAGS = containers_image_ostree_stub exclude_graphdriver_devicemapper exclude_graphdriver_btrfs containers_image_openpgp
 
 export GO111MODULE=on
@@ -46,35 +44,11 @@ unpublish-past-versions:
 .PHONY: get-spec-prod
 get-spec-prod:
 	mkdir -p gen/spec/
-	curl -o gen/spec/v1.json https://api.replicated.com/vendor/v1/spec/vendor-api.json
 	curl -o gen/spec/v3.json https://api.replicated.com/vendor/v3/spec/vendor-api-v3.json
 
-# generate the swagger specs from the local replicatedcom/vendor-api repo
-.PHONY: get-spec-local
-get-spec-local:
-	mkdir -p gen/spec/
-	docker run --rm \
-		--volume ${GOPATH}/src/github.com:/go/src/github.com \
-		replicatedhq.replicated /bin/bash -c ' \
-			for PKG in ${API_PKGS}; do \
-				swagger generate spec \
-					-b ../../replicatedcom/vendor-api/handlers/replv1/$$PKG \
-					-o gen/spec/$$PKG.json; \
-			done \
-			&& swagger generate spec \
-				-b ../../replicatedcom/vendor-api/handlers/replv2 \
-				-o gen/spec/v2.json'
-
-# generate from the specs in gen/spec, which come from either get-spec-prod or get-spec-local
+# Generate models from the Vendor v3 spec fetched by get-spec-prod.
 .PHONY: gen-models
 gen-models:
-	docker run --rm \
-		--volume `pwd`:/local \
-		swaggerapi/swagger-codegen-cli generate \
-		-Dmodels -DmodelsDocs=false \
-		-i /local/gen/spec/v1.json \
-		-l go \
-		-o /local/gen/go/v1; \
 	docker run --rm \
 		--volume `pwd`:/local \
 		swaggerapi/swagger-codegen-cli generate \

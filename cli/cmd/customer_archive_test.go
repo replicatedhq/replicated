@@ -8,7 +8,7 @@ import (
 )
 
 func TestCustomerArchiveArgs(t *testing.T) {
-	r := &runners{appID: "app-id", appType: "kots"}
+	r := &runners{appID: "app-id"}
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	cmd := r.InitCustomersArchiveCommand(parent)
 

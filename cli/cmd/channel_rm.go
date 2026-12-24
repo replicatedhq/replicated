@@ -28,12 +28,12 @@ func (r *runners) channelRemove(cmd *cobra.Command, args []string) error {
 	}
 
 	channelNameOrID := args[0]
-	channel, err := r.api.GetChannelByName(r.appID, r.appType, channelNameOrID)
+	channel, err := r.api.GetChannelByName(r.appID, channelNameOrID)
 	if err != nil {
 		return err
 	}
 
-	if err := r.api.ArchiveChannel(r.appID, r.appType, channel.ID); err != nil {
+	if err := r.api.ArchiveChannel(r.appID, channel.ID); err != nil {
 		return err
 	}
 

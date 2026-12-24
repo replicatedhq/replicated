@@ -22,12 +22,9 @@ func (r *runners) InitReleaseDownload(parent *cobra.Command) {
 		SilenceUsage: true,
 		Long: `Download application manifests for a release to a specified file or directory.
 
-For KOTS applications:
   - Downloads release as a .tgz file if no RELEASE_SEQUENCE specified
   - Can specify --channel to download the current release from that channel
   - Auto-generates filename as app-slug.tgz if --dest not provided
-
-For non-KOTS applications, this is equivalent to the 'release inspect' command.
 
 If no app is specified via --app flag, the app slug will be loaded from the .replicated config file.`,
 		Example: `# Download latest release as autoci.tgz
@@ -39,7 +36,7 @@ replicated release download 42 --dest my-release.tgz
 # Download current release from Unstable channel
 replicated release download --channel Unstable
 
-# Download to directory (KOTS only with sequence)
+# Download a specific release to a directory
 replicated release download 1 --dest ./manifests`,
 		Args: cobra.MaximumNArgs(1),
 	}
@@ -55,10 +52,6 @@ func (r *runners) releaseDownload(command *cobra.Command, args []string) error {
 		return errors.New("no app specified")
 	}
 
-	if r.appType != "kots" {
-		return r.releaseInspect(command, args)
-	}
-
 	log := logger.NewLogger(os.Stderr)
 
 	// Determine sequence to download
@@ -72,7 +65,7 @@ func (r *runners) releaseDownload(command *cobra.Command, args []string) error {
 		}
 
 		log.ActionWithSpinner("Finding channel %q", r.args.releaseDownloadChannel)
-		channel, err := r.api.GetChannelByName(r.appID, r.appType, r.args.releaseDownloadChannel)
+		channel, err := r.api.GetChannelByName(r.appID, r.args.releaseDownloadChannel)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrapf(err, "get channel %q", r.args.releaseDownloadChannel)
@@ -95,7 +88,7 @@ func (r *runners) releaseDownload(command *cobra.Command, args []string) error {
 	} else {
 		// Download latest release
 		log.ActionWithSpinner("Finding latest release")
-		channels, err := r.api.ListChannels(r.appID, r.appType, "")
+		channels, err := r.api.ListChannels(r.appID, "")
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "list channels to find latest release")
@@ -155,7 +148,7 @@ func (r *runners) releaseDownload(command *cobra.Command, args []string) error {
 	} else {
 		// Unpack to directory
 		log.ActionWithSpinner("Fetching Release %d", seq)
-		release, err := r.api.GetRelease(r.appID, r.appType, seq)
+		release, err := r.api.GetRelease(r.appID, seq)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "get release")
@@ -196,7 +189,7 @@ func (r *runners) generateDownloadFilename() string {
 // downloadReleaseArchive downloads the release archive (.tgz) from the API
 func (r *runners) downloadReleaseArchive(seq int64, dest string) error {
 	// Get release to find the download URL
-	release, err := r.api.GetRelease(r.appID, r.appType, seq)
+	release, err := r.api.GetRelease(r.appID, seq)
 	if err != nil {
 		return errors.Wrap(err, "get release")
 	}

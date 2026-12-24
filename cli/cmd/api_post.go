@@ -16,7 +16,7 @@ We recommend piping the output to jq for easier reading.
 Pass the PATH of the request as the final argument (including the API version
 prefix). Supported versions are /v1, /v2, and /v3. Do not include the host.`,
 		Example: `replicated api post /v3/app/2EuFxKLDxKjPNk2jxMTmF6Vxvxu/channel -b '{"name":"marc-waz-here"}'
-replicated api post /v1/app -b '{"name":"My App"}'`,
+replicated api post /v3/app -b '{"name":"My App"}'`,
 		RunE:         r.apiPost,
 		SilenceUsage: true,
 		Args:         cobra.ExactArgs(1),

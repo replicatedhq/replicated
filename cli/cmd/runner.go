@@ -18,7 +18,6 @@ import (
 type runners struct {
 	appID        string
 	appSlug      string
-	appType      string
 	api          client.Client
 	platformAPI  *platformclient.HTTPClient
 	kotsAPI      *kotsclient.VendorV3Client
@@ -33,10 +32,7 @@ type runners struct {
 }
 
 func (r *runners) hasApp() bool {
-	if r.appID == "" && r.appType == "" && r.appSlug == "" {
-		return false
-	}
-	return true
+	return r.appID != "" || r.appSlug != ""
 }
 
 func (r *runners) resolveOutputFormat(cmd *cobra.Command) {
@@ -60,15 +56,6 @@ type runnerArgs struct {
 	releaseImageLSKeepProxy              bool
 	releaseImageLSIncludeInstallerImages string
 
-	createCollectorName     string
-	createCollectorYaml     string
-	createCollectorYamlFile string
-	updateCollectorYaml     string
-	updateCollectorYamlFile string
-	updateCollectorName     string
-
-	createReleaseYaml                 string
-	createReleaseYamlFile             string
 	createReleaseYamlDir              string
 	createReleaseChart                string
 	createReleasePromote              string
@@ -82,7 +69,6 @@ type runnerArgs struct {
 	lintReleaseChart                   string
 	lintReleaseFailOn                  string
 	lintVerbose                        bool
-	releaseOptional                    bool
 	releaseRequired                    bool
 	releaseNotes                       string
 	releaseVersion                     string

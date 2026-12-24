@@ -66,10 +66,6 @@ func (r *runners) archiveCustomer(cmd *cobra.Command, customers []string) error 
 		return errors.Errorf("missing or invalid parameters: customer")
 	}
 
-	if r.hasApp() && r.appType == "platform" {
-		return errors.New("archiving customers is not supported for platform applications")
-	}
-
 	for _, customer := range customers {
 		c, err := r.resolveCustomer(customer, false)
 		if err != nil {

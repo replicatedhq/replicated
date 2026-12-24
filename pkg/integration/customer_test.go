@@ -128,10 +128,6 @@ type fakeCustomerAPI struct {
 func (f *fakeCustomerAPI) server(t *testing.T) *httptest.Server {
 	r := mux.NewRouter()
 
-	// /v1/apps returns no platform apps so the app resolves as kots.
-	r.Methods(http.MethodGet).Path("/v1/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Write([]byte(`[]`))
-	})
 	r.Methods(http.MethodGet).Path("/v3/apps").HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 		w.Write([]byte(`{"apps":[{"id":"app-123","name":"Test App","slug":"test-app"}]}`))
 	})

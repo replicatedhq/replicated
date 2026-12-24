@@ -54,7 +54,7 @@ func Test_CustomerAttrs_JSON_IsHelmInstallEnabled(t *testing.T) {
 			var out bytes.Buffer
 			w := tabwriter.NewWriter(&out, 0, 8, 4, ' ', tabwriter.TabIndent)
 
-			err := CustomerAttrs("json", w, "", "", nil, "", tt.customer)
+			err := CustomerAttrs("json", w, "", nil, "", tt.customer)
 			require.NoError(t, err)
 
 			// Parse the JSON output and verify the fields
@@ -85,7 +85,7 @@ func Test_CustomerAttrs_TextOutput(t *testing.T) {
 	var out bytes.Buffer
 	w := tabwriter.NewWriter(&out, 0, 8, 4, ' ', tabwriter.TabIndent)
 
-	err := CustomerAttrs("table", w, "", "", nil, "", cust)
+	err := CustomerAttrs("table", w, "", nil, "", cust)
 	require.NoError(t, err)
 
 	result := out.String()

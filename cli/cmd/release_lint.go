@@ -35,8 +35,8 @@ func (r *runners) InitReleaseLint(parent *cobra.Command) {
 	parent.AddCommand(cmd)
 
 	// Old flags (for remote API lint - when flag=0 or --yaml-dir/--chart provided)
-	cmd.Flags().StringVar(&r.args.lintReleaseYamlDir, "yaml-dir", "", "The directory containing multiple yamls for a Kots release. Cannot be used with the `yaml` flag.")
-	cmd.Flags().StringVar(&r.args.lintReleaseChart, "chart", "", "Helm chart to lint from. Cannot be used with the --yaml, --yaml-file, or --yaml-dir flags.")
+	cmd.Flags().StringVar(&r.args.lintReleaseYamlDir, "yaml-dir", "", "Directory containing release manifests.")
+	cmd.Flags().StringVar(&r.args.lintReleaseChart, "chart", "", "Helm chart to lint from. Cannot be used with --yaml-dir.")
 	cmd.Flags().StringVar(&r.args.lintReleaseFailOn, "fail-on", "error", "The minimum severity to cause the command to exit with a non-zero exit code. Supported values are [info, warn, error, none].")
 
 	// New flags (for local lint - when flag=1)
@@ -120,7 +120,7 @@ func (r *runners) releaseLintV1(_ *cobra.Command, _ []string) error {
 		return errors.Errorf("fail-on value %q not supported, supported values are [info, warn, error, none]", r.args.lintReleaseFailOn)
 	}
 
-	lintResult, err := r.api.LintRelease(r.appType, lintReleaseData, isBuildersRelease, contentType)
+	lintResult, err := r.api.LintRelease(lintReleaseData, isBuildersRelease, contentType)
 	if err != nil {
 		return errors.Wrap(err, "failed to lint release")
 	}

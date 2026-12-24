@@ -6,7 +6,6 @@ import (
 	"text/tabwriter"
 	"text/template"
 
-	platformChannels "github.com/replicatedhq/replicated/gen/go/v1"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -27,13 +26,6 @@ func Channels(outputFormat string, w *tabwriter.Writer, channels []*types.Channe
 		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
 			return err
 		}
-	}
-	return w.Flush()
-}
-
-func PlatformChannels(w *tabwriter.Writer, channels []platformChannels.AppChannel) error {
-	if err := channelsTmpl.Execute(w, channels); err != nil {
-		return err
 	}
 	return w.Flush()
 }

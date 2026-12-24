@@ -25,10 +25,9 @@ func (r *runners) InitReleasePromote(parent *cobra.Command) {
 	parent.AddCommand(cmd)
 
 	cmd.Flags().StringVar(&r.args.releaseNotes, "release-notes", "", "The **markdown** release notes")
-	cmd.Flags().BoolVar(&r.args.releaseOptional, "optional", false, "If set, this release can be skipped")
 	cmd.Flags().BoolVar(&r.args.releaseRequired, "required", false, "If set, this release can't be skipped")
 	cmd.Flags().StringVar(&r.args.releaseVersion, "version", "", "A version label for the release in this channel")
-	cmd.Flags().BoolVar(&r.args.releasePromoteWaitForAirgap, "wait-for-airgap", false, "Wait for airgap bundle builds to complete (KOTS apps only)")
+	cmd.Flags().BoolVar(&r.args.releasePromoteWaitForAirgap, "wait-for-airgap", false, "Wait for airgap bundle builds to complete")
 	cmd.Flags().DurationVar(&r.args.releasePromoteWaitForAirgapTimeout, "wait-for-airgap-timeout", 30*time.Minute, "Timeout for waiting on airgap bundle builds")
 	cmd.Flags().Bool("notify-users", false, "Notify Enterprise Portal users of this release promotion")
 
@@ -82,7 +81,6 @@ func (r *runners) releasePromote(cmd *cobra.Command, args []string) (err error) 
 	// try to turn chanID into an actual id if it was a channel name
 	opts := client.GetOrCreateChannelOptions{
 		AppID:          r.appID,
-		AppType:        r.appType,
 		NameOrID:       channelName,
 		CreateIfAbsent: false,
 	}
@@ -92,23 +90,16 @@ func (r *runners) releasePromote(cmd *cobra.Command, args []string) (err error) 
 	}
 	newID = channelID.ID
 
-	required := false
-	if r.appType == "platform" {
-		required = !r.args.releaseOptional
-	} else if r.appType == "kots" {
-		required = r.args.releaseRequired
-	}
-
 	var notifyUsers *bool
 	if cmd.Flags().Changed("notify-users") {
 		v, _ := cmd.Flags().GetBool("notify-users")
 		notifyUsers = &v
 	}
-	promoteResp, err := r.api.PromoteRelease(r.appID, r.appType, types.PromoteReleaseOptions{
+	promoteResp, err := r.api.PromoteRelease(r.appID, types.PromoteReleaseOptions{
 		Sequence:    seq,
 		Label:       r.args.releaseVersion,
 		Notes:       r.args.releaseNotes,
-		Required:    required,
+		Required:    r.args.releaseRequired,
 		ChannelIDs:  []string{newID},
 		NotifyUsers: notifyUsers,
 	})
@@ -150,7 +141,7 @@ func (r *runners) releasePromote(cmd *cobra.Command, args []string) (err error) 
 		}
 	}
 
-	if r.appType == "kots" && r.args.releasePromoteWaitForAirgap {
+	if r.args.releasePromoteWaitForAirgap {
 		log := logger.NewLogger(r.w).SetIsTerminal(r.stdoutIsTTY)
 		if r.outputFormat == "json" {
 			log.Silence()

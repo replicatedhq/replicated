@@ -58,7 +58,7 @@ func (r *runners) inspectCustomer(cmd *cobra.Command, customer string) error {
 		return errors.Errorf("missing or invalid parameters: customer")
 	}
 
-	c, err := r.api.GetCustomerByNameOrId(r.appType, r.appID, customer)
+	c, err := r.api.GetCustomerByNameOrId(r.appID, customer)
 	if err != nil {
 		return errors.Wrapf(err, "get customer %q", customer)
 	}
@@ -73,7 +73,7 @@ func (r *runners) inspectCustomer(cmd *cobra.Command, customer string) error {
 		return errors.Wrapf(err, "get registry hostname for customer %q", customer)
 	}
 
-	if err = print.CustomerAttrs(r.outputFormat, r.w, r.appType, r.appSlug, ch, regHost, c); err != nil {
+	if err = print.CustomerAttrs(r.outputFormat, r.w, r.appSlug, ch, regHost, c); err != nil {
 		return errors.Wrap(err, "print customer attrs")
 	}
 
@@ -125,9 +125,6 @@ func (r *runners) registryHostname(customer *types.Customer, ch *types.KotsChann
 }
 
 func (r *runners) getDefaultCustomRegistryHostName() (string, error) {
-	if r.appType != "kots" {
-		return "", nil
-	}
 
 	customHostnames, err := r.kotsAPI.ListCustomHostnames(r.appID)
 	if err != nil {

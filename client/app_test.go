@@ -11,8 +11,7 @@ import (
 func newTestClient(origin string) Client {
 	platformHTTPClient := platformclient.NewHTTPClient(origin, "fake-api-key")
 	return Client{
-		PlatformClient: platformHTTPClient,
-		KotsClient:     &kotsclient.VendorV3Client{HTTPClient: *platformHTTPClient},
+		KotsClient: &kotsclient.VendorV3Client{HTTPClient: *platformHTTPClient},
 	}
 }
 
@@ -35,7 +34,7 @@ func TestClientCreateAppRejectsUnsupportedOptions(t *testing.T) {
 func TestClientCreateAppRejectsNilOptions(t *testing.T) {
 	c := newTestClient("http://127.0.0.1")
 
-	app, err := c.CreateApp((*platformclient.AppOptions)(nil))
+	app, err := c.CreateApp((*kotsclient.CreateKOTSAppRequest)(nil))
 	require.Nil(t, app)
 	require.ErrorContains(t, err, "create app options cannot be nil")
 }

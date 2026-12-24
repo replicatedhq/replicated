@@ -40,7 +40,7 @@ func (r *runners) inspectInstance(cmd *cobra.Command, _ []string) (err error) {
 		return errors.Errorf("missing or invalid parameters: instance")
 	}
 
-	customer, err := r.api.GetCustomerByNameOrId(r.appType, r.appID, r.args.instanceInspectCustomer)
+	customer, err := r.api.GetCustomerByNameOrId(r.appID, r.args.instanceInspectCustomer)
 	if err != nil {
 		return errors.Wrapf(err, "get customer %q", r.args.instanceInspectCustomer)
 	}

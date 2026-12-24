@@ -13,7 +13,6 @@ import (
 	"github.com/replicatedhq/replicated/client"
 	replicatedcache "github.com/replicatedhq/replicated/pkg/cache"
 	"github.com/replicatedhq/replicated/pkg/credentials"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/tools"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -202,9 +201,7 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds.rootCmd.AddCommand(channelCmd)
 	runCmds.InitChannelCreate(channelCmd)
 	runCmds.InitChannelInspect(channelCmd)
-	runCmds.InitChannelAdoption(channelCmd)
 	runCmds.InitChannelReleases(channelCmd)
-	runCmds.InitChannelCounts(channelCmd)
 	runCmds.InitChannelList(channelCmd)
 	runCmds.InitChannelRemove(channelCmd)
 	runCmds.InitChannelEnableSemanticVersioning(channelCmd)
@@ -227,13 +224,6 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 	runCmds.InitReleaseCompatibility(releaseCmd)
 	runCmds.InitReleaseImageLS(releaseCmd)
 	runCmds.InitReleasePQC(releaseCmd)
-
-	collectorsCmd := runCmds.InitCollectorsCommand(runCmds.rootCmd)
-	runCmds.InitCollectorList(collectorsCmd)
-	runCmds.InitCollectorUpdate(collectorsCmd)
-	runCmds.InitCollectorPromote(collectorsCmd)
-	runCmds.InitCollectorCreate(collectorsCmd)
-	runCmds.InitCollectorInspect(collectorsCmd)
 
 	customersCmd := runCmds.InitCustomersCommand(runCmds.rootCmd)
 	runCmds.InitCustomersLSCommand(customersCmd)
@@ -474,15 +464,9 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 			kurlDotSHOrigin = os.Getenv("KURL_SH_ORIGIN")
 		}
 
-		platformAPI := platformclient.NewHTTPClient(platformOrigin, apiToken)
-		runCmds.platformAPI = platformAPI
-
-		httpClient := platformclient.NewHTTPClient(platformOrigin, apiToken)
-		kotsAPI := &kotsclient.VendorV3Client{HTTPClient: *httpClient}
-		runCmds.kotsAPI = kotsAPI
-
-		commonAPI := client.NewClient(platformOrigin, apiToken, kurlDotSHOrigin)
-		runCmds.api = commonAPI
+		runCmds.api = client.NewClient(platformOrigin, apiToken, kurlDotSHOrigin)
+		runCmds.kotsAPI = runCmds.api.KotsClient
+		runCmds.platformAPI = &runCmds.kotsAPI.HTTPClient
 
 		// Print update info from cache, then start background update for next time
 		version.PrintIfUpgradeAvailable()
@@ -541,27 +525,21 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 			}
 
 			if app != nil {
-				if app.Scheduler == "native" {
-					runCmds.appType = "platform"
-				} else {
-					runCmds.appType = app.Scheduler
-				}
 				runCmds.appID = app.ID
 				runCmds.appSlug = app.Slug
 			}
 		}
 
-		if appSlugOrID != "" && (runCmds.appType == "" || runCmds.appID == "" || runCmds.appSlug == "") {
-			app, appType, err := runCmds.api.GetAppType(cmd.Context(), appSlugOrID, true)
+		if !isV2Lint && appSlugOrID != "" && (runCmds.appID == "" || runCmds.appSlug == "") {
+			app, err := runCmds.kotsAPI.GetApp(cmd.Context(), appSlugOrID, true)
 			if err != nil {
-				return errors.Wrap(err, "get app type")
+				return errors.Wrap(err, "get app")
 			}
 
 			if err := cache.SetApp(app); err != nil {
 				return errors.Wrap(err, "set app in cache")
 			}
 
-			runCmds.appType = appType
 			runCmds.appID = app.ID
 			runCmds.appSlug = app.Slug
 		}
@@ -571,7 +549,6 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 
 	channelCmd.PersistentPreRunE = prerunCommand
 	releaseCmd.PersistentPreRunE = prerunCommand
-	collectorsCmd.PersistentPreRunE = prerunCommand
 	installerCmd.PersistentPreRunE = prerunCommand
 	customersCmd.PersistentPreRunE = prerunCommand
 	instanceCmd.PersistentPreRunE = prerunCommand

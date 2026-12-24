@@ -1,4 +1,4 @@
-// Package platformclient manages channels and releases through the Replicated Vendor API.
+// Package platformclient provides the shared HTTP transport for the Replicated Vendor API.
 package platformclient
 
 import (

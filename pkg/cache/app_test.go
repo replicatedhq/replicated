@@ -41,3 +41,17 @@ func TestGetAppRetainsSlugLookupForOfflineCallers(t *testing.T) {
 	require.NotNil(t, app)
 	assert.Equal(t, "app-id", app.ID)
 }
+
+func TestAppCacheSkipsUnsupportedSchedulers(t *testing.T) {
+	c := Cache{Apps: []types.App{
+		{ID: "old", Slug: "example", Scheduler: "legacy"},
+		{ID: "current", Slug: "example", Scheduler: "kots"},
+	}}
+	app, err := c.GetAppByID("old")
+	require.NoError(t, err)
+	assert.Nil(t, app)
+	app, err = c.GetApp("example")
+	require.NoError(t, err)
+	require.NotNil(t, app)
+	assert.Equal(t, "current", app.ID)
+}

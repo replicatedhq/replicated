@@ -244,7 +244,6 @@ func (r *runners) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (e
 
 		getOrCreateChannelOptions := client.GetOrCreateChannelOptions{
 			AppID:          r.appID,
-			AppType:        r.appType,
 			NameOrID:       opts.Channel,
 			Description:    "",
 			CreateIfAbsent: opts.EnsureChannel,
@@ -266,7 +265,7 @@ func (r *runners) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (e
 		}
 	}
 
-	customer, err := r.api.UpdateCustomer(r.appType, opts.CustomerID, updateOpts)
+	customer, err := r.api.UpdateCustomer(opts.CustomerID, updateOpts)
 	if err != nil {
 		return errors.Wrap(err, "update customer")
 	}
