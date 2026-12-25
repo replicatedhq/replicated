@@ -43,10 +43,17 @@ import (
 
 func (r *runners) InitClusterPrepare(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "prepare",
-		Args:  cobra.NoArgs,
-		Short: "Prepare cluster for testing.",
+		Use: "prepare",
+		Args: func(_ *cobra.Command, args []string) error {
+			if len(args) > 0 {
+				return fmt.Errorf("cluster prepare provisions a new cluster. Use --name to name it. Unexpected arguments %q", args)
+			}
+			return nil
+		},
+		Short: "Provision a new cluster for testing using flags only.",
 		Long: `The 'cluster prepare' command provisions a Kubernetes cluster and installs an application using a Helm chart or KOTS YAML configuration.
+
+Use --name to name the new cluster. This command does not accept an existing cluster ID or name as a positional argument.
 
 This command is designed to be used in CI environments to prepare a cluster for testing by deploying a Helm chart or KOTS application with entitlements and custom values. You can specify the cluster configuration, such as the Kubernetes distribution, version, node count, and instance type, and then install your application automatically.
 

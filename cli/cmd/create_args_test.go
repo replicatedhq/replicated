@@ -21,6 +21,7 @@ func TestRejectIgnoredCreateArguments(t *testing.T) {
 		require.NoError(t, c.Flags().Set("name", "  "))
 		require.Error(t, c.ValidateArgs(nil))
 		require.NoError(t, c.Flags().Set("name", "Acme"))
+		require.ErrorContains(t, c.ValidateArgs([]string{"extra"}), "extra")
 		require.NoError(t, c.ValidateArgs(nil))
 	}
 }
