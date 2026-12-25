@@ -27,3 +27,14 @@ func TestFileFlagAliases(t *testing.T) {
 		require.True(t, cmd.Flags().Changed("file"))
 	}
 }
+
+func TestReleaseLintRejectsMultipleSources(t *testing.T) {
+	for _, flag := range []string{"--file", "--dir", "--yaml-file", "--yaml-dir", "-f"} {
+		t.Run(flag, func(t *testing.T) {
+			parent := &cobra.Command{Use: "release", SilenceErrors: true}
+			(&runners{}).InitReleaseLint(parent)
+			parent.SetArgs([]string{"lint", flag, "input", "--chart", "chart.tgz"})
+			require.ErrorContains(t, parent.Execute(), "[file dir chart]")
+		})
+	}
+}
