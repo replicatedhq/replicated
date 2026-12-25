@@ -32,11 +32,12 @@ func (r *runners) InitReleasePromote(parent *cobra.Command) {
 	cmd.Flags().Bool("notify-users", false, "Notify Enterprise Portal users of this release promotion")
 
 	cmd.Flags().StringP("channel", "c", "", "Channel name, slug or ID")
-	cmd.Args = func(cmd *cobra.Command, args []string) error {
+	cmd.Args = func(cmd *cobra.Command, args []string) (err error) {
+		defer func() { printIfError(cmd, err) }()
 		if err := cobra.RangeArgs(1, 2)(cmd, args); err != nil {
 			return err
 		}
-		_, err := promotionChannel(cmd, args)
+		_, err = promotionChannel(cmd, args)
 		return err
 	}
 	cmd.RunE = r.releasePromote
