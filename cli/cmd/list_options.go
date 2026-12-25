@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/Masterminds/semver"
 	"github.com/spf13/cobra"
 )
 
@@ -100,6 +101,24 @@ func (k listKey) matches(filter string) bool {
 	return k.sequence != 0 && strings.Contains(strconv.FormatInt(k.sequence, 10), filter)
 }
 
+// Keep non-semantic labels in a separate group so the comparison stays
+// transitive even when semantic versions and free-form labels are mixed.
+func compareListValues(field, a, b string) int {
+	if field == "version" {
+		left, leftErr := semver.NewVersion(a)
+		right, rightErr := semver.NewVersion(b)
+		switch {
+		case leftErr == nil && rightErr == nil:
+			return left.Compare(right)
+		case leftErr == nil:
+			return -1
+		case rightErr == nil:
+			return 1
+		}
+	}
+	return strings.Compare(a, b)
+}
+
 func listRows[T any](q listOptions, rows []T, key func(T) listKey) []T {
 	if q.filter != "" {
 		filtered := make([]T, 0, len(rows))
@@ -113,7 +132,7 @@ func listRows[T any](q listOptions, rows []T, key func(T) listKey) []T {
 	if q.field != "" {
 		rows = slices.Clone(rows)
 		slices.SortStableFunc(rows, func(a, b T) int {
-			n := strings.Compare(key(a).value(q.field), key(b).value(q.field))
+			n := compareListValues(q.field, key(a).value(q.field), key(b).value(q.field))
 			if q.desc {
 				return -n
 			}

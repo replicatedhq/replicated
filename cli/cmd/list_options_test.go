@@ -18,3 +18,15 @@ func TestListOptions(t *testing.T) {
 		require.Error(t, cmd.PreRunE(cmd, nil))
 	}
 }
+
+func TestClusterWatchRejectsFilter(t *testing.T) {
+	cmd := (&runners{}).InitClusterList(&cobra.Command{})
+	require.NoError(t, cmd.ParseFlags([]string{"--watch", "--filter", "foo"}))
+	require.ErrorContains(t, cmd.PreRunE(cmd, nil), "--watch cannot be combined")
+}
+
+func TestVersionOrderWithLabels(t *testing.T) {
+	rows := []string{"stable", "1.10.0", "1.10.0-rc.1", "beta", "1.9.0"}
+	got := listRows(listOptions{field: "version"}, rows, func(v string) listKey { return listKey{version: v} })
+	require.Equal(t, []string{"1.9.0", "1.10.0-rc.1", "1.10.0", "beta", "stable"}, got)
+}
