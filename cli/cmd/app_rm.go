@@ -68,6 +68,10 @@ func (r *runners) deleteApp(ctx context.Context, cmd *cobra.Command, appName str
 		log.FinishSpinner()
 	}
 
+	if isDryRun(cmd) {
+		return r.previewChange("delete app", app.ID)
+	}
+
 	apps := []types.AppAndChannels{
 		{
 			App: app,
@@ -79,9 +83,6 @@ func (r *runners) deleteApp(ctx context.Context, cmd *cobra.Command, appName str
 		return errors.Wrap(err, "print app")
 	}
 
-	if isDryRun(cmd) {
-		return nil
-	}
 	if !opts.force && !assumeYes {
 		answer, err := promptConfirmDelete()
 		if err != nil {

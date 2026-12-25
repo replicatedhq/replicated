@@ -28,7 +28,16 @@ func (r *runners) removeRegistry(cmd *cobra.Command, args []string) error {
 	}
 
 	if isDryRun(cmd) {
-		return r.previewChange("remove registry", args[0])
+		items, err := r.kotsAPI.ListRegistries()
+		if err != nil {
+			return err
+		}
+		for _, item := range items {
+			if item.Endpoint == args[0] {
+				return r.previewChange("remove registry", item.Endpoint)
+			}
+		}
+		return fmt.Errorf("registry %q not found", args[0])
 	}
 	if err := r.kotsAPI.RemoveRegistry(args[0]); err != nil {
 		return err

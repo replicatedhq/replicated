@@ -25,7 +25,16 @@ func (r *runners) InitCollectionRemove(parent *cobra.Command) *cobra.Command {
 func (r *runners) removeCollection(cmd *cobra.Command, args []string) error {
 	collectionID := args[0]
 	if isDryRun(cmd) {
-		return r.previewChange("remove collection", collectionID)
+		items, err := r.kotsAPI.ListCollections()
+		if err != nil {
+			return err
+		}
+		for _, item := range items {
+			if item.ID == collectionID {
+				return r.previewChange("remove collection", item.ID)
+			}
+		}
+		return fmt.Errorf("collection %q not found", collectionID)
 	}
 	err := r.kotsAPI.DeleteCollection(collectionID)
 	if err != nil {

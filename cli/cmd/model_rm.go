@@ -1,6 +1,8 @@
 package cmd
 
 import (
+	"fmt"
+
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/spf13/cobra"
 )
@@ -23,7 +25,16 @@ func (r *runners) InitModelRemove(parent *cobra.Command) *cobra.Command {
 
 func (r *runners) removeModel(cmd *cobra.Command, args []string) error {
 	if isDryRun(cmd) {
-		return r.previewChange("delete model", args[0])
+		items, err := r.kotsAPI.ListModels()
+		if err != nil {
+			return err
+		}
+		for _, item := range items {
+			if item.Name == args[0] {
+				return r.previewChange("delete model", item.Name)
+			}
+		}
+		return fmt.Errorf("model %q not found", args[0])
 	}
 	models, err := r.kotsAPI.RemoveModel(args[0])
 	if err != nil {
