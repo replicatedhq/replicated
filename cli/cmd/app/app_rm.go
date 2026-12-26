@@ -8,7 +8,6 @@ import (
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -53,7 +52,7 @@ replicated app delete "Custom App" --output json`,
 }
 
 func (r *Commands) deleteApp(ctx context.Context, cmd *cobra.Command, appName string, opts deleteAppOpts) error {
-	log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+	log := r.Progress()
 	showSpinners := r.OutputFormat == "table"
 
 	if showSpinners {

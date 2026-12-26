@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"text/tabwriter"
@@ -58,8 +57,7 @@ func ChannelAttrs(outputFormat string,
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(appChan, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, appChan); err != nil {
 			return err
 		}
 	}

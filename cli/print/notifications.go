@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"strings"
 	"text/tabwriter"
@@ -52,11 +51,7 @@ func Notifications(outputFormat string, w *tabwriter.Writer, subscriptions []typ
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(subscriptions, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, subscriptions); err != nil {
 			return err
 		}
 	default:
@@ -76,11 +71,7 @@ func NotificationEvents(outputFormat string, w *tabwriter.Writer, events []types
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(events, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, events); err != nil {
 			return err
 		}
 	default:
@@ -96,11 +87,7 @@ func NotificationEventTypes(outputFormat string, w *tabwriter.Writer, response *
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(response, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, response); err != nil {
 			return err
 		}
 	default:
@@ -116,11 +103,7 @@ func NotificationEmailAction(outputFormat string, w *tabwriter.Writer, response 
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(response, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, response); err != nil {
 			return err
 		}
 	default:
@@ -136,11 +119,7 @@ func NotificationRetry(outputFormat string, w *tabwriter.Writer, response *types
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(response, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, response); err != nil {
 			return err
 		}
 	default:
@@ -156,11 +135,7 @@ func NotificationWebhookTest(outputFormat string, w *tabwriter.Writer, response 
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(response, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, response); err != nil {
 			return err
 		}
 	default:

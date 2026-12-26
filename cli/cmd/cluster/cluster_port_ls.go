@@ -41,5 +41,5 @@ func (r *Commands) clusterPortList(_ *cobra.Command, args []string) error {
 		return err
 	}
 
-	return print.ClusterPorts(r.OutputFormat, ports, true)
+	return print.ClusterPorts(r.OutputFormat, r.Stdout, ports, true)
 }

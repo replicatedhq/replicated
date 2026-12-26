@@ -54,5 +54,5 @@ func (r *portRmOptions) vmPortRemove(_ *cobra.Command, args []string) error {
 		return err
 	}
 
-	return print.VMPorts(r.OutputFormat, ports, true)
+	return print.VMPorts(r.OutputFormat, r.Stdout, ports, true)
 }

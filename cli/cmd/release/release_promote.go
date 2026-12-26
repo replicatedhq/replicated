@@ -127,7 +127,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	}
 
 	if r.OutputFormat == "json" {
-		log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+		log := r.Progress()
 		log.Silence()
 
 		out := struct {
@@ -161,7 +161,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	}
 
 	if r.WaitForAirgap {
-		log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+		log := r.Progress()
 		if r.OutputFormat == "json" {
 			log.Silence()
 		}

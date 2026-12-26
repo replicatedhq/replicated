@@ -65,5 +65,5 @@ func (r *portExposeOptions) vmPortExpose(_ *cobra.Command, args []string) error 
 		return err
 	}
 
-	return print.VMPort(r.OutputFormat, port)
+	return print.VMPort(r.OutputFormat, r.Stdout, port)
 }

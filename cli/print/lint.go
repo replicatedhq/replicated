@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 	"text/template"
 
@@ -22,8 +20,7 @@ func LintErrors(outputFormat string, w *tabwriter.Writer, lintErrors []types.Lin
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(lintErrors, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, lintErrors); err != nil {
 			return err
 		}
 	}

@@ -28,7 +28,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/Masterminds/sprig/v3"
-	"github.com/mattn/go-isatty"
 	"github.com/pkg/errors"
 	replicatedcache "github.com/replicatedhq/replicated/pkg/cache"
 	"github.com/spf13/cobra"
@@ -97,9 +96,7 @@ func NewRootCommand(stdin io.Reader, stdout, stderr io.Writer) (*cobra.Command, 
 		Stderr: stderr,
 		Writer: tabwriter.NewWriter(stdout, minWidth, tabWidth, padding, padChar, tabwriter.TabIndent),
 	}
-	if f, ok := stdout.(*os.File); ok {
-		deps.StdoutIsTTY = isatty.IsTerminal(f.Fd())
-	}
+
 	deps.PlatformOrigin = os.Getenv("REPLICATED_API_ORIGIN")
 	if deps.PlatformOrigin == "" {
 		deps.PlatformOrigin = "https://api.replicated.com/vendor"
@@ -124,6 +121,7 @@ func (r *Commands) Root() *cobra.Command {
 
 	rootCmd.PersistentFlags().BoolVar(&deps.NonInteractive, "non-interactive", false, "Never prompt or open a browser. Supply all required inputs explicitly.")
 	rootCmd.PersistentFlags().BoolVarP(&deps.AssumeYes, "yes", "y", false, "Accept confirmation prompts without prompting")
+	rootCmd.SetIn(deps.Stdin)
 	if deps.Stderr != nil {
 		rootCmd.SetErr(deps.Stderr)
 		rootCmd.SetOut(deps.Stderr)

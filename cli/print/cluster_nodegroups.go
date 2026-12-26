@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 	"text/template"
@@ -23,11 +22,7 @@ func NodeGroups(outputFormat string, w *tabwriter.Writer, nodeGroups []*types.No
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(nodeGroups, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, nodeGroups); err != nil {
 			return err
 		}
 	default:

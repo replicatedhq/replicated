@@ -1,9 +1,8 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
+	"io"
 	"text/tabwriter"
 	"text/template"
 
@@ -37,9 +36,9 @@ const (
 	vmPortsPadChar  = ' '
 )
 
-func VMPorts(outputFormat string, ports []*types.VMPort, header bool) error {
+func VMPorts(outputFormat string, out io.Writer, ports []*types.VMPort, header bool) error {
 	// we need a custom tab writer here because our column widths are large
-	portsWriter := tabwriter.NewWriter(os.Stdout, vmPortsMinWidth, vmPortsTabWidth, vmPortsPadding, vmPortsPadChar, tabwriter.TabIndent)
+	portsWriter := tabwriter.NewWriter(out, vmPortsMinWidth, vmPortsTabWidth, vmPortsPadding, vmPortsPadChar, tabwriter.TabIndent)
 
 	switch outputFormat {
 	case "table", "wide":
@@ -53,11 +52,7 @@ func VMPorts(outputFormat string, ports []*types.VMPort, header bool) error {
 			}
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(ports, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(portsWriter, string(cAsByte)); err != nil {
+		if err := JSON(portsWriter, ports); err != nil {
 			return err
 		}
 	default:
@@ -66,9 +61,9 @@ func VMPorts(outputFormat string, ports []*types.VMPort, header bool) error {
 	return portsWriter.Flush()
 }
 
-func VMPort(outputFormat string, port *types.VMPort) error {
+func VMPort(outputFormat string, out io.Writer, port *types.VMPort) error {
 	// we need a custom tab writer here because our column widths are large
-	portsWriter := tabwriter.NewWriter(os.Stdout, vmPortsMinWidth, vmPortsTabWidth, vmPortsPadding, vmPortsPadChar, tabwriter.TabIndent)
+	portsWriter := tabwriter.NewWriter(out, vmPortsMinWidth, vmPortsTabWidth, vmPortsPadding, vmPortsPadChar, tabwriter.TabIndent)
 
 	switch outputFormat {
 	case "table":
@@ -76,11 +71,7 @@ func VMPort(outputFormat string, port *types.VMPort) error {
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(port, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(portsWriter, string(cAsByte)); err != nil {
+		if err := JSON(portsWriter, port); err != nil {
 			return err
 		}
 	default:
