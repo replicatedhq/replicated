@@ -71,5 +71,5 @@ func (r *portExposeOptions) clusterPortExpose(_ *cobra.Command, args []string) e
 		return err
 	}
 
-	return print.ClusterPort(r.OutputFormat, port)
+	return print.ClusterPort(r.OutputFormat, r.Stdout, port)
 }

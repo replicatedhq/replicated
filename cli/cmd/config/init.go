@@ -48,7 +48,7 @@ replicated config init --skip-detection`,
 
 func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetection bool) error {
 	// Check if we're in a non-interactive environment
-	if !nonInteractive && tools.IsNonInteractive() {
+	if !nonInteractive && tools.IsNonInteractive(r.Stdin) {
 		nonInteractive = true
 		fmt.Fprintf(r.Writer, "Detected non-interactive environment, using defaults\n\n")
 	}

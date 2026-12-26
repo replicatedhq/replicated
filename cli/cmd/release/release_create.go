@@ -176,7 +176,7 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 	// airgap waiter messages on the error path) actually reaches stdout.
 	defer r.Writer.Flush()
 
-	log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+	log := r.Progress()
 	if r.OutputFormat == "json" {
 		// suppress log lines for machine-readable output
 		log.Silence()

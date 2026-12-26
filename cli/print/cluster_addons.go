@@ -44,11 +44,7 @@ func Addons(outputFormat string, w *tabwriter.Writer, addons []*types.ClusterAdd
 			}
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(addons, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, addons); err != nil {
 			return err
 		}
 	default:
@@ -64,11 +60,7 @@ func Addon(outputFormat string, w *tabwriter.Writer, addon *types.ClusterAddon) 
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(addon, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, addon); err != nil {
 			return err
 		}
 	default:

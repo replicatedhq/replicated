@@ -1,10 +1,11 @@
 package release
 
 import (
-	"encoding/json"
 	"fmt"
 	"strconv"
 	"time"
+
+	"github.com/replicatedhq/replicated/cli/print"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -127,7 +128,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	}
 
 	if r.OutputFormat == "json" {
-		log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+		log := r.Progress()
 		log.Silence()
 
 		out := struct {
@@ -145,9 +146,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 			out.Warnings = promoteResp.Warnings
 		}
 
-		enc := json.NewEncoder(r.Writer)
-		enc.SetIndent("", "  ")
-		if err := enc.Encode(out); err != nil {
+		if err := print.JSON(r.Writer, out); err != nil {
 			return errors.Wrap(err, "encode json output")
 		}
 	} else {
@@ -161,7 +160,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	}
 
 	if r.WaitForAirgap {
-		log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+		log := r.Progress()
 		if r.OutputFormat == "json" {
 			log.Silence()
 		}

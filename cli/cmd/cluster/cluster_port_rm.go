@@ -78,7 +78,7 @@ func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error
 			return err
 		}
 
-		return print.ClusterPorts(r.OutputFormat, ports, true)
+		return print.ClusterPorts(r.OutputFormat, r.Stdout, ports, true)
 	}
 
 	if len(r.Protocols) == 0 {
@@ -90,5 +90,5 @@ func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error
 		return err
 	}
 
-	return print.ClusterPorts(r.OutputFormat, ports, true)
+	return print.ClusterPorts(r.OutputFormat, r.Stdout, ports, true)
 }

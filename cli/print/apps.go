@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 	"text/template"
 
@@ -28,8 +26,7 @@ func Apps(outputFormat string, w *tabwriter.Writer, apps []types.AppAndChannels)
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(apps, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, apps); err != nil {
 			return err
 		}
 	}

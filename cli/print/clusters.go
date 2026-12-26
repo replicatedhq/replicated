@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 	"text/template"
@@ -72,11 +71,7 @@ func Clusters(outputFormat string, w *tabwriter.Writer, clusters []*types.Cluste
 			}
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(clusters, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, clusters); err != nil {
 			return err
 		}
 	default:
@@ -114,11 +109,7 @@ func Cluster(outputFormat string, w *tabwriter.Writer, cluster *types.Cluster) e
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(cluster, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, cluster); err != nil {
 			return err
 		}
 	default:
@@ -168,11 +159,7 @@ func ClusterVersions(outputFormat string, w *tabwriter.Writer, clusters []*types
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(clusters, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, clusters); err != nil {
 			return err
 		}
 	default:

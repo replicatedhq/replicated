@@ -189,7 +189,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		return errors.New("no app specified")
 	}
 
-	log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+	log := r.Progress()
 
 	release, err := prepareRelease(r, log)
 	if err != nil {

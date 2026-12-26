@@ -3,6 +3,7 @@ package cmd
 import (
 	"bytes"
 	"io"
+	"os"
 	"testing"
 
 	"github.com/spf13/cobra"
@@ -55,4 +56,14 @@ func TestArgumentErrorsUseInjectedStderr(t *testing.T) {
 	require.Error(t, root.Execute())
 	require.Contains(t, stderr.String(), "--channel is required")
 	require.Empty(t, stdout.String())
+}
+
+func TestRootInput(t *testing.T) {
+	root, err := NewRootCommand(nil, nil, nil)
+	require.NoError(t, err)
+	require.Same(t, os.Stdin, root.InOrStdin())
+	in := bytes.NewBufferString("hello")
+	root, err = NewRootCommand(in, nil, nil)
+	require.NoError(t, err)
+	require.Same(t, in, root.InOrStdin())
 }

@@ -11,7 +11,6 @@ import (
 
 	"github.com/pkg/errors"
 	kotsrelease "github.com/replicatedhq/replicated/pkg/kots/release"
-	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/spf13/cobra"
 )
 
@@ -63,7 +62,7 @@ func (r *downloadOptions) releaseDownload(command *cobra.Command, args []string)
 		return errors.New("no app specified")
 	}
 
-	log := logger.NewLogger(r.Stderr)
+	log := r.Progress()
 
 	// Determine sequence to download
 	var seq int64
@@ -226,7 +225,7 @@ func (r *downloadOptions) downloadReleaseArchive(seq int64, dest string) error {
 	}
 	defer os.RemoveAll(tempDir)
 
-	log := logger.NewLogger(r.Stderr)
+	log := r.Progress()
 	if err := kotsrelease.Save(tempDir, release, log); err != nil {
 		return errors.Wrap(err, "save release to temp dir")
 	}

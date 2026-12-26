@@ -39,7 +39,7 @@ func contains(vals []string, val string) bool {
 func (r *Commands) readPasswordFromStdIn(label string) (string, error) {
 	// --password-stdin / --token-stdin with a pipe: read the secret from stdin
 	// instead of opening an interactive prompt that would hang in CI.
-	if tools.IsNonInteractive() {
+	if tools.IsNonInteractive(r.Stdin) {
 		data, err := io.ReadAll(r.Stdin)
 		if err != nil {
 			return "", errors.Wrap(err, "read password from stdin")
@@ -67,15 +67,9 @@ func (r *Commands) readPasswordFromStdIn(label string) (string, error) {
 		},
 	}
 
-	for {
-		result, err := prompt.Run()
-		if err != nil {
-			if err == promptui.ErrInterrupt {
-				return "", errors.New("interrupted")
-			}
-			continue
-		}
-
-		return result, nil
+	result, err := r.RunPrompt(prompt)
+	if err == promptui.ErrInterrupt {
+		return "", errors.New("interrupted")
 	}
+	return result, err
 }
