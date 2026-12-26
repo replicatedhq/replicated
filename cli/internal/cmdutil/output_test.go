@@ -11,7 +11,7 @@ func TestResolveOutputFormat_ExplicitFlagWins(t *testing.T) {
 	// Set env var
 	t.Setenv("REPLICATED_OUTPUT", "json")
 
-	r := &Dependencies{OutputFormat: "table"}
+	r := &IOStreams{OutputFormat: "table"}
 	cmd := &cobra.Command{}
 	cmd.Flags().StringVarP(&r.OutputFormat, "output", "o", "table", "")
 	cmd.Flags().Set("output", "wide")
@@ -23,7 +23,7 @@ func TestResolveOutputFormat_ExplicitFlagWins(t *testing.T) {
 func TestResolveOutputFormat_EnvVarWinsOverDefault(t *testing.T) {
 	t.Setenv("REPLICATED_OUTPUT", "json")
 
-	r := &Dependencies{OutputFormat: "table"}
+	r := &IOStreams{OutputFormat: "table"}
 	cmd := &cobra.Command{}
 	cmd.Flags().StringVarP(&r.OutputFormat, "output", "o", "table", "")
 
@@ -32,7 +32,7 @@ func TestResolveOutputFormat_EnvVarWinsOverDefault(t *testing.T) {
 }
 
 func TestResolveOutputFormat_DefaultTable(t *testing.T) {
-	r := &Dependencies{OutputFormat: "table"}
+	r := &IOStreams{OutputFormat: "table"}
 	cmd := &cobra.Command{}
 	cmd.Flags().StringVarP(&r.OutputFormat, "output", "o", "table", "")
 

@@ -23,7 +23,7 @@ func resolveAppFromConfig() string {
 // 2. REPLICATED_APP environment variable
 // 3. .replicated file in cwd (or parent directories)
 // 4. Cached default app
-func (r *Dependencies) ResolveAppSlugOrID(flagValue string) string {
+func (r *Application) ResolveAppSlugOrID(flagValue string) string {
 	if flagValue != "" {
 		return flagValue
 	}

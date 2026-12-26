@@ -51,7 +51,7 @@ func (r *createOptions) setKOTSDefaultInstallerParams() error {
 		r.YAMLFile = "./kurl-installer.yaml"
 	}
 
-	_, branch, _, err := r.GitSHABranch()
+	_, branch, _, err := cmdutil.GitSHABranch()
 	if err != nil {
 		return errors.Wrapf(err, "get git properties")
 	}
@@ -144,7 +144,7 @@ Prepared to create release with defaults:
 	var promoteChanID string
 	if r.Promote != "" {
 		var err error
-		promoteChanID, err = r.GetOrCreateChannelForPromotion(
+		promoteChanID, err = r.GetOrCreateChannelForPromotion(r.API,
 			r.Promote,
 			r.PromoteEnsureChannel,
 		)

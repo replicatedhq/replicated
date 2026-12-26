@@ -14,7 +14,7 @@ func IsDryRun(cmd *cobra.Command) bool {
 	dry, _ := cmd.Flags().GetBool("dry-run")
 	return dry
 }
-func (r *Dependencies) PreviewChange(action, target string) error {
+func (r *IOStreams) PreviewChange(action, target string) error {
 	if r.OutputFormat == "json" {
 		return json.NewEncoder(r.Stdout).Encode(map[string]string{"action": action, "target": target})
 	}

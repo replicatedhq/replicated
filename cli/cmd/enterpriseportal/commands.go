@@ -5,12 +5,15 @@ import (
 	"github.com/spf13/cobra"
 )
 
-// Commands constructs commands with shared services and invocation settings.
-// Each constructor allocates its own flag values.
-type Commands struct{ *cmdutil.Dependencies }
+type Commands struct {
+	*cmdutil.IOStreams
+	*cmdutil.Remote
+	*cmdutil.Application
+	*cmdutil.Auth
+}
 
-func New(deps *cmdutil.Dependencies) *Commands {
-	return &Commands{Dependencies: deps}
+func New(streams *cmdutil.IOStreams, remote *cmdutil.Remote, application *cmdutil.Application, auth *cmdutil.Auth) *Commands {
+	return &Commands{IOStreams: streams, Remote: remote, Application: application, Auth: auth}
 }
 
 // Register attaches the enterpriseportal commands to the root.

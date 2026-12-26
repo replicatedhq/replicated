@@ -8,8 +8,8 @@ import (
 
 // ResolveCustomer looks up a customer by ID first, then by name in the current app.
 // archived controls whether the name lookup matches archived or active customers.
-func (r *Dependencies) ResolveCustomer(nameOrID string, archived bool) (*types.Customer, error) {
-	c, err := r.API.GetCustomerByID(nameOrID)
+func (r *Application) ResolveCustomer(client *api.Client, nameOrID string, archived bool) (*types.Customer, error) {
+	c, err := client.GetCustomerByID(nameOrID)
 	if err == nil {
 		return c, nil
 	}
@@ -22,9 +22,9 @@ func (r *Dependencies) ResolveCustomer(nameOrID string, archived bool) (*types.C
 	}
 
 	if archived {
-		c, err = r.API.GetArchivedCustomerByName(r.AppID, nameOrID)
+		c, err = client.GetArchivedCustomerByName(r.AppID, nameOrID)
 	} else {
-		c, err = r.API.GetCustomerByName(r.AppID, nameOrID)
+		c, err = client.GetCustomerByName(r.AppID, nameOrID)
 	}
 	if err != nil {
 		// ErrCustomerNotFound already names the customer.

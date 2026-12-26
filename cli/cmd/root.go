@@ -82,11 +82,11 @@ func NewRootCommand(stdin io.Reader, stdout, stderr io.Writer) (*cobra.Command, 
 	if stderr == nil {
 		stderr = io.Discard
 	}
-	deps := &cmdutil.Dependencies{
+	deps := &Commands{IOStreams: cmdutil.IOStreams{
 		Stdin:  stdin,
 		Stdout: stdout,
 		Stderr: stderr,
-		Writer: tabwriter.NewWriter(stdout, minWidth, tabWidth, padding, padChar, tabwriter.TabIndent),
+		Writer: tabwriter.NewWriter(stdout, minWidth, tabWidth, padding, padChar, tabwriter.TabIndent)},
 	}
 
 	deps.PlatformOrigin = os.Getenv("REPLICATED_API_ORIGIN")
@@ -95,11 +95,12 @@ func NewRootCommand(stdin io.Reader, stdout, stderr io.Writer) (*cobra.Command, 
 	}
 	deps.RegistryOrigin = os.Getenv("REPLICATED_REGISTRY_ORIGIN")
 	deps.LinterOrigin = os.Getenv("LINTER_API_ORIGIN")
-	return New(deps).Root(), nil
+	return deps.Root(), nil
 }
 
 func (r *Commands) Root() *cobra.Command {
-	deps := r.Dependencies
+	deps := r
+	deps.SetupAPI = deps.setupAPI
 	rootCmd := &cobra.Command{
 		Use:   "replicated",
 		Short: "Manage your Commercial Software Distribution Lifecycle using Replicated",
@@ -132,34 +133,34 @@ func (r *Commands) Root() *cobra.Command {
 	}
 
 	r.InitCompletionCommand(rootCmd)
-	channelCmd := channel.New(deps).Register(rootCmd)
-	release.New(deps).Register(rootCmd)
-	customersCmd := customer.New(deps).Register(rootCmd)
-	policies := imagepolicy.New(deps)
+	channelCmd := channel.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
+	release.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
+	customersCmd := customer.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
+	policies := imagepolicy.New(&deps.IOStreams, &deps.Remote, &deps.Application)
 	customerImageAccessPolicyCmd := policies.InitCustomerImageAccessPolicyCommand(customersCmd)
-	instance.New(deps).Register(rootCmd)
+	instance.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
 	r.initSubresources(customersCmd, channelCmd)
-	installer.New(deps).Register(rootCmd)
-	appCmd := app.New(deps).Register(rootCmd)
+	installer.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
+	appCmd := app.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
 	appImageAccessPolicyCmd := policies.InitAppImageAccessPolicyCommand(appCmd)
-	defaults.New(deps).Register(rootCmd)
-	enterpriseportal.New(deps).Register(rootCmd)
-	registry.New(deps).Register(rootCmd)
-	model.New(deps).Register(rootCmd)
+	defaults.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
+	enterpriseportal.New(&deps.IOStreams, &deps.Remote, &deps.Application, &deps.Auth).Register(rootCmd)
+	registry.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
+	model.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
 
-	cluster.New(deps).Register(rootCmd)
-	vm.New(deps).Register(rootCmd)
-	network.New(deps).Register(rootCmd)
-	profile.New(deps).Register(rootCmd)
-	api.New(deps).Register(rootCmd)
+	cluster.New(&deps.IOStreams, &deps.Remote, &deps.Application).Register(rootCmd)
+	vm.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
+	network.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
+	profile.New(&deps.IOStreams).Register(rootCmd)
+	api.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
 
 	rootCmd.SetUsageTemplate(rootCmdUsageTmpl)
 
 	cmdutil.Require(appImageAccessPolicyCmd, cmdutil.WithPolicyApp)
 	cmdutil.Require(customerImageAccessPolicyCmd, cmdutil.WithPolicyApp)
-	policy.New(deps).Register(rootCmd)
-	notification.New(deps).Register(rootCmd)
-	config.New(deps).Register(rootCmd)
+	policy.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
+	notification.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
+	config.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
 
 	rootCmd.AddCommand(r.Version())
 

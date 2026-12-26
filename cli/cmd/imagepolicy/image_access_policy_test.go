@@ -65,16 +65,12 @@ func TestImageAccessPolicyWrites(t *testing.T) {
 			}))
 			defer server.Close()
 
-			r := New(&cmdutil.Dependencies{
-				Stdout: io.Discard,
-				AppID:  "test-app",
-				API:    api.New(server.URL, "test-token"),
-			})
+			r := New(&cmdutil.IOStreams{Stdout: io.Discard}, &cmdutil.Remote{API: api.New(server.URL, "test-token")}, &cmdutil.Application{AppID: "test-app"})
 			root := &cobra.Command{Use: "replicated"}
 			args := []string{"app", "image-access-policy", "set"}
 			parent := &cobra.Command{Use: "app"}
 			if input.customer {
-				parent = customer.New(r.Dependencies).InitCustomersCommand(root)
+				parent = customer.New(r.IOStreams, r.Remote, r.Application).InitCustomersCommand(root)
 				args = []string{"customer", "image-access-policy", "set", "test-customer"}
 			} else {
 				root.AddCommand(parent)
@@ -138,11 +134,7 @@ func TestImageAccessPolicyGetPrintsPolicyText(t *testing.T) {
 	}))
 	defer server.Close()
 
-	r := New(&cmdutil.Dependencies{
-		Stdout: io.Discard,
-		AppID:  "test-app",
-		API:    api.New(server.URL, "test-token"),
-	})
+	r := New(&cmdutil.IOStreams{Stdout: io.Discard}, &cmdutil.Remote{API: api.New(server.URL, "test-token")}, &cmdutil.Application{AppID: "test-app"})
 	for _, command := range []struct {
 		name string
 		args []string
@@ -155,7 +147,7 @@ func TestImageAccessPolicyGetPrintsPolicyText(t *testing.T) {
 			app := &cobra.Command{Use: "app"}
 			root.AddCommand(app)
 			r.InitAppImageAccessPolicyCommand(app)
-			r.InitCustomerImageAccessPolicyCommand(customer.New(r.Dependencies).InitCustomersCommand(root))
+			r.InitCustomerImageAccessPolicyCommand(customer.New(r.IOStreams, r.Remote, r.Application).InitCustomersCommand(root))
 			var output bytes.Buffer
 			root.SetOut(&output)
 			root.SetArgs(command.args)
@@ -175,12 +167,12 @@ func TestImageAccessPolicySetExplainsPositionalFileMigration(t *testing.T) {
 		{"customer", "image-access-policy", "set", "test-customer", "policy.json"},
 	} {
 		t.Run(args[0], func(t *testing.T) {
-			r := New(&cmdutil.Dependencies{})
+			r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{})
 			root := &cobra.Command{Use: "replicated", SilenceErrors: true}
 			app := &cobra.Command{Use: "app"}
 			root.AddCommand(app)
 			r.InitAppImageAccessPolicyCommand(app)
-			r.InitCustomerImageAccessPolicyCommand(customer.New(r.Dependencies).InitCustomersCommand(root))
+			r.InitCustomerImageAccessPolicyCommand(customer.New(r.IOStreams, r.Remote, r.Application).InitCustomersCommand(root))
 			root.SetArgs(args)
 			err := root.Execute()
 			if err == nil || !strings.Contains(err.Error(), `--file "policy.json"`) {
@@ -197,11 +189,7 @@ func TestAppImageAccessPolicyGetRejectsUnexpectedResponse(t *testing.T) {
 				_, _ = w.Write([]byte(body))
 			}))
 			defer server.Close()
-			r := New(&cmdutil.Dependencies{
-				Stdout: io.Discard,
-				AppID:  "test-app",
-				API:    api.New(server.URL, "test-token"),
-			})
+			r := New(&cmdutil.IOStreams{Stdout: io.Discard}, &cmdutil.Remote{API: api.New(server.URL, "test-token")}, &cmdutil.Application{AppID: "test-app"})
 			app := &cobra.Command{Use: "app", SilenceErrors: true}
 			r.InitAppImageAccessPolicyCommand(app)
 			var output bytes.Buffer

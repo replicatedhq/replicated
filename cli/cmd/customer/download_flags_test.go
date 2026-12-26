@@ -11,7 +11,7 @@ import (
 func TestDownloadOutputFlags(t *testing.T) {
 	root := &cobra.Command{Use: "root"}
 	root.PersistentFlags().StringP("output", "o", "table", "format")
-	r := New(&cmdutil.Dependencies{})
+	r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{})
 	cmd := r.InitCustomersDownloadLicenseCommand(root)
 	require.NoError(t, cmd.ParseFlags([]string{"Acme", "-o", "json", "--output-file", "license.yaml"}))
 	require.Equal(t, "json", cmd.Flag("output").Value.String())

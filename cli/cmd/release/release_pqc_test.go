@@ -43,11 +43,7 @@ func TestReleasePQCAttachUsesServerUploadLimit(t *testing.T) {
 	defer server.Close()
 
 	var stdout bytes.Buffer
-	r := New(&cmdutil.Dependencies{
-		Writer: tabwriter.NewWriter(&stdout, 0, 0, 1, ' ', 0),
-		AppID:  "test-app",
-		API:    api.New(server.URL, "test-token"),
-	})
+	r := New(&cmdutil.IOStreams{Writer: tabwriter.NewWriter(&stdout, 0, 0, 1, ' ', 0)}, &cmdutil.Remote{API: api.New(server.URL, "test-token")}, &cmdutil.Application{AppID: "test-app"})
 	release := &cobra.Command{Use: "release"}
 	r.InitReleasePQC(release)
 	release.SetArgs([]string{"attach", "cbom", "42", "--service", "backend", "--file", filename})
@@ -126,11 +122,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			}))
 			defer server.Close()
 			var stdout, stderr bytes.Buffer
-			r := New(&cmdutil.Dependencies{
-				Stdout: &stdout,
-				AppID:  "test-app",
-				API:    api.New(server.URL, "test-token"),
-			})
+			r := New(&cmdutil.IOStreams{Stdout: &stdout}, &cmdutil.Remote{API: api.New(server.URL, "test-token")}, &cmdutil.Application{AppID: "test-app"})
 			release := &cobra.Command{Use: "release"}
 			r.InitReleasePQC(release)
 			args := []string{"attach", "cbom", "42", "--service", "backend", "--generate"}

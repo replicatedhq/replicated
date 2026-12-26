@@ -1,13 +1,14 @@
 package cmd
 
-import (
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-)
+import "github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-// Commands constructs commands with shared services and invocation settings.
-// Each constructor allocates its own flag values.
-type Commands struct{ *cmdutil.Dependencies }
-
-func New(deps *cmdutil.Dependencies) *Commands {
-	return &Commands{Dependencies: deps}
+// Commands owns one invocation. Resource constructors receive only the
+// services they use, with credentials resolved after flag parsing.
+type Commands struct {
+	cmdutil.IOStreams
+	cmdutil.Application
+	cmdutil.Auth
+	cmdutil.Remote
+	Debug        bool
+	LinterOrigin string
 }

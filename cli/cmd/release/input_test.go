@@ -11,7 +11,7 @@ import (
 )
 
 func TestManifestFromStdin(t *testing.T) {
-	r := New(&cmdutil.Dependencies{Stdin: strings.NewReader("kind: Example")})
+	r := New(&cmdutil.IOStreams{Stdin: strings.NewReader("kind: Example")}, &cmdutil.Remote{}, &cmdutil.Application{})
 	dir, err := r.StageManifest("-")
 	require.NoError(t, err)
 	defer os.RemoveAll(dir)
@@ -24,7 +24,7 @@ func TestReleaseLintRejectsMultipleSources(t *testing.T) {
 	for _, flag := range []string{"--file", "--dir", "--yaml-file", "--yaml-dir", "-f"} {
 		t.Run(flag, func(t *testing.T) {
 			parent := &cobra.Command{Use: "release", SilenceErrors: true}
-			(New(&cmdutil.Dependencies{})).InitReleaseLint(parent)
+			(New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{})).InitReleaseLint(parent)
 			parent.SetArgs([]string{"lint", flag, "input", "--chart", "chart.tgz"})
 			require.ErrorContains(t, parent.Execute(), "[file dir chart]")
 		})

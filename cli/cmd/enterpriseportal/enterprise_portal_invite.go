@@ -51,7 +51,7 @@ func (r *Commands) enterprisePortalInvite(cmd *cobra.Command, appID string, cust
 		return errors.Errorf("app required")
 	}
 
-	c, err := r.ResolveCustomer(customer, false)
+	c, err := r.ResolveCustomer(r.API, customer, false)
 	if err != nil {
 		return err
 	}

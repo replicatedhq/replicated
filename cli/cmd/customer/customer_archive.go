@@ -72,7 +72,7 @@ func (r *Commands) archiveCustomer(cmd *cobra.Command, customers []string) error
 	}
 
 	for _, customer := range customers {
-		c, err := r.ResolveCustomer(customer, false)
+		c, err := r.ResolveCustomer(r.API, customer, false)
 		if err != nil {
 			return err
 		}

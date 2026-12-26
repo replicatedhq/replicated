@@ -10,7 +10,7 @@ import (
 
 func TestResolveAppSlugOrID(t *testing.T) {
 	// Save and restore r.Cache.DefaultApp to avoid mutating global state
-	r := &Dependencies{Cache: &replicatedcache.Cache{}}
+	r := &Application{Cache: &replicatedcache.Cache{}}
 
 	tests := []struct {
 		name           string
@@ -70,7 +70,7 @@ func TestResolveAppSlugOrID(t *testing.T) {
 
 func TestResolveAppSlugOrID_ReplicatedFilePrecedence(t *testing.T) {
 	// Save and restore r.Cache.DefaultApp
-	r := &Dependencies{Cache: &replicatedcache.Cache{}}
+	r := &Application{Cache: &replicatedcache.Cache{}}
 
 	t.Run(".replicated wins over cache default", func(t *testing.T) {
 		r.Cache.DefaultApp = "cache-app"

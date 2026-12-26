@@ -3,12 +3,13 @@ package vm
 import (
 	"encoding/json"
 	"fmt"
-	"github.com/replicatedhq/replicated/pkg/types"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
 	"time"
+
+	"github.com/replicatedhq/replicated/pkg/types"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -53,9 +54,7 @@ func TestCreateAndWaitForVM_ForbiddenErrors(t *testing.T) {
 			defer server.Close()
 
 			httpClient := api.New(server.URL, "fake-api-key")
-			runner := &createOptions{Commands: New(&cmdutil.Dependencies{
-				API: httpClient,
-			})}
+			runner := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{API: httpClient})}
 
 			_, err := runner.createAndWaitForVM(t.Context(), api.CreateVMOpts{
 				Name:         "test-vm",
@@ -70,7 +69,7 @@ func TestCreateAndWaitForVM_ForbiddenErrors(t *testing.T) {
 }
 
 func TestCreateVMNetworkAndNetworkPolicyAreMutuallyExclusive(t *testing.T) {
-	runner := &createOptions{Commands: New(&cmdutil.Dependencies{})}
+	runner := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{})}
 	runner.Name = "test-vm"
 	runner.Distribution = "ubuntu"
 	runner.Network = "network-id"
@@ -121,9 +120,7 @@ func TestCreateVM_OverlayFSRequestBody(t *testing.T) {
 			defer server.Close()
 
 			httpClient := api.New(server.URL, "fake-api-key")
-			runner := &createOptions{Commands: New(&cmdutil.Dependencies{
-				API: httpClient,
-			})}
+			runner := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{API: httpClient})}
 
 			_, err := runner.createAndWaitForVM(t.Context(), api.CreateVMOpts{
 				Name:         "test-vm",

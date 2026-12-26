@@ -13,7 +13,7 @@ import (
 
 // TestUseConfigFlow_WithAutoFlag tests that --auto flag prevents config-based flow
 func TestUseConfigFlow_WithAutoFlag(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		AutoDefaults: true,
 		// All source flags empty
 		YAMLDir: "",
@@ -29,7 +29,7 @@ func TestUseConfigFlow_WithAutoFlag(t *testing.T) {
 
 // TestUseConfigFlow_WithoutAutoFlag tests that config flow is used when no flags are provided
 func TestUseConfigFlow_WithoutAutoFlag(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		AutoDefaults: false,
 		// All source flags empty
 		YAMLDir: "",
@@ -45,7 +45,7 @@ func TestUseConfigFlow_WithoutAutoFlag(t *testing.T) {
 
 // TestUseConfigFlow_WithYamlDir tests that providing --yaml-dir prevents config flow
 func TestUseConfigFlow_WithYamlDir(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		AutoDefaults: false,
 		YAMLDir:      "./manifests",
 	}
@@ -59,7 +59,7 @@ func TestUseConfigFlow_WithYamlDir(t *testing.T) {
 
 // TestUseConfigFlow_WithAutoAndYamlDir tests that both --auto and --yaml-dir prevents config flow
 func TestUseConfigFlow_WithAutoAndYamlDir(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		AutoDefaults: true,
 		YAMLDir:      "./custom",
 	}
@@ -73,7 +73,7 @@ func TestUseConfigFlow_WithAutoAndYamlDir(t *testing.T) {
 
 // TestSetKOTSDefaultReleaseParams_WithEmptyYamlDir tests that yaml-dir defaults to ./manifests
 func TestSetKOTSDefaultReleaseParams_WithEmptyYamlDir(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		YAMLDir: "",
 	}
 
@@ -88,7 +88,7 @@ func TestSetKOTSDefaultReleaseParams_WithEmptyYamlDir(t *testing.T) {
 
 // TestSetKOTSDefaultReleaseParams_WithExistingYamlDir tests that existing yaml-dir is preserved
 func TestSetKOTSDefaultReleaseParams_WithExistingYamlDir(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		YAMLDir: "./custom",
 	}
 
@@ -144,7 +144,7 @@ func TestSetKOTSDefaultReleaseParams_PromoteMapsMainToUnstable(t *testing.T) {
 
 // TestSetKOTSDefaultReleaseParams_PreservesExistingPromote tests that user-provided values are preserved
 func TestSetKOTSDefaultReleaseParams_PreservesExistingPromote(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		Promote: "Beta",
 	}
 
@@ -158,7 +158,7 @@ func TestSetKOTSDefaultReleaseParams_PreservesExistingPromote(t *testing.T) {
 
 // TestSetKOTSDefaultReleaseParams_PreservesExistingVersion tests that user-provided version is preserved
 func TestSetKOTSDefaultReleaseParams_PreservesExistingVersion(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		PromoteVersion: "v1.2.3",
 	}
 
@@ -172,7 +172,7 @@ func TestSetKOTSDefaultReleaseParams_PreservesExistingVersion(t *testing.T) {
 
 // TestSetKOTSDefaultReleaseParams_PreservesExistingReleaseNotes tests that user-provided release notes are preserved
 func TestSetKOTSDefaultReleaseParams_PreservesExistingReleaseNotes(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		PromoteNotes: "Custom release notes",
 	}
 
@@ -198,7 +198,7 @@ func TestSetKOTSDefaultReleaseParams_SetsEnsureChannelAndLint(t *testing.T) {
 
 // TestRequiredFlagRequiresPromote tests that --required fails without --promote
 func TestRequiredFlagRequiresPromote(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		PromoteRequired: true,
 		Promote:         "", // No promote channel
 		YAMLDir:         "./manifests",
@@ -211,7 +211,7 @@ func TestRequiredFlagRequiresPromote(t *testing.T) {
 
 // TestRequiredFlagWithPromote tests that --required works with --promote
 func TestRequiredFlagWithPromote(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		PromoteRequired: true,
 		Promote:         "Unstable",
 		YAMLDir:         "./manifests",
@@ -223,7 +223,7 @@ func TestRequiredFlagWithPromote(t *testing.T) {
 
 // TestRequiredFlagDefaultsFalse tests that --required defaults to false
 func TestRequiredFlagDefaultsFalse(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		Promote: "Unstable",
 		YAMLDir: "./manifests",
 	}
@@ -235,7 +235,7 @@ func TestRequiredFlagDefaultsFalse(t *testing.T) {
 // TestRequiredFlagRequiresPromoteInConfigBasedFlow tests that --required fails
 // without --promote even in config-based flow (no explicit yaml sources)
 func TestRequiredFlagRequiresPromoteInConfigBasedFlow(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		PromoteRequired: true,
 		Promote:         "", // No promote channel
 		// No yaml sources specified - simulates config-based flow
@@ -247,7 +247,7 @@ func TestRequiredFlagRequiresPromoteInConfigBasedFlow(t *testing.T) {
 }
 
 func TestNoUploadRejectsPromote(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		NoUpload: true,
 		Promote:  "Unstable",
 		YAMLDir:  "./manifests",
@@ -259,7 +259,7 @@ func TestNoUploadRejectsPromote(t *testing.T) {
 }
 
 func TestNoUploadRejectsEnsureChannel(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		NoUpload:             true,
 		PromoteEnsureChannel: true,
 		YAMLDir:              "./manifests",
@@ -271,7 +271,7 @@ func TestNoUploadRejectsEnsureChannel(t *testing.T) {
 }
 
 func TestNoUploadAloneIsValid(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		NoUpload: true,
 		YAMLDir:  "./manifests",
 	}
@@ -281,7 +281,7 @@ func TestNoUploadAloneIsValid(t *testing.T) {
 }
 
 func TestOutputDirAloneIsValid(t *testing.T) {
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		OutputDir: "./out",
 		YAMLDir:   "./manifests",
 	}
@@ -335,7 +335,7 @@ func TestResetOutputDirRejectsEmptyPath(t *testing.T) {
 
 func TestOutputDirWithPromoteIsValid(t *testing.T) {
 	// --output-dir on its own is orthogonal to upload; it must coexist with --promote.
-	r := &createOptions{Commands: New(&cmdutil.Dependencies{}),
+	r := &createOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}),
 		OutputDir: "./out",
 		Promote:   "Unstable",
 		YAMLDir:   "./manifests",

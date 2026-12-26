@@ -53,7 +53,7 @@ func TestPreviewRequiresAPIToken(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("REPLICATED_API_TOKEN", "")
 	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	r := &previewOptions{Commands: New(&cmdutil.Dependencies{})}
+	r := &previewOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}, &cmdutil.Auth{})}
 	r.AppSelector = "acme"
 	err := r.enterprisePortalPreview(nil, []string{t.TempDir()})
 	assert.ErrorContains(t, err, "API token")

@@ -10,7 +10,7 @@ import (
 )
 
 func TestCustomerArchiveArgs(t *testing.T) {
-	r := New(&cmdutil.Dependencies{AppID: "app-id"})
+	r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{AppID: "app-id"})
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	cmd := r.InitCustomersArchiveCommand(parent)
 

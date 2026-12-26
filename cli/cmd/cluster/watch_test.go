@@ -9,7 +9,7 @@ import (
 )
 
 func TestClusterWatchRejectsFilter(t *testing.T) {
-	cmd := (New(&cmdutil.Dependencies{})).InitClusterList(&cobra.Command{})
+	cmd := (New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{})).InitClusterList(&cobra.Command{})
 	require.NoError(t, cmd.ParseFlags([]string{"--watch", "--filter", "foo"}))
 	require.ErrorContains(t, cmd.PreRunE(cmd, nil), "--watch cannot be combined")
 }

@@ -12,17 +12,17 @@ import (
 func TestEnsureInteractiveInCI(t *testing.T) {
 	t.Setenv("CI", "true")
 
-	if err := (&Dependencies{}).EnsureInteractive(); err == nil {
+	if err := (&IOStreams{}).EnsureInteractive(); err == nil {
 		t.Fatal("expected ensureInteractive to fail when CI is set")
 	} else if !errors.Is(err, errNonInteractive) {
 		t.Fatalf("expected errNonInteractive, got %v", err)
 	}
 
-	if _, err := (&Dependencies{}).RunPrompt(promptui.Prompt{Label: "test"}); err == nil {
+	if _, err := (&IOStreams{}).RunPrompt(promptui.Prompt{Label: "test"}); err == nil {
 		t.Fatal("expected runPrompt to fail when CI is set")
 	}
 
-	if _, _, err := (&Dependencies{}).RunSelect(promptui.Select{Label: "test", Items: []string{"a"}}); err == nil {
+	if _, _, err := (&IOStreams{}).RunSelect(promptui.Select{Label: "test", Items: []string{"a"}}); err == nil {
 		t.Fatal("expected runSelect to fail when CI is set")
 	}
 }
@@ -46,7 +46,7 @@ func TestEnsureInteractiveWithoutCI(t *testing.T) {
 
 	check := func(t *testing.T, stdin *os.File, want error) {
 		t.Helper()
-		deps := &Dependencies{Stdin: stdin}
+		deps := &IOStreams{Stdin: stdin}
 		if got := deps.EnsureInteractive(); !errors.Is(got, want) {
 			t.Fatalf("CI unset: got %v, want %v", got, want)
 		}

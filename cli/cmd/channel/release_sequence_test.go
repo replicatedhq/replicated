@@ -16,7 +16,7 @@ import (
 )
 
 func TestChannelUsage(t *testing.T) {
-	parent := New(&cmdutil.Dependencies{}).Register(&cobra.Command{})
+	parent := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{}).Register(&cobra.Command{})
 	for _, cmd := range parent.Commands() {
 		require.True(t, cmd.SilenceUsage, cmd.Name())
 	}
@@ -48,9 +48,9 @@ func TestChannelReleaseSequence(t *testing.T) {
 					fmt.Fprint(w, `{"channel":{"id":"beta","releases":[{"sequence":0,"channelSequence":0},{"sequence":12,"channelSequence":20}]}}`)
 				}))
 				t.Cleanup(server.Close)
-				deps := &cmdutil.Dependencies{AppID: "app", Writer: tabwriter.NewWriter(&output, 0, 0, 1, ' ', 0)}
-				deps.API = api.New(server.URL, "test-token")
-				parent := New(deps).Register(&cobra.Command{})
+				writer := tabwriter.NewWriter(&output, 0, 0, 1, ' ', 0)
+				client := api.New(server.URL, "test-token")
+				parent := New(&cmdutil.IOStreams{Writer: writer}, &cmdutil.Remote{API: client}, &cmdutil.Application{AppID: "app"}).Register(&cobra.Command{})
 				cmd, _, err := parent.Find([]string{action})
 				require.NoError(t, err)
 				require.NoError(t, cmd.ParseFlags(strings.Fields(tc.flags)))
