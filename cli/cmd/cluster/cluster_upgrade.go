@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"time"
@@ -66,7 +67,7 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 		KubernetesVersion: r.KubernetesVersion,
 		DryRun:            r.DryRun,
 	}
-	cl, err := r.upgradeAndWaitForCluster(clusterID, opts)
+	cl, err := r.upgradeAndWaitForCluster(cmd.Context(), clusterID, opts)
 	if err != nil {
 		return err
 	}
@@ -79,7 +80,7 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 	return print.Cluster(r.OutputFormat, r.Writer, cl)
 }
 
-func (r *upgradeOptions) upgradeAndWaitForCluster(clusterID string, opts kotsclient.UpgradeClusterOpts) (*types.Cluster, error) {
+func (r *upgradeOptions) upgradeAndWaitForCluster(ctx context.Context, clusterID string, opts kotsclient.UpgradeClusterOpts) (*types.Cluster, error) {
 	cl, ve, err := r.KotsAPI.UpgradeCluster(clusterID, opts)
 	if errors.Cause(err) == platformclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
@@ -103,7 +104,7 @@ func (r *upgradeOptions) upgradeAndWaitForCluster(clusterID string, opts kotscli
 
 	// if the wait flag was provided, we poll the api until the cluster is ready, or a timeout
 	if r.WaitDuration > 0 {
-		return waitForCluster(r.KotsAPI, cl.ID, r.WaitDuration)
+		return waitForCluster(ctx, r.KotsAPI, cl.ID, r.WaitDuration)
 	}
 
 	return cl, nil

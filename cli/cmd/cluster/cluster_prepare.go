@@ -217,7 +217,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		}
 		clusterName = r.Name
 
-		cl, err := r.createAndWaitForCluster(clusterOpts, 0)
+		cl, err := r.createAndWaitForCluster(cmd.Context(), clusterOpts, 0)
 		if err != nil {
 			return errors.Wrap(err, "create cluster")
 		}
@@ -226,7 +226,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		wg.Add(1)
 		go func(wg *sync.WaitGroup) {
 			defer wg.Done()
-			if _, err := waitForCluster(r.KotsAPI, cl.ID, r.WaitDuration); err != nil {
+			if _, err := waitForCluster(cmd.Context(), r.KotsAPI, cl.ID, r.WaitDuration); err != nil {
 				fmt.Fprintf(r.Stdout, "Failed to wait for cluster %s to be ready: %v\n", cl.ID, err)
 			}
 
