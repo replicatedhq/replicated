@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func (r *runners) InitReleaseImageLS(parent *cobra.Command) {
+func (r *runners) InitReleaseImageLS(parent *cobra.Command) *cobra.Command {
 	imageCmd := &cobra.Command{
 		Use:   "image",
 		Short: "Manage release images",
@@ -43,6 +43,7 @@ replicated release image ls --channel Stable --keep-proxy`,
 	parent.AddCommand(imageCmd)
 	imageCmd.AddCommand(lsCmd)
 	lsCmd.RunE = r.releaseImageLS
+	return lsCmd
 }
 
 func (r *runners) releaseImageLS(cmd *cobra.Command, args []string) error {

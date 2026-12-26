@@ -8,7 +8,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func (r *runners) InitChannelReleases(parent *cobra.Command) {
+func (r *runners) InitChannelReleases(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:   "releases CHANNEL_ID_OR_NAME",
 		Short: "List all releases in a channel",
@@ -32,6 +32,7 @@ replicated channel releases Stable --page 1 --page-size 50`,
 	addListOptions(cmd, "sequence, version")
 
 	cmd.RunE = r.channelReleases
+	return cmd
 }
 
 func (r *runners) channelReleases(cmd *cobra.Command, args []string) error {
