@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -45,7 +45,7 @@ func PrintIfError(cmd *cobra.Command, err error) {
 	cmd.SilenceUsage = true
 
 	switch err := errors.Cause(err).(type) {
-	case platformclient.APIError:
+	case kotsclient.APIError:
 		fmt.Fprintf(cmd.ErrOrStderr(), "ERROR: %d\n", err.StatusCode)
 		fmt.Fprintf(cmd.ErrOrStderr(), "METHOD: %s\n", err.Method)
 		fmt.Fprintf(cmd.ErrOrStderr(), "ENDPOINT: %s\n", err.Endpoint)

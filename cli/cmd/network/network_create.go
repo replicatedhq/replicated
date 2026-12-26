@@ -13,7 +13,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -92,7 +91,7 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 
 func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts kotsclient.CreateNetworkOpts) (*types.Network, error) {
 	network, ve, err := r.KotsAPI.CreateNetwork(opts)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return nil, errors.Wrap(err, "create network")

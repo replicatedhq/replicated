@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -66,7 +66,7 @@ func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
 	selection := cmdutil.Selection{Args: args, Names: r.Names, Tags: r.Tags, All: r.All}
 	ids, err := selection.Resolve("VM", func(id string) (bool, error) {
 		item, err := r.KotsAPI.GetVM(id)
-		if errors.Is(err, platformclient.ErrNotFound) {
+		if errors.Is(err, kotsclient.ErrNotFound) {
 			return false, nil
 		}
 		if err != nil {
@@ -107,7 +107,7 @@ func removeVM(r *rmOptions, vmID string) error {
 		return nil
 	}
 	err := r.KotsAPI.RemoveVM(vmID)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

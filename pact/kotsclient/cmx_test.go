@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/require"
 )
@@ -20,8 +19,7 @@ import (
 func Test_CreateVM(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-create-vm-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-create-vm-token")
 
 		vms, ve, err := client.CreateVM(realkotsclient.CreateVMOpts{
 			Name:          "vxlan-vm",
@@ -95,8 +93,7 @@ func Test_GetVM(t *testing.T) {
 
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-get-vm-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-get-vm-token")
 
 		vm, err := client.GetVM(vmID)
 		require.NoError(t, err)
@@ -139,8 +136,7 @@ func Test_GetVM(t *testing.T) {
 func Test_CreateCluster(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-create-cluster-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-create-cluster-token")
 
 		cluster, ve, err := client.CreateCluster(realkotsclient.CreateClusterOpts{
 			Name:                   "vxlan-cluster",
@@ -209,8 +205,7 @@ func Test_CreateCluster(t *testing.T) {
 func Test_CreateClusterWithNetworkPolicy(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-create-cluster-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-create-cluster-token")
 
 		cluster, ve, err := client.CreateCluster(realkotsclient.CreateClusterOpts{
 			Name:                   "vxlan-cluster-airgap",
@@ -289,8 +284,7 @@ func _Test_GetCluster_disabled(t *testing.T) {
 
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-get-cluster-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-get-cluster-token")
 
 		cluster, err := client.GetCluster(clusterID)
 		require.NoError(t, err)
@@ -333,8 +327,7 @@ func _Test_GetCluster_disabled(t *testing.T) {
 func Test_CreateNetwork(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-create-network-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-create-network-token")
 
 		network, ve, err := client.CreateNetwork(realkotsclient.CreateNetworkOpts{
 			Name:   "team-cmx-network",
@@ -387,8 +380,7 @@ func Test_GetNetwork(t *testing.T) {
 
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-get-network-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-get-network-token")
 
 		network, err := client.GetNetwork(networkID)
 		require.NoError(t, err)
@@ -431,8 +423,7 @@ func Test_UpdateNetwork(t *testing.T) {
 
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "cli-update-network-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "cli-update-network-token")
 
 		network, err := client.UpdateNetwork(networkID, realkotsclient.UpdateNetworkOpts{
 			Policy: "airgap",

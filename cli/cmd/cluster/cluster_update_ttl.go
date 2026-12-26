@@ -5,7 +5,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/spf13/cobra"
 )
 
@@ -46,7 +45,7 @@ func (r *updateTTLOptions) updateClusterTTL(cmd *cobra.Command, args []string) e
 		TTL: r.TTL,
 	}
 	cl, err := r.KotsAPI.UpdateClusterTTL(targetID, opts)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

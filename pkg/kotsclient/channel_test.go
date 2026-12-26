@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -27,8 +26,7 @@ func TestGetKotsChannelMetadataOmitsReleaseHistory(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := platformclient.NewHTTPClient(server.URL, "test-token")
-	client := VendorV3Client{HTTPClient: *api}
+	client := New(server.URL, "test-token")
 
 	metadata, err := client.GetKotsChannelMetadata("app-id", "channel-id")
 	require.NoError(t, err)
@@ -63,8 +61,7 @@ func TestListChannelReleasesByVersion(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := platformclient.NewHTTPClient(server.URL, "test-token")
-	client := VendorV3Client{HTTPClient: *api}
+	client := New(server.URL, "test-token")
 
 	releases, err := client.ListChannelReleasesByVersion("app-id", "channel-id", "2.17.12", "")
 	require.NoError(t, err)

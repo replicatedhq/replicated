@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -65,7 +65,7 @@ func (r *updateRbacPolicyOptions) updateVMRBACPolicy(cmd *cobra.Command, args []
 	}
 
 	if err := r.KotsAPI.UpdateVMRBACPolicy(targetID, policyID); err != nil {
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			if cmdutil.IsRBACDeniedError(err) {
 				return errors.New(err.Error())
 			}

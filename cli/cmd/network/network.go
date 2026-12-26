@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -95,12 +95,12 @@ func (r *Commands) getNetworkIDFromArg(arg string) (string, error) {
 	}
 
 	cause := errors.Cause(err)
-	if cause != platformclient.ErrNotFound && cause != platformclient.ErrForbidden {
+	if cause != kotsclient.ErrNotFound && cause != kotsclient.ErrForbidden {
 		return "", errors.Wrap(err, "get network")
 	}
 
 	networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		return "", cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return "", errors.Wrap(err, "list networks")

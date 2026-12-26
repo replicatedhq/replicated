@@ -99,10 +99,10 @@ func (r *Commands) getAppImageAccessPolicy(cmd *cobra.Command) error {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
 	path := "/v3/app/" + url.PathEscape(r.AppID) + "/image_access_policy"
-	if r.PlatformAPI == nil {
+	if r.KotsAPI == nil {
 		return fmt.Errorf("API client is not configured")
 	}
-	response, err := r.PlatformAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, "")
+	response, err := r.KotsAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, "")
 	if err != nil {
 		return err
 	}
@@ -129,10 +129,10 @@ func (r *Commands) getCustomerImageAccessPolicy(cmd *cobra.Command, selector str
 	}
 	customerID := url.PathEscape(resolved.ID)
 	path := "/v3/app/" + url.PathEscape(r.AppID) + "/customer/" + customerID
-	if r.PlatformAPI == nil {
+	if r.KotsAPI == nil {
 		return fmt.Errorf("API client is not configured")
 	}
-	response, err := r.PlatformAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, "")
+	response, err := r.KotsAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, "")
 	if err != nil {
 		return err
 	}
@@ -205,10 +205,10 @@ func (r *Commands) setCustomerImageAccessPolicy(cmd *cobra.Command, selector, fi
 	if err != nil {
 		return err
 	}
-	if r.PlatformAPI == nil {
+	if r.KotsAPI == nil {
 		return fmt.Errorf("API client is not configured")
 	}
-	if _, err := r.PlatformAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, ""); err != nil {
+	if _, err := r.KotsAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, ""); err != nil {
 		return fmt.Errorf("verify customer app: %w", err)
 	}
 	return r.DoAPIRequest(cmd.Context(), http.MethodPatch, "/v3/customer/"+customerID, string(body))
@@ -224,10 +224,10 @@ func (r *Commands) clearCustomerImageAccessPolicy(cmd *cobra.Command, selector s
 	}
 	customerID := url.PathEscape(resolved.ID)
 	path := "/v3/app/" + url.PathEscape(r.AppID) + "/customer/" + customerID
-	if r.PlatformAPI == nil {
+	if r.KotsAPI == nil {
 		return fmt.Errorf("API client is not configured")
 	}
-	if _, err := r.PlatformAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, ""); err != nil {
+	if _, err := r.KotsAPI.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, ""); err != nil {
 		return fmt.Errorf("verify customer app: %w", err)
 	}
 	return r.DoAPIRequest(cmd.Context(), http.MethodPatch, "/v3/customer/"+customerID, `{"image_access_policy":null}`)

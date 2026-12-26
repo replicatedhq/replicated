@@ -119,25 +119,26 @@ deployment:
 package main
 
 import (
+	"context"
 	"fmt"
 	"log"
 	"os"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 )
 
 func main() {
 	token := os.Getenv("REPLICATED_API_TOKEN")
 	appSlugOrID := os.Getenv("REPLICATED_APP")
 
-	api := platformclient.New(token)
+	api := kotsclient.New("https://api.replicated.com/vendor", token)
 
-	app, err := api.GetApp(appSlugOrID)
+	app, err := api.GetApp(context.Background(), appSlugOrID, true)
 	if err != nil {
 		log.Fatal(err)
 	}
 
-	channels, err := api.ListChannels(app.Id)
+	channels, err := api.ListChannels(app.ID, "")
 	if err != nil {
 		log.Fatal(err)
 	}

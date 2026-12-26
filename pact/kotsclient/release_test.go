@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
 )
@@ -15,8 +14,7 @@ func Test_CreateGetRelease(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-kots-release-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-kots-release-token")
 
 		releaseInfo, err := client.CreateRelease("replicated-cli-kots-release-app", testMultiYAML)
 		assert.NoError(t, err)
@@ -85,8 +83,7 @@ func Test_ListReleases(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-list-releases-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-list-releases-token")
 
 		releases, err := client.ListReleases("replicated-cli-list-releases-app", 0, 0)
 		assert.NoError(t, err)
@@ -159,8 +156,7 @@ func Test_UpdateRelease(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-update-release-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-update-release-token")
 
 		err = client.UpdateRelease("replicated-cli-update-release-app", 1, testMultiYAML)
 		assert.NoError(t, err)
@@ -195,8 +191,7 @@ func Test_PromoteRelease(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-promote-release-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-promote-release-token")
 
 		_, err = client.PromoteRelease("replicated-cli-promote-release-app", types.PromoteReleaseOptions{
 			Sequence:   1,

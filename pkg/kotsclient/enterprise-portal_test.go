@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -49,8 +48,7 @@ func TestEnterprisePortalClient(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := platformclient.NewHTTPClient(server.URL, "test-token")
-	client := VendorV3Client{HTTPClient: *api}
+	client := New(server.URL, "test-token")
 
 	// Test GetEnterprisePortalStatus
 	status, err := client.GetEnterprisePortalStatus("test-app")

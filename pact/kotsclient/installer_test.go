@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,8 +13,7 @@ func Test_CreateInstaller(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "repl-cli-create-installer-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "repl-cli-create-installer-token")
 
 		installerSpec, err := client.CreateInstaller("repl-cli-create-installer-app", testInstallerYAML)
 		assert.NoError(t, err)

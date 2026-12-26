@@ -7,7 +7,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -15,8 +14,7 @@ func Test_ListApps(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-list-apps-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-list-apps-token")
 
 		apps, err := client.ListApps(context.TODO(), false)
 		assert.Nil(t, err)
@@ -69,8 +67,7 @@ func Test_RemoveApp(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-rm-app-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-rm-app-token")
 
 		err = client.DeleteKOTSApp(context.TODO(), "replicated-cli-rm-app-app")
 		assert.Nil(t, err)

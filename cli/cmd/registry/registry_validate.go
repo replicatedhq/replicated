@@ -5,7 +5,6 @@ import (
 	"net/http"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -37,9 +36,7 @@ func (r *validateOptions) registryTest(cmd *cobra.Command, args []string) error 
 	}
 	name := args[0]
 
-	kotsRestClient := kotsclient.VendorV3Client{HTTPClient: *r.PlatformAPI}
-
-	status, err := kotsRestClient.TestKOTSRegistry(name, r.Image)
+	status, err := r.KotsAPI.TestKOTSRegistry(name, r.Image)
 	if err != nil {
 		return errors.Wrap(err, "test registry")
 	}

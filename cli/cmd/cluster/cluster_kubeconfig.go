@@ -11,7 +11,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 	"k8s.io/client-go/tools/clientcmd"
 )
@@ -85,7 +85,7 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 		}
 	} else if r.Name != "" {
 		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			if cmdutil.IsRBACDeniedError(err) {
 				return errors.New(err.Error())
 			}
@@ -106,7 +106,7 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 	}
 
 	kubeconfig, err := r.KotsAPI.GetClusterKubeconfig(clusterID)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
 )
@@ -14,8 +13,7 @@ import (
 func Test_ListNotificationSubscriptions(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-list-notifications-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-list-notifications-token")
 
 		resp, err := client.ListNotificationSubscriptions("release", "team")
 		assert.NoError(t, err)
@@ -72,8 +70,7 @@ func Test_ListNotificationSubscriptions(t *testing.T) {
 func Test_CreateUpdateGetDeleteNotificationSubscription(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-subscription-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-subscription-token")
 
 		created, err := client.CreateNotificationSubscription(realkotsclient.CreateNotificationSubscriptionRequest{
 			Name:       "Release webhook",
@@ -217,8 +214,7 @@ func Test_CreateUpdateGetDeleteNotificationSubscription(t *testing.T) {
 func Test_ListNotificationEventsAndTypes(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-events-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-events-token")
 
 		eventsResp, err := client.ListNotificationEvents(realkotsclient.ListNotificationEventsOpts{
 			Status:         "failed",
@@ -309,8 +305,7 @@ func Test_ListNotificationEventsAndTypes(t *testing.T) {
 func Test_NotificationRetryEmailAndWebhook(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-notification-actions-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-notification-actions-token")
 
 		retryResp, err := client.RetryNotificationEvent("evt-1")
 		assert.NoError(t, err)

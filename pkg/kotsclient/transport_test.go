@@ -1,11 +1,13 @@
-package platformclient
+package kotsclient
 
 import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -30,7 +32,7 @@ func TestGetFeaturesRespectsCanceledContext(t *testing.T) {
 		}),
 	}
 
-	client := NewHTTPClient("https://example.test", "test-api-key")
+	client := New("https://example.test", "test-api-key")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -57,7 +59,7 @@ func TestDoJSONWithoutUnmarshalRespectsCanceledContext(t *testing.T) {
 		}),
 	}
 
-	client := NewHTTPClient("https://example.test", "test-api-key")
+	client := New("https://example.test", "test-api-key")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -117,7 +119,7 @@ func TestDoJSONWithoutUnmarshalErrorHandlingAndHeaders(t *testing.T) {
 				}),
 			}
 
-			client := NewHTTPClient("https://example.test", "test-api-key")
+			client := New("https://example.test", "test-api-key")
 			_, err := client.DoJSONWithoutUnmarshal(context.Background(), "GET", "/v3/apps", "")
 			if err == nil {
 				t.Fatal("expected error, got nil")
@@ -201,5 +203,48 @@ func TestResponseBodyToErrorMessage(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			require.Equal(t, tt.want, responseBodyToErrorMessage([]byte(tt.body)))
 		})
+	}
+}
+
+func TestVendorRequestsUseConfiguredOriginAndAuthorization(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Header.Get("Authorization") != "test-token" {
+			t.Error("missing or unexpected Authorization header")
+		}
+		switch req.URL.Path {
+		case "/vendor/v1/user/features", "/vendor/v3/apps", "/vendor/v3/vm/xyz":
+			fmt.Fprint(w, "{}")
+		default:
+			t.Errorf("unexpected path %q", req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	client := New(server.URL+"/vendor", "test-token")
+	_, err := client.GetFeatures(t.Context())
+	require.NoError(t, err)
+	_, err = client.DoJSONWithoutUnmarshal(t.Context(), http.MethodGet, "/v3/apps", "")
+	require.NoError(t, err)
+	_, err = client.GetVM("xyz")
+	require.NoError(t, err)
+}
+
+func TestRegistryRequestsKeepCredentialsScopedToOrigin(t *testing.T) {
+	newClient := func(token string) *VendorV3Client {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if req.URL.Path != "/vendor/v3/external_registries" || req.Header.Get("Authorization") != token {
+				t.Error("registry request used the wrong origin or credentials")
+				http.Error(w, "unexpected request", http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"external_registries":[]}`)
+		}))
+		t.Cleanup(server.Close)
+		return New(server.URL+"/vendor", token)
+	}
+	a, b := newClient("first"), newClient("second")
+	for _, client := range []*VendorV3Client{a, b, a} {
+		_, err := client.ListRegistries()
+		require.NoError(t, err)
 	}
 }

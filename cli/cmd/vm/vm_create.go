@@ -13,7 +13,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/replicatedhq/replicated/pkg/util"
 	"github.com/spf13/cobra"
@@ -195,7 +194,7 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 
 func (r *createOptions) createAndWaitForVM(ctx context.Context, opts kotsclient.CreateVMOpts) ([]*types.VM, error) {
 	vms, ve, err := r.KotsAPI.CreateVM(opts)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}

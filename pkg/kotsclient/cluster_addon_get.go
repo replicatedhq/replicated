@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -28,7 +27,7 @@ func (c *VendorV3Client) GetClusterAddonContext(ctx context.Context, clusterID, 
 	}
 
 	if resp.Addon == nil {
-		return nil, platformclient.ErrNotFound
+		return nil, ErrNotFound
 	}
 
 	return resp.Addon, nil

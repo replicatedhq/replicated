@@ -14,7 +14,7 @@ import (
 
 	"github.com/creack/pty"
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
@@ -78,7 +78,7 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 		}
 	} else if r.Name != "" {
 		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			if cmdutil.IsRBACDeniedError(err) {
 				return errors.New(err.Error())
 			}
@@ -99,7 +99,7 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 	}
 
 	cluster, err := r.KotsAPI.GetCluster(clusterID)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}
@@ -113,7 +113,7 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 	}
 
 	kubeconfig, err := r.KotsAPI.GetClusterKubeconfig(clusterID)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

@@ -5,7 +5,6 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -51,11 +50,8 @@ replicated app create --name "Custom App" --output table`,
 }
 
 func (r *Commands) createApp(ctx context.Context, cmd *cobra.Command, opts createAppOpts) error {
-	kotsRestClient := kotsclient.VendorV3Client{
-		HTTPClient: *r.PlatformAPI,
-	}
 
-	app, err := kotsRestClient.CreateKOTSApp(ctx, opts.name)
+	app, err := r.KotsAPI.CreateKOTSApp(ctx, opts.name)
 	if err != nil {
 		return errors.Wrap(err, "create app")
 	}

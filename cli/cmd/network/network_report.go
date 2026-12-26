@@ -10,7 +10,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/replicatedhq/replicated/pkg/util"
 	"github.com/spf13/cobra"
@@ -82,7 +82,7 @@ func (r *reportOptions) getNetworkReport(cmd *cobra.Command, args []string) erro
 
 func (r *reportOptions) getNetworkReportEvents() error {
 	report, err := r.KotsAPI.GetNetworkReport(r.ID)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return errors.Wrap(err, "get network report")
@@ -149,9 +149,9 @@ func (r *reportOptions) getNetworkReportSummary(ctx context.Context) error {
 	}
 
 	summary, err := r.KotsAPI.GetNetworkReportSummary(ctx, r.ID)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
-	} else if errors.Cause(err) == platformclient.ErrNotFound {
+	} else if errors.Cause(err) == kotsclient.ErrNotFound {
 		return fmt.Errorf("network report summary not found for network %s, network must be terminated and events must have been processed", r.ID)
 	} else if err != nil {
 		return errors.Wrap(err, "get network report summary")

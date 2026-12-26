@@ -1,4 +1,4 @@
-package platformclient
+package kotsclient
 
 import (
 	"context"
@@ -18,7 +18,7 @@ type FeaturesResponse struct {
 }
 
 // GetFeatures fetches the feature flags for the authenticated user
-func (c *HTTPClient) GetFeatures(ctx context.Context) (*FeaturesResponse, error) {
+func (c *VendorV3Client) GetFeatures(ctx context.Context) (*FeaturesResponse, error) {
 	var resp FeaturesResponse
 	if err := c.DoJSON(ctx, "GET", "/v1/user/features", http.StatusOK, nil, &resp); err != nil {
 		return nil, err

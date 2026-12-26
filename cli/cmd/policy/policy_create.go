@@ -7,7 +7,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -67,7 +67,7 @@ func (r *Commands) policyCreate(name, description, definitionFile string) error 
 
 	policy, err := r.KotsAPI.CreatePolicy(name, description, definition)
 	if err != nil {
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			return errors.New("creating policies requires an enterprise plan")
 		}
 		return errors.Wrap(err, "create policy")

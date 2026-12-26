@@ -13,7 +13,6 @@ import (
 
 	"github.com/replicatedhq/replicated/client"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/spf13/cobra"
 )
 
@@ -23,7 +22,6 @@ type Dependencies struct {
 	AppID        string
 	AppSlug      string
 	API          client.Client
-	PlatformAPI  *platformclient.HTTPClient
 	KotsAPI      *kotsclient.VendorV3Client
 	Stdin        io.Reader
 	Stdout       io.Writer
@@ -76,7 +74,7 @@ func (r *Dependencies) InitCompletionClient() error {
 		}
 		token = creds.APIToken
 	}
-	r.KotsAPI = &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(r.PlatformOrigin, token)}
+	r.KotsAPI = kotsclient.New(r.PlatformOrigin, token)
 	return nil
 }
 

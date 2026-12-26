@@ -10,7 +10,6 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -110,7 +109,7 @@ func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun(ctx context.
 
 func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(ctx context.Context, opts kotsclient.CreateClusterAddonObjectStoreOpts, waitDuration time.Duration) (*types.ClusterAddon, error) {
 	addon, err := r.KotsAPI.CreateClusterAddonObjectStore(opts)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}

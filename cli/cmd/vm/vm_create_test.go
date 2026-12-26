@@ -13,7 +13,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
@@ -53,9 +52,9 @@ func TestCreateAndWaitForVM_ForbiddenErrors(t *testing.T) {
 			}))
 			defer server.Close()
 
-			httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
+			httpClient := kotsclient.New(server.URL, "fake-api-key")
 			runner := &createOptions{Commands: New(&cmdutil.Dependencies{
-				KotsAPI: &kotsclient.VendorV3Client{HTTPClient: *httpClient},
+				KotsAPI: httpClient,
 			})}
 
 			_, err := runner.createAndWaitForVM(t.Context(), kotsclient.CreateVMOpts{
@@ -121,9 +120,9 @@ func TestCreateVM_OverlayFSRequestBody(t *testing.T) {
 			}))
 			defer server.Close()
 
-			httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
+			httpClient := kotsclient.New(server.URL, "fake-api-key")
 			runner := &createOptions{Commands: New(&cmdutil.Dependencies{
-				KotsAPI: &kotsclient.VendorV3Client{HTTPClient: *httpClient},
+				KotsAPI: httpClient,
 			})}
 
 			_, err := runner.createAndWaitForVM(t.Context(), kotsclient.CreateVMOpts{
@@ -152,7 +151,7 @@ func TestWaitForVMsChecksFreshStatus(t *testing.T) {
 		fmt.Fprint(w, `{"vm":{"id":"vm","status":"error"}}`)
 	}))
 	defer server.Close()
-	client := &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "token")}
+	client := kotsclient.New(server.URL, "token")
 	_, err := waitForVMs(t.Context(), client, []*types.VM{{ID: "vm", Status: types.VMStatusQueued}}, time.Second)
 	require.ErrorContains(t, err, "failed to provision")
 }

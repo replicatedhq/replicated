@@ -1,5 +1,5 @@
-// Package platformclient provides the shared HTTP transport for the Replicated Vendor API.
-package platformclient
+// Package kotsclient provides the shared HTTP transport for the Replicated Vendor API.
+package kotsclient
 
 import (
 	"bytes"
@@ -16,8 +16,6 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/version"
 )
-
-const apiOrigin = "https://api.replicated.com/vendor"
 
 var (
 	ErrForbidden = errors.New("the action is not allowed for the current user or team")
@@ -94,47 +92,30 @@ func (e ForbiddenError) Unwrap() error {
 	return ErrForbidden
 }
 
-type AppOptions struct {
-	Name string
+// VendorV3Client communicates with the Replicated vendor API.
+type VendorV3Client struct {
+	LinterOrigin string
+	DebugWriter  io.Writer
+	apiKey       string
+	apiOrigin    string
 }
 
-type ChannelOptions struct {
-	Name        string
-	Description string
-}
-
-// An HTTPClient communicates with the Replicated Vendor HTTP API.
-// TODO: rename this to client
-type HTTPClient struct {
-	apiKey    string
-	apiOrigin string
-}
-
-// New returns a new  HTTP client.
-func New(apiKey string) *HTTPClient {
-	return NewHTTPClient(apiOrigin, apiKey)
-}
-
-func NewHTTPClient(origin string, apiKey string) *HTTPClient {
-	c := &HTTPClient{
-		apiKey:    apiKey,
-		apiOrigin: origin,
-	}
-
-	return c
+// New returns a client for a vendor API origin.
+func New(origin, apiKey string) *VendorV3Client {
+	return &VendorV3Client{apiKey: apiKey, apiOrigin: origin}
 }
 
 // GetOrigin returns the API origin this client is configured to use
-func (c *HTTPClient) GetOrigin() string {
+func (c *VendorV3Client) GetOrigin() string {
 	return c.apiOrigin
 }
 
-func (c *HTTPClient) DoJSONWithoutUnmarshal(ctx context.Context, method string, path string, reqBody string) ([]byte, error) {
+func (c *VendorV3Client) DoJSONWithoutUnmarshal(ctx context.Context, method string, path string, reqBody string) ([]byte, error) {
 	return c.DoRawJSON(ctx, method, path, strings.NewReader(reqBody))
 }
 
 // DoRawJSON sends a JSON body and returns the response without unmarshaling it.
-func (c *HTTPClient) DoRawJSON(ctx context.Context, method string, path string, reqBody io.Reader) ([]byte, error) {
+func (c *VendorV3Client) DoRawJSON(ctx context.Context, method string, path string, reqBody io.Reader) ([]byte, error) {
 	endpoint := fmt.Sprintf("%s%s", c.apiOrigin, path)
 	if ctx == nil {
 		ctx = context.Background()
@@ -180,7 +161,7 @@ func (c *HTTPClient) DoRawJSON(ctx context.Context, method string, path string, 
 }
 
 // DoJSON makes the request, and respBody is a pointer to the struct that we should unmarshal the response into
-func (c *HTTPClient) DoJSON(ctx context.Context, method string, path string, successStatus int, reqBody interface{}, respBody interface{}) error {
+func (c *VendorV3Client) DoJSON(ctx context.Context, method string, path string, successStatus int, reqBody interface{}, respBody interface{}) error {
 	endpoint := fmt.Sprintf("%s%s", c.apiOrigin, path)
 	var buf bytes.Buffer
 	if reqBody != nil {
@@ -241,7 +222,7 @@ func (c *HTTPClient) DoJSON(ctx context.Context, method string, path string, suc
 	return nil
 }
 
-func (c *HTTPClient) setCommonHeaders(req *http.Request) error {
+func (c *VendorV3Client) setCommonHeaders(req *http.Request) error {
 	req.Header.Set("Authorization", c.apiKey)
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
@@ -309,7 +290,7 @@ func addGitHubActionsHeaders(req *http.Request) error {
 }
 
 // Minimal, simplified version of DoJSON for GET requests, just returns bytes
-func (c *HTTPClient) HTTPGet(path string, successStatus int) ([]byte, error) {
+func (c *VendorV3Client) HTTPGet(path string, successStatus int) ([]byte, error) {
 
 	endpoint := fmt.Sprintf("%s%s", c.apiOrigin, path)
 

@@ -11,7 +11,6 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
@@ -50,7 +49,7 @@ func TestChannelReleaseSequence(t *testing.T) {
 				}))
 				t.Cleanup(server.Close)
 				deps := &cmdutil.Dependencies{AppID: "app", Writer: tabwriter.NewWriter(&output, 0, 0, 1, ' ', 0)}
-				deps.API.KotsClient = &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")}
+				deps.API.KotsClient = kotsclient.New(server.URL, "test-token")
 				parent := New(deps).Register(&cobra.Command{})
 				cmd, _, err := parent.Find([]string{action})
 				require.NoError(t, err)

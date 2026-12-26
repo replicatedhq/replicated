@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -22,8 +21,7 @@ func Test_ClusterList(t *testing.T) {
 			clientFunc: func() (err error) {
 				u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-				api := platformclient.NewHTTPClient(u, "replicated-cli-tokens-sa-token")
-				client := realkotsclient.VendorV3Client{HTTPClient: *api}
+				client := realkotsclient.New(u, "replicated-cli-tokens-sa-token")
 
 				_, err = client.ListClusters(true, nil, nil)
 				assert.Nil(t, err)
@@ -37,8 +35,7 @@ func Test_ClusterList(t *testing.T) {
 			clientFunc: func() (err error) {
 				u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-				api := platformclient.NewHTTPClient(u, "replicated-cli-tokens-personal-token")
-				client := realkotsclient.VendorV3Client{HTTPClient: *api}
+				client := realkotsclient.New(u, "replicated-cli-tokens-personal-token")
 
 				_, err = client.ListClusters(true, nil, nil)
 				assert.Nil(t, err)

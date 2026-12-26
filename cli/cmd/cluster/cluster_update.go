@@ -3,7 +3,7 @@ package cluster
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -42,7 +42,7 @@ func (r *Commands) ensureUpdateClusterIDArg(cmd *cobra.Command, args []string) (
 		id = clusterID
 	} else if name != "" {
 		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			return "", cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 		} else if err != nil {
 			return "", errors.Wrap(err, "list clusters")

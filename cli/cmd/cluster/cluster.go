@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -154,12 +154,12 @@ func (r *Commands) getClusterIDFromArg(arg string) (string, error) {
 	}
 
 	cause := errors.Cause(err)
-	if cause != platformclient.ErrNotFound && cause != platformclient.ErrForbidden {
+	if cause != kotsclient.ErrNotFound && cause != kotsclient.ErrForbidden {
 		return "", errors.Wrap(err, "get cluster")
 	}
 
 	clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return "", errors.New(err.Error())
 		}
