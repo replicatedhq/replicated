@@ -5,8 +5,8 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strings"
 	"time"
@@ -23,7 +23,12 @@ import (
 	"github.com/replicatedhq/replicated/pkg/tools"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
+	"helm.sh/helm/v3/pkg/action"
 	"helm.sh/helm/v3/pkg/chart/loader"
+	"helm.sh/helm/v3/pkg/cli"
+	"helm.sh/helm/v3/pkg/downloader"
+	"helm.sh/helm/v3/pkg/getter"
+	"helm.sh/helm/v3/pkg/registry"
 )
 
 const (
@@ -40,14 +45,14 @@ your sequence.
 
 If no flags are provided, the command will automatically use the configuration from
 .replicated file in the current directory (or parent directories). The config should
-specify charts and manifests to include. Charts will be automatically packaged using
-helm, and manifests will be collected using glob patterns.`,
+specify charts and manifests to include. Charts are packaged automatically without
+requiring the Helm CLI. Manifests are collected using glob patterns.`,
 		Example: `# .replicated config:
 appSlug: "my-app"
-  charts:
-    - path: ./chart
-  manifests:
-    - ./manifests/*.yaml
+charts:
+  - path: ./chart
+manifests:
+  - ./manifests/*.yaml
 
 # With this config, simply run:
 replicated release create --version 1.0.0 --promote-to Unstable
@@ -695,61 +700,40 @@ func isSupportedExt(ext string) bool {
 	}
 }
 
-// packageChart runs helm dependency update and helm package on a chart directory
-// Returns the path to the packaged .tgz file
+// packageChart updates dependencies and saves the archive beside Chart.yaml.
 func packageChart(chartPath string) (string, error) {
-	absChartPath, err := filepath.Abs(chartPath)
+	dir, err := filepath.Abs(chartPath)
 	if err != nil {
 		return "", errors.Wrapf(err, "resolve absolute path for chart %s", chartPath)
 	}
 
-	// Check if chartPath is a directory containing Chart.yaml
-	chartYAMLPath := filepath.Join(absChartPath, "Chart.yaml")
-	if _, err := os.Stat(chartYAMLPath); err != nil {
-		return "", errors.Wrapf(err, "chart directory %s must contain Chart.yaml", chartPath)
-	}
-
-	// Run helm dependency update
-	depCmd := exec.Command("helm", "dependency", "update")
-	depCmd.Dir = absChartPath
-	depOutput, err := depCmd.CombinedOutput()
+	settings := cli.New()
+	// Keep dependency progress out of the release output, including JSON.
+	registryClient, err := registry.NewClient(
+		registry.ClientOptDebug(settings.Debug),
+		registry.ClientOptEnableCache(true),
+		registry.ClientOptWriter(io.Discard),
+		registry.ClientOptCredentialsFile(settings.RegistryConfig),
+	)
 	if err != nil {
-		return "", errors.Wrapf(err, "helm dependency update failed in %s: %s", chartPath, string(depOutput))
+		return "", errors.Wrap(err, "initialize Helm registry client")
+	}
+	manager := downloader.Manager{
+		Out:              io.Discard,
+		ChartPath:        dir,
+		Getters:          getter.All(settings),
+		RegistryClient:   registryClient,
+		RepositoryConfig: settings.RepositoryConfig,
+		RepositoryCache:  settings.RepositoryCache,
+		Debug:            settings.Debug,
+	}
+	if err := manager.Update(); err != nil {
+		return "", errors.Wrapf(err, "update chart dependencies in %s", chartPath)
 	}
 
-	// Run helm package to create .tgz in the chart directory
-	pkgCmd := exec.Command("helm", "package", ".")
-	pkgCmd.Dir = absChartPath
-	pkgOutput, err := pkgCmd.CombinedOutput()
-	if err != nil {
-		return "", errors.Wrapf(err, "helm package failed in %s: %s", chartPath, string(pkgOutput))
-	}
-
-	// Parse output to find the packaged .tgz filename
-	// Output format: "Successfully packaged chart and saved it to: /path/to/chart-version.tgz"
-	outputStr := string(pkgOutput)
-	lines := strings.Split(outputStr, "\n")
-	var tgzPath string
-	for _, line := range lines {
-		if strings.Contains(line, "Successfully packaged chart") && strings.Contains(line, ".tgz") {
-			parts := strings.Split(line, ": ")
-			if len(parts) >= 2 {
-				tgzPath = strings.TrimSpace(parts[len(parts)-1])
-				break
-			}
-		}
-	}
-
-	if tgzPath == "" {
-		return "", errors.Errorf("could not determine packaged chart path from helm output: %s", outputStr)
-	}
-
-	// Verify the file exists
-	if _, err := os.Stat(tgzPath); err != nil {
-		return "", errors.Wrapf(err, "packaged chart file not found at %s", tgzPath)
-	}
-
-	return tgzPath, nil
+	packager := action.NewPackage()
+	packager.Destination = dir
+	return packager.Run(dir, nil)
 }
 
 // collectManifests resolves glob patterns and returns a list of manifest file paths
