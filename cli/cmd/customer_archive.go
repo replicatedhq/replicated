@@ -37,7 +37,10 @@ replicated customer archive cus_abcdef123456 cus_xyz9876543210
 replicated customer archive --app myapp "Acme Inc"`,
 		Args: func(cmd *cobra.Command, args []string) error {
 			// the hidden --customer flag can be used in place of args
-			if customer != "" {
+			if cmd.Flags().Changed("customer") {
+				if customer == "" || len(args) != 0 {
+					return errors.New("provide customer arguments or a non-empty --customer, exclusively")
+				}
 				return nil
 			}
 			return cobra.MinimumNArgs(1)(cmd, args)

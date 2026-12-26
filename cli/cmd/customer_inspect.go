@@ -16,7 +16,7 @@ func (r *runners) InitCustomersInspectCommand(parent *cobra.Command) *cobra.Comm
 		customer string
 	)
 	cmd := &cobra.Command{
-		Use:   "inspect [flags]",
+		Use:   "inspect CUSTOMER",
 		Short: "Show detailed information about a specific customer",
 		Long: `The inspect command provides comprehensive details about a customer.
 
@@ -24,27 +24,25 @@ func (r *runners) InitCustomersInspectCommand(parent *cobra.Command) *cobra.Comm
 	including their assigned channels, registry information, and other relevant attributes.
 	It's useful for getting an in-depth view of a customer's configuration and status.
 
-	You must specify the customer using either their name or ID with the --customer flag.`,
+	You must specify the customer using either their name or ID.`,
 		Example: `# Inspect a customer by ID
-replicated customer inspect --customer cus_abcdef123456
+replicated customer inspect cus_abcdef123456
 
 # Inspect a customer by name
-replicated customer inspect --customer "Acme Inc"
+replicated customer inspect "Acme Inc"
 
 # Inspect a customer and output in JSON format
-replicated customer inspect --customer cus_abcdef123456 --output json
+replicated customer inspect cus_abcdef123456 --output json
 
 # Inspect a customer for a specific app (if you have multiple apps)
-replicated customer inspect --app myapp --customer "Acme Inc"`,
+replicated customer inspect --app myapp "Acme Inc"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.inspectCustomer(cmd, customer)
 		},
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
-	cmd.Flags().StringVar(&customer, "customer", "", "The Customer Name or ID")
-
-	cmd.MarkFlagRequired("customer")
+	bindCustomerSelector(cmd, &customer)
 
 	return cmd
 }

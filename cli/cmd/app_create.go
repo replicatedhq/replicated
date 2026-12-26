@@ -17,7 +17,7 @@ type createAppOpts struct {
 func (r *runners) InitAppCreate(parent *cobra.Command) *cobra.Command {
 	opts := createAppOpts{}
 	cmd := &cobra.Command{
-		Use:   "create NAME",
+		Use:   "create --name NAME",
 		Short: "Create a new application",
 		Long: `Create a new application in your Replicated account.
 
@@ -25,25 +25,27 @@ This command allows you to initialize a new application that can be distributed
 and managed using the KOTS platform. When you create a new app, it will be set up
 with default configurations, which you can later customize.
 
-The NAME argument is required and will be used as the application's name.`,
+The --name flag is required and will be used as the application's name.`,
 		Example: `# Create a new app named "My App"
-replicated app create "My App"
+replicated app create --name "My App"
 
 # Create a new app and output the result in JSON format
-replicated app create "Another App" --output json
+replicated app create --name "Another App" --output json
 
 # Create a new app with a specific name and view details in table format
-replicated app create "Custom App" --output table`,
-		Args: cobra.ExactArgs(1),
+replicated app create --name "Custom App" --output table`,
+		Args: cobra.NoArgs,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if len(args) != 1 {
+			if opts.name == "" {
 				return errors.New("missing app name")
 			}
-			opts.name = args[0]
+
 			return r.createApp(cmd.Context(), cmd, opts)
 		},
 		SilenceUsage: true,
 	}
+	cmd.Flags().StringVar(&opts.name, "name", "", "Application name")
+	cmd.MarkFlagRequired("name")
 	parent.AddCommand(cmd)
 	return cmd
 }
