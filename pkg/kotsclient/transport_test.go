@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
@@ -202,4 +204,27 @@ func TestResponseBodyToErrorMessage(t *testing.T) {
 			require.Equal(t, tt.want, responseBodyToErrorMessage([]byte(tt.body)))
 		})
 	}
+}
+
+func TestVendorRequestsUseConfiguredOriginAndAuthorization(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		if req.Header.Get("Authorization") != "test-token" {
+			t.Error("missing or unexpected Authorization header")
+		}
+		switch req.URL.Path {
+		case "/vendor/v1/user/features", "/vendor/v3/apps", "/vendor/v3/vm/xyz":
+			fmt.Fprint(w, "{}")
+		default:
+			t.Errorf("unexpected path %q", req.URL.Path)
+			http.NotFound(w, req)
+		}
+	}))
+	defer server.Close()
+	client := New(server.URL+"/vendor", "test-token")
+	_, err := client.GetFeatures(t.Context())
+	require.NoError(t, err)
+	_, err = client.DoJSONWithoutUnmarshal(t.Context(), http.MethodGet, "/v3/apps", "")
+	require.NoError(t, err)
+	_, err = client.GetVM("xyz")
+	require.NoError(t, err)
 }
