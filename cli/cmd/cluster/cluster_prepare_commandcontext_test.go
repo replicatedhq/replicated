@@ -23,10 +23,10 @@ func TestClusterPrepareUsesCommandContext(t *testing.T) {
 	if !strings.Contains(content, `exec.CommandContext(ctx, installScript.Name())`) {
 		t.Fatal("installKotsCLI must use exec.CommandContext for the kots install script")
 	}
-	if strings.Contains(content, `exec.CommandContext(cmd.Context(),kotCLI, "install"`) {
+	if strings.Contains(content, `exec.Command(kotCLI, "install"`) {
 		t.Fatal("installKotsApp must not use context-less exec.Command for kots install")
 	}
-	if strings.Contains(content, `exec.CommandContext(cmd.Context(),installScript.Name())`) {
+	if strings.Contains(content, `exec.Command(installScript.Name())`) {
 		t.Fatal("installKotsCLI must not use context-less exec.Command for the install script")
 	}
 }
