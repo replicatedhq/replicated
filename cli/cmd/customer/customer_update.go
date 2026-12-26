@@ -236,7 +236,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 		updateOpts.Email = &opts.Email
 	}
 
-	currentCustomer, err := r.ResolveCustomer(opts.CustomerID, false)
+	currentCustomer, err := r.ResolveCustomer(r.API, opts.CustomerID, false)
 	if err != nil {
 		return err
 	}

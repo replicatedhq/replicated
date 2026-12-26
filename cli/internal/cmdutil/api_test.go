@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"context"
+	"io"
 	"strings"
 	"testing"
 )
@@ -51,8 +52,7 @@ func TestNormalizeAPIPath(t *testing.T) {
 func TestDoAPIRequestRejectsUnsupportedVersion(t *testing.T) {
 	t.Parallel()
 
-	r := &Dependencies{}
-	err := r.DoAPIRequest(context.Background(), "GET", "/v9/apps", "")
+	err := DoAPIRequest(context.Background(), nil, io.Discard, "GET", "/v9/apps", "")
 	if err == nil {
 		t.Fatal("expected error for unsupported API version")
 	}
@@ -64,8 +64,7 @@ func TestDoAPIRequestRejectsUnsupportedVersion(t *testing.T) {
 func TestDoAPIRequestRequiresClient(t *testing.T) {
 	t.Parallel()
 
-	r := &Dependencies{}
-	err := r.DoAPIRequest(context.Background(), "GET", "/v1/apps", "")
+	err := DoAPIRequest(context.Background(), nil, io.Discard, "GET", "/v1/apps", "")
 	if err == nil {
 		t.Fatal("expected error when platformAPI is nil")
 	}

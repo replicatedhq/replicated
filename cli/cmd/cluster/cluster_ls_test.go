@@ -50,9 +50,7 @@ func TestListClusters_ForbiddenErrors(t *testing.T) {
 			defer server.Close()
 
 			httpClient := api.New(server.URL, "fake-api-key")
-			runner := &lsOptions{Commands: New(&cmdutil.Dependencies{
-				API: httpClient,
-			})}
+			runner := &lsOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{API: httpClient}, &cmdutil.Application{})}
 
 			err := runner.listClusters(nil, nil)
 			require.Error(t, err)

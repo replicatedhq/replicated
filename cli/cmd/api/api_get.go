@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/spf13/cobra"
 )
 
@@ -27,5 +28,5 @@ replicated api get /v3/app/APP_ID/channels`,
 }
 
 func (r *Commands) apiGet(cmd *cobra.Command, args []string) error {
-	return r.DoAPIRequest(cmd.Context(), "GET", args[0], "")
+	return cmdutil.DoAPIRequest(cmd.Context(), r.API, r.Stdout, "GET", args[0], "")
 }

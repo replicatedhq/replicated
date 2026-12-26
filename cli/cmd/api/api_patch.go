@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/spf13/cobra"
 )
 
@@ -35,5 +36,5 @@ prefix). Supported versions are /v1, /v2, and /v3. Do not include the host.`,
 }
 
 func (r *patchOptions) apiPatch(cmd *cobra.Command, args []string) error {
-	return r.DoAPIRequest(cmd.Context(), "PATCH", args[0], r.Body)
+	return cmdutil.DoAPIRequest(cmd.Context(), r.API, r.Stdout, "PATCH", args[0], r.Body)
 }

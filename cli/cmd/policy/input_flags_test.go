@@ -11,7 +11,7 @@ import (
 
 func TestFileFlagAliases(t *testing.T) {
 	for _, key := range []string{"--definition", "--file", "-f"} {
-		r := New(&cmdutil.Dependencies{Stdin: strings.NewReader("{}")})
+		r := New(&cmdutil.IOStreams{Stdin: strings.NewReader("{}")}, &cmdutil.Remote{})
 		cmd := r.InitPolicyCreate(&cobra.Command{})
 		require.NoError(t, cmd.ParseFlags([]string{key, "-", "--name", "test"}))
 		require.NoError(t, cmd.ValidateRequiredFlags())

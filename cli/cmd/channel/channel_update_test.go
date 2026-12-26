@@ -10,7 +10,7 @@ import (
 
 func TestChannelUpdateRequiresExplicitSetting(t *testing.T) {
 	parent := &cobra.Command{Use: "channel"}
-	(New(&cmdutil.Dependencies{})).InitChannelUpdate(parent)
+	(New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{})).InitChannelUpdate(parent)
 	c := parent.Commands()[0]
 	require.Error(t, c.ValidateRequiredFlags())
 	require.NoError(t, c.ParseFlags([]string{"--semantic-versioning=false"}))

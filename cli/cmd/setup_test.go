@@ -27,8 +27,8 @@ func TestLocalSetupAvoidsCacheAndCredentials(t *testing.T) {
 	root.SetArgs([]string{"release", "lint", "--help"})
 	require.NoError(t, root.Execute())
 
-	deps := &cmdutil.Dependencies{}
-	cmd, _, err := New(deps).Root().Find([]string{"release", "lint"})
+	deps := &Commands{}
+	cmd, _, err := deps.Root().Find([]string{"release", "lint"})
 	require.NoError(t, err)
 	require.NoError(t, cmd.PreRunE(cmd, nil))
 	require.Nil(t, deps.Cache)
@@ -80,8 +80,8 @@ func TestResourceRequirements(t *testing.T) {
 func TestClusterAndPreviewSetup(t *testing.T) {
 	t.Setenv("HOME", t.TempDir())
 	t.Setenv("REPLICATED_OUTPUT", "table")
-	deps := &cmdutil.Dependencies{Stderr: io.Discard}
-	root := New(deps).Root()
+	deps := &Commands{IOStreams: cmdutil.IOStreams{Stderr: io.Discard}}
+	root := deps.Root()
 	deps.Token = "test"
 	preview, _, err := root.Find([]string{"enterprise-portal", "preview"})
 	require.NoError(t, err)
@@ -93,4 +93,19 @@ func TestClusterAndPreviewSetup(t *testing.T) {
 	require.NotNil(t, list.PreRunE)
 	require.NoError(t, list.PreRunE(list, nil))
 	require.NotNil(t, deps.API)
+}
+
+func TestCompletionReusesCommandClient(t *testing.T) {
+	deps := &Commands{}
+	deps.PlatformOrigin = "https://api.example.test"
+	deps.Root()
+	deps.Token = "token"
+	require.NoError(t, deps.InitCompletionClient())
+	client := deps.API
+	require.NotNil(t, client)
+	require.Equal(t, deps.PlatformOrigin, client.GetOrigin())
+	require.NoError(t, deps.setupAPI())
+	require.Same(t, client, deps.API)
+	require.Nil(t, deps.Cache)
+	require.Error(t, (&cmdutil.Remote{}).InitCompletionClient())
 }

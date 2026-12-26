@@ -166,7 +166,7 @@ func TestGetVMEndpoint(t *testing.T) {
 			defer server.Close()
 
 			var buf bytes.Buffer
-			runner := New(&cmdutil.Dependencies{API: apiClient, Stdout: &buf})
+			runner := New(&cmdutil.IOStreams{Stdout: &buf}, &cmdutil.Remote{API: apiClient})
 			err := runner.getVMEndpoint(tc.vmID, tc.endpointType, tc.username)
 			output := buf.String()
 

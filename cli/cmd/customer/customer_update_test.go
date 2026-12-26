@@ -46,13 +46,7 @@ func TestCustomerUpdateChannelOnlyUsesPatchWithoutOptionalFields(t *testing.T) {
 	defer server.Close()
 
 	api := api.New(server.URL, "fake-api-key")
-	r := New(&cmdutil.Dependencies{
-		AppID: "app-id",
-
-		API:          api,
-		OutputFormat: "json",
-		Writer:       tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
-	})
+	r := New(&cmdutil.IOStreams{OutputFormat: "json", Writer: tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0)}, &cmdutil.Remote{API: api}, &cmdutil.Application{AppID: "app-id"})
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	updateCmd := r.InitCustomerUpdateCommand(parent)
@@ -81,13 +75,7 @@ func TestCustomerUpdateNameOnlyDoesNotRequireChannel(t *testing.T) {
 	defer server.Close()
 
 	api := api.New(server.URL, "fake-api-key")
-	r := New(&cmdutil.Dependencies{
-		AppID: "app-id",
-
-		API:          api,
-		OutputFormat: "json",
-		Writer:       tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
-	})
+	r := New(&cmdutil.IOStreams{OutputFormat: "json", Writer: tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0)}, &cmdutil.Remote{API: api}, &cmdutil.Application{AppID: "app-id"})
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	updateCmd := r.InitCustomerUpdateCommand(parent)
@@ -99,9 +87,7 @@ func TestCustomerUpdateNameOnlyDoesNotRequireChannel(t *testing.T) {
 }
 
 func TestCustomerUpdateRequiresAChangedField(t *testing.T) {
-	r := New(&cmdutil.Dependencies{
-		AppID: "app-id",
-	})
+	r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{AppID: "app-id"})
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	updateCmd := r.InitCustomerUpdateCommand(parent)
@@ -138,13 +124,7 @@ func TestCustomerUpdateExpiresAt(t *testing.T) {
 			}))
 			defer server.Close()
 
-			r := New(&cmdutil.Dependencies{
-				AppID: "app-id",
-
-				API:          api.New(server.URL, "fake-api-key"),
-				OutputFormat: "json",
-				Writer:       tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
-			})
+			r := New(&cmdutil.IOStreams{OutputFormat: "json", Writer: tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0)}, &cmdutil.Remote{API: api.New(server.URL, "fake-api-key")}, &cmdutil.Application{AppID: "app-id"})
 
 			parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 			updateCmd := r.InitCustomerUpdateCommand(parent)
@@ -158,9 +138,7 @@ func TestCustomerUpdateExpiresAt(t *testing.T) {
 }
 
 func TestCustomerUpdateExpiresAtInvalid(t *testing.T) {
-	r := New(&cmdutil.Dependencies{
-		AppID: "app-id",
-	})
+	r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{AppID: "app-id"})
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	updateCmd := r.InitCustomerUpdateCommand(parent)
@@ -172,9 +150,7 @@ func TestCustomerUpdateExpiresAtInvalid(t *testing.T) {
 }
 
 func TestCustomerUpdateExpiresAtTestLicenseLimit(t *testing.T) {
-	r := New(&cmdutil.Dependencies{
-		AppID: "app-id",
-	})
+	r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{AppID: "app-id"})
 
 	parent := r.InitCustomersCommand(&cobra.Command{Use: "replicated"})
 	updateCmd := r.InitCustomerUpdateCommand(parent)
@@ -187,9 +163,7 @@ func TestCustomerUpdateExpiresAtTestLicenseLimit(t *testing.T) {
 }
 
 func TestCustomerUpdateExpiresFlagsMutuallyExclusive(t *testing.T) {
-	r := New(&cmdutil.Dependencies{
-		AppID: "app-id",
-	})
+	r := New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{AppID: "app-id"})
 
 	root := &cobra.Command{Use: "replicated"}
 	parent := r.InitCustomersCommand(root)

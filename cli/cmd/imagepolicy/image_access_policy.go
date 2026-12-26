@@ -9,6 +9,7 @@ import (
 	"os"
 	"strings"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/spf13/cobra"
 )
 
@@ -123,7 +124,7 @@ func (r *Commands) getCustomerImageAccessPolicy(cmd *cobra.Command, selector str
 	if !r.HasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
-	resolved, err := r.ResolveCustomer(selector, false)
+	resolved, err := r.ResolveCustomer(r.API, selector, false)
 	if err != nil {
 		return err
 	}
@@ -175,14 +176,14 @@ func (r *Commands) setAppImageAccessPolicy(cmd *cobra.Command, filename string) 
 	if err != nil {
 		return err
 	}
-	return r.DoAPIRequest(cmd.Context(), http.MethodPut, path, string(body))
+	return cmdutil.DoAPIRequest(cmd.Context(), r.API, r.Stdout, http.MethodPut, path, string(body))
 }
 
 func (r *Commands) setCustomerImageAccessPolicy(cmd *cobra.Command, selector, filename string) error {
 	if !r.HasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
-	resolved, err := r.ResolveCustomer(selector, false)
+	resolved, err := r.ResolveCustomer(r.API, selector, false)
 	if err != nil {
 		return err
 	}
@@ -211,14 +212,14 @@ func (r *Commands) setCustomerImageAccessPolicy(cmd *cobra.Command, selector, fi
 	if _, err := r.API.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, ""); err != nil {
 		return fmt.Errorf("verify customer app: %w", err)
 	}
-	return r.DoAPIRequest(cmd.Context(), http.MethodPatch, "/v3/customer/"+customerID, string(body))
+	return cmdutil.DoAPIRequest(cmd.Context(), r.API, r.Stdout, http.MethodPatch, "/v3/customer/"+customerID, string(body))
 }
 
 func (r *Commands) clearCustomerImageAccessPolicy(cmd *cobra.Command, selector string) error {
 	if !r.HasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
-	resolved, err := r.ResolveCustomer(selector, false)
+	resolved, err := r.ResolveCustomer(r.API, selector, false)
 	if err != nil {
 		return err
 	}
@@ -230,5 +231,5 @@ func (r *Commands) clearCustomerImageAccessPolicy(cmd *cobra.Command, selector s
 	if _, err := r.API.DoJSONWithoutUnmarshal(cmd.Context(), http.MethodGet, path, ""); err != nil {
 		return fmt.Errorf("verify customer app: %w", err)
 	}
-	return r.DoAPIRequest(cmd.Context(), http.MethodPatch, "/v3/customer/"+customerID, `{"image_access_policy":null}`)
+	return cmdutil.DoAPIRequest(cmd.Context(), r.API, r.Stdout, http.MethodPatch, "/v3/customer/"+customerID, `{"image_access_policy":null}`)
 }

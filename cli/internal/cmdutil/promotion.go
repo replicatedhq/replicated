@@ -11,7 +11,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func (r *Dependencies) GitSHABranch() (sha string, branch string, dirty bool, err error) {
+func GitSHABranch() (sha string, branch string, dirty bool, err error) {
 	path := "."
 	rev := "HEAD"
 	repository, err := git.PlainOpenWithOptions(path, &git.PlainOpenOptions{DetectDotGit: true})
@@ -47,7 +47,7 @@ func (r *Dependencies) GitSHABranch() (sha string, branch string, dirty bool, er
 	return h.String()[0:7], branchName, !status.IsClean(), nil
 }
 
-func (r *Dependencies) GetOrCreateChannelForPromotion(channelName string, createIfAbsent bool) (string, error) {
+func (r *Application) GetOrCreateChannelForPromotion(client *api.Client, channelName string, createIfAbsent bool) (string, error) {
 	description := "" // todo: do we want a flag for the desired channel description
 
 	opts := api.GetOrCreateChannelOptions{
@@ -56,7 +56,7 @@ func (r *Dependencies) GetOrCreateChannelForPromotion(channelName string, create
 		Description:    description,
 		CreateIfAbsent: createIfAbsent,
 	}
-	channel, err := r.API.GetOrCreateChannelByName(opts)
+	channel, err := client.GetOrCreateChannelByName(opts)
 	if err != nil {
 		return "", errors.Wrapf(err, "get-or-create channel %q", channelName)
 	}

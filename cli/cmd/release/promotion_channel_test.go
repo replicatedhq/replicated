@@ -11,7 +11,7 @@ import (
 func TestPromotionChannel(t *testing.T) {
 	for _, args := range [][]string{{"1", "Stable"}, {"1", "-c", "Stable"}, {"1", "--channel", "Stable"}, {"1", "Stable", "--channel", "Other"}, {"1"}} {
 		parent := &cobra.Command{Use: "release"}
-		(New(&cmdutil.Dependencies{})).InitReleasePromote(parent)
+		(New(&cmdutil.IOStreams{}, &cmdutil.Remote{}, &cmdutil.Application{})).InitReleasePromote(parent)
 		c := parent.Commands()[0]
 		require.NoError(t, c.ParseFlags(args))
 		got, err := promotionChannel(c, c.Flags().Args())

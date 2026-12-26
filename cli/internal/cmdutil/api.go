@@ -3,9 +3,11 @@ package cmdutil
 import (
 	"context"
 	"fmt"
+	"io"
 	"strings"
 
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/pkg/api"
 )
 
 // normalizeAPIPath ensures the path starts with "/" and returns the version
@@ -42,21 +44,21 @@ func normalizeAPIPath(raw string) (path string, version string, err error) {
 
 // DoAPIRequest performs a raw JSON HTTP call against the vendor API origin and
 // writes the response body to stdout. Supports v1, v2, and v3 paths.
-func (r *Dependencies) DoAPIRequest(ctx context.Context, method, rawPath, body string) error {
+func DoAPIRequest(ctx context.Context, client *api.Client, out io.Writer, method, rawPath, body string) error {
 	path, _, err := normalizeAPIPath(rawPath)
 	if err != nil {
 		return err
 	}
 
-	if r.API == nil {
+	if client == nil {
 		return errors.New("API client is not configured")
 	}
 
-	response, err := r.API.DoJSONWithoutUnmarshal(ctx, method, path, body)
+	response, err := client.DoJSONWithoutUnmarshal(ctx, method, path, body)
 	if err != nil {
 		return err
 	}
 
-	fmt.Fprintf(r.Stdout, "%s", response)
-	return nil
+	_, err = fmt.Fprintf(out, "%s", response)
+	return err
 }

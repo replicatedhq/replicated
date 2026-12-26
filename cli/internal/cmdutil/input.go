@@ -10,7 +10,7 @@ import (
 	"github.com/spf13/pflag"
 )
 
-func (r *Dependencies) ReadInput(path string) ([]byte, error) {
+func (r *IOStreams) ReadInput(path string) ([]byte, error) {
 	if path == "-" {
 		return io.ReadAll(r.Stdin)
 	}
@@ -31,7 +31,7 @@ func InputAliases(cmd *cobra.Command) {
 	})
 }
 
-func (r *Dependencies) AddBodyFile(cmd *cobra.Command, body *string) {
+func (r *IOStreams) AddBodyFile(cmd *cobra.Command, body *string) {
 	path := cmd.Flags().StringP("file", "f", "", "Request body file or - for stdin")
 	cmd.MarkFlagsMutuallyExclusive("body", "file")
 	run := cmd.RunE
@@ -49,7 +49,7 @@ func (r *Dependencies) AddBodyFile(cmd *cobra.Command, body *string) {
 
 // Stage just the requested manifest so sibling files cannot enter the upload.
 // The caller removes the temporary directory after linting and packaging.
-func (r *Dependencies) StageManifest(path string) (string, error) {
+func (r *IOStreams) StageManifest(path string) (string, error) {
 	name := filepath.Base(path)
 	if path == "-" {
 		name = "manifest.yaml"
@@ -72,7 +72,7 @@ func (r *Dependencies) StageManifest(path string) (string, error) {
 	return dir, nil
 }
 
-func (r *Dependencies) AddManifestFile(cmd *cobra.Command, target *string, run func(*cobra.Command, []string) error) {
+func (r *IOStreams) AddManifestFile(cmd *cobra.Command, target *string, run func(*cobra.Command, []string) error) {
 	file := cmd.Flags().StringP("file", "f", "", "Single YAML manifest or - for stdin")
 	cmd.MarkFlagsMutuallyExclusive("file", "dir", "chart")
 	cmd.RunE = func(cmd *cobra.Command, args []string) error {

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/spf13/cobra"
 )
 
@@ -36,5 +37,5 @@ replicated api post /v3/app -b '{"name":"My App"}'`,
 }
 
 func (r *postOptions) apiPost(cmd *cobra.Command, args []string) error {
-	return r.DoAPIRequest(cmd.Context(), "POST", args[0], r.Body)
+	return cmdutil.DoAPIRequest(cmd.Context(), r.API, r.Stdout, "POST", args[0], r.Body)
 }
