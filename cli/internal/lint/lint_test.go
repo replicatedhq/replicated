@@ -1,4 +1,4 @@
-package release
+package lint
 
 import (
 	"bytes"
@@ -11,11 +11,8 @@ import (
 	"testing"
 	"text/tabwriter"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/replicatedhq/replicated/pkg/lint2"
 	"github.com/replicatedhq/replicated/pkg/tools"
-	"github.com/spf13/cobra"
 )
 
 // getTestDataPath returns the absolute path to a test data file or directory.
@@ -27,7 +24,7 @@ func getTestDataPath(t *testing.T, relPath string) string {
 		t.Fatalf("failed to get working directory: %v", err)
 	}
 
-	// Navigate from cli/cmd/release/ to project root
+	// Navigate from cli/internal/lint/ to project root
 	projectRoot := filepath.Join(cwd, "..", "..", "..")
 	absPath := filepath.Join(projectRoot, relPath)
 
@@ -113,9 +110,9 @@ func TestLint_VerboseFlag(t *testing.T) {
 			buf := new(bytes.Buffer)
 			w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-			r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+			r := &Options{
 				Writer: w,
-			}),
+
 				Verbose: tt.verbose,
 			}
 
@@ -276,9 +273,9 @@ func TestExtractAndDisplayImagesFromConfig_MultipleCharts(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer: w,
-	}),
+
 		Verbose: true,
 	}
 
@@ -370,19 +367,15 @@ repl-lint:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "json",
-	}),
+
 		Verbose: false, // Test without verbose - versions should still be in JSON
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	// We might get lint errors, but we should still get output
 	// Ignore the error and check the output
 
@@ -484,19 +477,15 @@ repl-lint:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "json",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	_ = r.runLint(cmd, []string{}) // Ignore error, we care about the output
+	_ = r.RunLocal(context.Background()) // Ignore error, we care about the output
 
 	w.Flush()
 	jsonOutput := buf.String()
@@ -658,19 +647,15 @@ func TestLint_ChartValidationError(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command - should fail
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err == nil {
 		t.Fatal("expected validation error, got nil")
 	}
@@ -710,19 +695,15 @@ func TestLint_ChartValidationWarning(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command - should succeed
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	// Note: err might be non-nil due to disabled linters not running
 	// We care about the output showing the warning
 
@@ -773,19 +754,15 @@ repl-lint:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command - should fail early
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err == nil {
 		t.Fatal("expected error when charts configured but no manifests, got nil")
 	}
@@ -827,19 +804,15 @@ func TestLint_AutodiscoveryWithMixedManifests(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 
 	// EXPECTED (after fix): Should succeed
 	// ACTUAL (before fix): Fails with "file does not contain kind: SupportBundle"
@@ -901,19 +874,15 @@ func TestLint_AutodiscoveryEmptyProject(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 
 	// Should succeed with message about no resources
 	if err != nil {
@@ -990,19 +959,15 @@ spec:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command - should fail validation
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err == nil {
 		t.Fatal("expected validation error for chart without HelmChart manifest, got nil")
 	}
@@ -1085,19 +1050,15 @@ spec:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error with multiple charts: %v", err)
 	}
@@ -1143,19 +1104,15 @@ func TestLint_AutodiscoveryHiddenDirectories(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1196,19 +1153,15 @@ func TestLint_AutodiscoveryBothYamlExtensions(t *testing.T) {
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1334,19 +1287,15 @@ description: Chart NOT in parent config
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1460,19 +1409,15 @@ spec:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1622,19 +1567,15 @@ manifests:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1733,19 +1674,15 @@ description: Should NOT be discovered
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
@@ -1830,19 +1767,15 @@ spec:
 	buf := new(bytes.Buffer)
 	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{
+	r := &Options{
 		Writer:       w,
 		OutputFormat: "table",
-	}),
+
 		Verbose: false,
 	}
 
-	// Create a mock command with context
-	cmd := &cobra.Command{}
-	cmd.SetContext(context.Background())
-
 	// Run the lint command
-	err = r.runLint(cmd, []string{})
+	err = r.RunLocal(context.Background())
 	if err != nil {
 		t.Fatalf("unexpected error: %v", err)
 	}
