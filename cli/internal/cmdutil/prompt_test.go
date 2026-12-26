@@ -5,6 +5,7 @@ import (
 	"os"
 	"testing"
 
+	"github.com/creack/pty"
 	"github.com/manifoldco/promptui"
 )
 
@@ -42,17 +43,37 @@ func TestEnsureInteractiveWithoutCI(t *testing.T) {
 	if err := os.Unsetenv("CI"); err != nil {
 		t.Fatal(err)
 	}
-	deps := &Dependencies{}
-	unset := deps.EnsureInteractive()
-	if unset != nil && !errors.Is(unset, errNonInteractive) {
-		t.Fatalf("unexpected error with CI unset: %v", unset)
-	}
 
-	// Stdin varies across runners. An empty CI value must behave the same
-	// as an absent one for the same stdin.
-	t.Setenv("CI", "")
-	empty := deps.EnsureInteractive()
-	if !errors.Is(empty, unset) {
-		t.Fatalf("CI empty returned %v, CI unset returned %v", empty, unset)
+	check := func(t *testing.T, stdin *os.File, want error) {
+		t.Helper()
+		originalStdin := os.Stdin
+		os.Stdin = stdin
+		defer func() { os.Stdin = originalStdin }()
+		deps := &Dependencies{}
+		if got := deps.EnsureInteractive(); !errors.Is(got, want) {
+			t.Fatalf("CI unset: got %v, want %v", got, want)
+		}
+		t.Setenv("CI", "")
+		if got := deps.EnsureInteractive(); !errors.Is(got, want) {
+			t.Fatalf("CI empty: got %v, want %v", got, want)
+		}
 	}
+	t.Run("pipe", func(t *testing.T) {
+		reader, writer, err := os.Pipe()
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer reader.Close()
+		defer writer.Close()
+		check(t, reader, errNonInteractive)
+	})
+	t.Run("terminal", func(t *testing.T) {
+		master, tty, err := pty.Open()
+		if err != nil {
+			t.Skipf("pseudoterminal unavailable: %v", err)
+		}
+		defer master.Close()
+		defer tty.Close()
+		check(t, tty, nil)
+	})
 }
