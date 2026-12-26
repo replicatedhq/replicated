@@ -63,9 +63,7 @@ func (r *addQuayOptions) registryAddQuay(cmd *cobra.Command, args []string) erro
 
 	addRegistryRequest.SkipValidation, _ = cmd.Flags().GetBool("skip-validation")
 
-	kotsRestClient := kotsclient.VendorV3Client{HTTPClient: *r.PlatformAPI}
-
-	registry, err := kotsRestClient.AddKOTSRegistry(addRegistryRequest)
+	registry, err := r.KotsAPI.AddKOTSRegistry(addRegistryRequest)
 	if err != nil {
 		return errors.Wrap(err, "add registry")
 	}

@@ -3,7 +3,6 @@ package cmdutil
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -14,7 +13,7 @@ func (r *Dependencies) ResolveCustomer(nameOrID string, archived bool) (*types.C
 	if err == nil {
 		return c, nil
 	}
-	if errors.Cause(err) != platformclient.ErrNotFound {
+	if errors.Cause(err) != kotsclient.ErrNotFound {
 		return nil, errors.Wrapf(err, "find customer %q", nameOrID)
 	}
 

@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -45,7 +44,7 @@ func (c *VendorV3Client) doUpgradeClusterRequest(clusterID string, req UpgradeCl
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
-		if apiErr, ok := errors.Cause(err).(platformclient.APIError); ok {
+		if apiErr, ok := errors.Cause(err).(APIError); ok {
 			if apiErr.StatusCode == http.StatusBadRequest {
 				veResp := &ClusterValidationError{}
 				if jsonErr := json.Unmarshal(apiErr.Body, veResp); jsonErr != nil {

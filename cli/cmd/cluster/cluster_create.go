@@ -12,7 +12,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -237,7 +236,7 @@ func (r *createOptions) createAndWaitForAddons(clusterID string) error {
 
 func (r *Commands) createAndWaitForCluster(opts kotsclient.CreateClusterOpts, wait time.Duration) (*types.Cluster, error) {
 	cl, ve, err := r.KotsAPI.CreateCluster(opts)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}

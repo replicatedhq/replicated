@@ -7,7 +7,6 @@ import (
 	"net/url"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -59,7 +58,7 @@ func (c *VendorV3Client) ListCustomers(appID string, includeTest bool) ([]types.
 
 func (c *VendorV3Client) GetCustomerByNameOrId(appID string, nameOrId string) (*types.Customer, error) {
 	customer, err := c.GetCustomerByID(nameOrId)
-	if err != nil && errors.Cause(err) != platformclient.ErrNotFound {
+	if err != nil && errors.Cause(err) != ErrNotFound {
 		return nil, errors.Wrap(err, "get customer by id")
 	}
 
@@ -110,7 +109,7 @@ func (c *VendorV3Client) getCustomerByName(appID string, name string, archived b
 		if archived {
 			return nil, ErrCustomerNotFound{Name: name, Archived: true}
 		}
-		return nil, platformclient.ErrNotFound
+		return nil, ErrNotFound
 	}
 
 	exactMatches := make([]*types.Customer, 0)

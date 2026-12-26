@@ -11,7 +11,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
 )
@@ -217,10 +216,8 @@ func createMockServerAndClient(vmID string, mockVM *types.VM, mockGithubUsername
 	}))
 
 	// Create an API client that uses the mock server
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	apiClient := &kotsclient.VendorV3Client{
-		HTTPClient: *httpClient,
-	}
+	httpClient := kotsclient.New(server.URL, "fake-api-key")
+	apiClient := httpClient
 
 	return server, apiClient
 }

@@ -19,7 +19,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -47,7 +46,7 @@ func TestReleasePQCAttachUsesServerUploadLimit(t *testing.T) {
 	r := New(&cmdutil.Dependencies{
 		Writer:  tabwriter.NewWriter(&stdout, 0, 0, 1, ' ', 0),
 		AppID:   "test-app",
-		KotsAPI: &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")},
+		KotsAPI: kotsclient.New(server.URL, "test-token"),
 	})
 	release := &cobra.Command{Use: "release"}
 	r.InitReleasePQC(release)
@@ -130,7 +129,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			r := New(&cmdutil.Dependencies{
 				Stdout:  &stdout,
 				AppID:   "test-app",
-				KotsAPI: &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")},
+				KotsAPI: kotsclient.New(server.URL, "test-token"),
 			})
 			release := &cobra.Command{Use: "release"}
 			r.InitReleasePQC(release)

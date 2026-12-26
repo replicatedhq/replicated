@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -14,8 +13,7 @@ func Test_CreateRegistryDockerHubPassword(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-add-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-add-registry-token")
 
 		req := realkotsclient.AddKOTSRegistryRequest{
 			Provider:       "dockerhub",
@@ -77,8 +75,7 @@ func Test_CreateRegistryDockerHubAccessToken(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-add-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-add-registry-token")
 
 		req := realkotsclient.AddKOTSRegistryRequest{
 			Provider:       "dockerhub",
@@ -141,8 +138,7 @@ func Test_CreateRegistryECR(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-add-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-add-registry-token")
 
 		req := realkotsclient.AddKOTSRegistryRequest{
 			Provider:       "ecr",
@@ -205,8 +201,7 @@ func Test_CreateRegistryGCR(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-add-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-add-registry-token")
 
 		req := realkotsclient.AddKOTSRegistryRequest{
 			Provider:       "gcr",
@@ -269,8 +264,7 @@ func Test_CreateRegistryGARServiceAccount(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-add-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-add-registry-token")
 
 		req := realkotsclient.AddKOTSRegistryRequest{
 			Provider:       "gar",
@@ -333,8 +327,7 @@ func Test_CreateRegistryGARAccessToken(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-add-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-add-registry-token")
 
 		req := realkotsclient.AddKOTSRegistryRequest{
 			Provider:       "gar",
@@ -397,8 +390,7 @@ func Test_RemoveRegistryDockerHubPassword(t *testing.T) {
 	var test = func() (err error) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 
-		api := platformclient.NewHTTPClient(u, "replicated-cli-rm-registry-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-rm-registry-token")
 
 		err = client.RemoveKOTSRegistry("index.docker.io")
 		assert.Nil(t, err)

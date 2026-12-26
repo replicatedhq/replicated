@@ -2,7 +2,6 @@ package client
 
 import (
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 )
 
 type Client struct {
@@ -10,7 +9,5 @@ type Client struct {
 }
 
 func NewClient(platformOrigin string, apiToken string, kurlOrigin string) Client {
-	return Client{KotsClient: &kotsclient.VendorV3Client{
-		HTTPClient: *platformclient.NewHTTPClient(platformOrigin, apiToken),
-	}}
+	return Client{KotsClient: kotsclient.New(platformOrigin, apiToken)}
 }

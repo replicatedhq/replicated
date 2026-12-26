@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -48,7 +48,7 @@ func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*type
 	channel, err := c.GetChannel(opts.AppID, opts.NameOrID, "")
 	if err == nil {
 		return channel, nil
-	} else if !strings.Contains(err.Error(), gqlNotFoundErr) && !errors.Is(err, platformclient.ErrNotFound) && !errors.Is(err, platformclient.ErrForbidden) {
+	} else if !strings.Contains(err.Error(), gqlNotFoundErr) && !errors.Is(err, kotsclient.ErrNotFound) && !errors.Is(err, kotsclient.ErrForbidden) {
 		return nil, errors.Wrap(err, "get channel")
 	}
 

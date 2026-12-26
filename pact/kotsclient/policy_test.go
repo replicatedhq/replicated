@@ -6,7 +6,6 @@ import (
 
 	"github.com/pact-foundation/pact-go/dsl"
 	realkotsclient "github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -15,8 +14,7 @@ const adminPolicyDefinition = `{"v1":{"name":"Admin","resources":{"allowed":["**
 func Test_ListPolicies(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-list-policies-personal-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-list-policies-personal-token")
 
 		policies, err := client.ListPolicies()
 		assert.Nil(t, err)
@@ -62,8 +60,7 @@ func Test_ListPolicies(t *testing.T) {
 func Test_GetPolicyByNameOrID(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-get-policy-personal-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-get-policy-personal-token")
 
 		policy, err := client.GetPolicyByNameOrID("Custom")
 		assert.Nil(t, err)
@@ -111,8 +108,7 @@ func Test_GetPolicyByNameOrID(t *testing.T) {
 func Test_CreatePolicy(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-create-policy-personal-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-create-policy-personal-token")
 
 		policy, err := client.CreatePolicy("New Policy", "A test policy", adminPolicyDefinition)
 		assert.Nil(t, err)
@@ -161,8 +157,7 @@ func Test_CreatePolicy(t *testing.T) {
 func Test_UpdatePolicy(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-update-policy-personal-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-update-policy-personal-token")
 
 		policy, err := client.UpdatePolicy(
 			"replicated-cli-update-policy-id",
@@ -215,8 +210,7 @@ func Test_UpdatePolicy(t *testing.T) {
 func Test_DeletePolicy(t *testing.T) {
 	test := func() error {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
-		api := platformclient.NewHTTPClient(u, "replicated-cli-delete-policy-personal-token")
-		client := realkotsclient.VendorV3Client{HTTPClient: *api}
+		client := realkotsclient.New(u, "replicated-cli-delete-policy-personal-token")
 
 		err := client.DeletePolicy("replicated-cli-delete-policy-id")
 		assert.Nil(t, err)

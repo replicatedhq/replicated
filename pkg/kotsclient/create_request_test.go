@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,8 +22,7 @@ func TestCreateNetworkIncludesPolicy(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	_, ve, err := client.CreateNetwork(CreateNetworkOpts{
 		Name:   "test-network",
@@ -51,8 +49,7 @@ func TestCreateVMIncludesNetworkPolicy(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	_, ve, err := client.CreateVM(CreateVMOpts{
 		Name:          "test-vm",
@@ -82,8 +79,7 @@ func TestCreateClusterIncludesNetworkPolicy(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	_, ve, err := client.CreateCluster(CreateClusterOpts{
 		Name:                   "test-cluster",
@@ -110,8 +106,7 @@ func TestCreateClusterDryRunReturnsValidationErrorWithoutMessage(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	cluster, ve, err := client.CreateCluster(CreateClusterOpts{DryRun: true})
 	require.NoError(t, err)
@@ -133,8 +128,7 @@ func TestCreateVMDryRunReturnsValidationErrorWithoutMessage(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	vms, ve, err := client.CreateVM(CreateVMOpts{DryRun: true})
 	require.NoError(t, err)

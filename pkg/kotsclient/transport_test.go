@@ -1,4 +1,4 @@
-package platformclient
+package kotsclient
 
 import (
 	"bytes"
@@ -30,7 +30,7 @@ func TestGetFeaturesRespectsCanceledContext(t *testing.T) {
 		}),
 	}
 
-	client := NewHTTPClient("https://example.test", "test-api-key")
+	client := New("https://example.test", "test-api-key")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -57,7 +57,7 @@ func TestDoJSONWithoutUnmarshalRespectsCanceledContext(t *testing.T) {
 		}),
 	}
 
-	client := NewHTTPClient("https://example.test", "test-api-key")
+	client := New("https://example.test", "test-api-key")
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
@@ -117,7 +117,7 @@ func TestDoJSONWithoutUnmarshalErrorHandlingAndHeaders(t *testing.T) {
 				}),
 			}
 
-			client := NewHTTPClient("https://example.test", "test-api-key")
+			client := New("https://example.test", "test-api-key")
 			_, err := client.DoJSONWithoutUnmarshal(context.Background(), "GET", "/v3/apps", "")
 			if err == nil {
 				t.Fatal("expected error, got nil")

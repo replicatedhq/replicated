@@ -7,7 +7,6 @@ import (
 	"net/http"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -46,7 +45,7 @@ func (c *VendorV3Client) doUpdateNetworkRequest(networkID string, req UpdateNetw
 	endpoint := fmt.Sprintf("/v3/network/%s/update", networkID)
 	err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
-		if apiErr, ok := errors.Cause(err).(platformclient.APIError); ok {
+		if apiErr, ok := errors.Cause(err).(APIError); ok {
 			if apiErr.StatusCode == http.StatusBadRequest {
 				errResp := &UpdateNetworkErrorResponse{}
 				if jsonErr := json.Unmarshal(apiErr.Body, errResp); jsonErr != nil {

@@ -5,7 +5,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/spf13/cobra"
 )
 
@@ -87,7 +86,7 @@ func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
 
 	// Update the network
 	network, err := r.KotsAPI.UpdateNetwork(r.ID, opts)
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	}
 	if err != nil {
@@ -106,7 +105,7 @@ func (r *updateOptions) ensureUpdateNetworkIDArg(args []string) error {
 		r.ID = networkID
 	} else if r.Name != "" {
 		networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 		} else if err != nil {
 			return errors.Wrap(err, "list networks")

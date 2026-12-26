@@ -4,7 +4,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -39,7 +39,7 @@ replicated cluster versions --output json`,
 
 func (r *versionsOptions) listClusterVersions(_ *cobra.Command, args []string) error {
 	cv, err := r.KotsAPI.ListClusterVersions()
-	if errors.Cause(err) == platformclient.ErrForbidden {
+	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

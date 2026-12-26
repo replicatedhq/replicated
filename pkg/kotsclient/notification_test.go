@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/require"
 )
@@ -84,8 +83,7 @@ func TestNotificationSubscriptionClient(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := platformclient.NewHTTPClient(server.URL, "test-token")
-	client := VendorV3Client{HTTPClient: *api}
+	client := New(server.URL, "test-token")
 
 	listResp, err := client.ListNotificationSubscriptions("release", "team")
 	require.NoError(t, err)
@@ -164,8 +162,7 @@ func TestNotificationActionClients(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := platformclient.NewHTTPClient(server.URL, "test-token")
-	client := VendorV3Client{HTTPClient: *api}
+	client := New(server.URL, "test-token")
 
 	eventsResp, err := client.ListNotificationEvents(ListNotificationEventsOpts{
 		Status:         "failed",

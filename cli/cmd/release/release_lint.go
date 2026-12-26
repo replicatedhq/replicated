@@ -75,7 +75,7 @@ func (r *lintOptions) releaseLint(cmd *cobra.Command, args []string) error {
 	}
 
 	// Fetch feature flags from vendor-api
-	features, err := r.PlatformAPI.GetFeatures(cmd.Context())
+	features, err := r.KotsAPI.GetFeatures(cmd.Context())
 	if err != nil {
 		// If feature flag fetch fails, default to old release lint behavior (flag=0)
 		// This maintains backward compatibility when API is unavailable

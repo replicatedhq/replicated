@@ -104,7 +104,6 @@ func (r *Commands) setupAPIs(cmd *cobra.Command, args []string) error {
 	if deps.Debug {
 		deps.KotsAPI.DebugWriter = deps.Stderr
 	}
-	deps.PlatformAPI = &deps.KotsAPI.HTTPClient
 
 	// Print update info from cache, then start background update for next time
 	version.PrintUpgradeTo(deps.Stderr)

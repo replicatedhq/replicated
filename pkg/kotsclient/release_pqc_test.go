@@ -8,7 +8,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
@@ -28,7 +27,7 @@ func TestAttachReleaseCBOMPreservesOriginalBytes(t *testing.T) {
 		fmt.Fprintf(w, `{"sha256":%q}`, wantDigest)
 	}))
 	defer server.Close()
-	client := &VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")}
+	client := New(server.URL, "test-token")
 	digest, err := client.AttachReleaseCBOM(t.Context(), "test-app", 42, "backend", bytes.NewReader(cbom))
 	require.NoError(t, err)
 	require.Equal(t, wantDigest, digest)
@@ -40,7 +39,7 @@ func TestAttachReleaseCBOMRejectsMissingReceiptDigest(t *testing.T) {
 		fmt.Fprint(w, "{}")
 	}))
 	defer server.Close()
-	client := &VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")}
+	client := New(server.URL, "test-token")
 
 	digest, err := client.AttachReleaseCBOM(t.Context(), "test-app", 42, "backend", bytes.NewReader(nil))
 	require.ErrorContains(t, err, "missing a SHA-256 digest")
@@ -53,15 +52,15 @@ func TestAttachReleaseCBOMPreservesAPIError(t *testing.T) {
 		verify func(*testing.T, error)
 	}{
 		{http.StatusNotFound, func(t *testing.T, err error) {
-			require.ErrorIs(t, err, platformclient.ErrNotFound)
+			require.ErrorIs(t, err, ErrNotFound)
 		}},
 		{http.StatusForbidden, func(t *testing.T, err error) {
-			var denied platformclient.ForbiddenError
+			var denied ForbiddenError
 			require.ErrorAs(t, err, &denied)
 			require.Equal(t, "attachment rejected", denied.Message)
 		}},
 		{http.StatusInternalServerError, func(t *testing.T, err error) {
-			var failure platformclient.APIError
+			var failure APIError
 			require.ErrorAs(t, err, &failure)
 			require.Equal(t, http.StatusInternalServerError, failure.StatusCode)
 		}},
@@ -73,7 +72,7 @@ func TestAttachReleaseCBOMPreservesAPIError(t *testing.T) {
 				fmt.Fprint(w, `{"error":{"message":"attachment rejected"}}`)
 			}))
 			defer server.Close()
-			client := &VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "test-token")}
+			client := New(server.URL, "test-token")
 
 			receipt, err := client.AttachReleaseCBOM(t.Context(), "test-app", 42, "backend", bytes.NewReader(nil))
 			require.Empty(t, receipt)

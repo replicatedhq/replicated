@@ -1,18 +1,11 @@
 package kotsclient
 
-import (
-	"io"
+import "io"
 
-	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
-)
-
-var (
-	ErrForbidden = errors.New("the action is not allowed for the current user or team")
-)
-
+// VendorV3Client communicates with the Replicated vendor API.
 type VendorV3Client struct {
 	LinterOrigin string
 	DebugWriter  io.Writer
-	platformclient.HTTPClient
+	apiKey       string
+	apiOrigin    string
 }

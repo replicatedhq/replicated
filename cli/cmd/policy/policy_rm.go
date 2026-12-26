@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
 	"github.com/spf13/cobra"
 )
 
@@ -50,7 +50,7 @@ func (r *Commands) policyRm(cmd *cobra.Command, nameOrID string) error {
 		return r.PreviewChange("delete policy", policy.ID)
 	}
 	if err := r.KotsAPI.DeletePolicy(policy.ID); err != nil {
-		if errors.Cause(err) == platformclient.ErrForbidden {
+		if errors.Cause(err) == kotsclient.ErrForbidden {
 			return errors.New("removing policies requires an enterprise plan")
 		}
 		return errors.Wrap(err, "remove policy")

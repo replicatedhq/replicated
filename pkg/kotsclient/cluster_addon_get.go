@@ -3,7 +3,6 @@ package kotsclient
 import (
 	"fmt"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -27,7 +26,7 @@ func (c *VendorV3Client) GetClusterAddon(clusterID, id string) (*types.ClusterAd
 	}
 
 	if resp.Addon == nil {
-		return nil, platformclient.ErrNotFound
+		return nil, ErrNotFound
 	}
 
 	return resp.Addon, nil

@@ -6,7 +6,6 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/require"
 )
 
@@ -23,8 +22,7 @@ func TestUpdateCustomerUsesPatchAndOmitsUnchangedFields(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	customer, err := client.UpdateCustomer("customer-id", UpdateCustomerOpts{
 		AddChannels: []CustomerChannel{{
@@ -61,8 +59,7 @@ func TestUpdateCustomerIncludesExplicitFalse(t *testing.T) {
 	}))
 	defer server.Close()
 
-	httpClient := platformclient.NewHTTPClient(server.URL, "fake-api-key")
-	client := &VendorV3Client{HTTPClient: *httpClient}
+	client := New(server.URL, "fake-api-key")
 
 	disabled := false
 	_, err := client.UpdateCustomer("customer-id", UpdateCustomerOpts{

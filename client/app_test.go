@@ -4,14 +4,13 @@ import (
 	"testing"
 
 	"github.com/replicatedhq/replicated/pkg/kotsclient"
-	"github.com/replicatedhq/replicated/pkg/platformclient"
 	"github.com/stretchr/testify/require"
 )
 
 func newTestClient(origin string) Client {
-	platformHTTPClient := platformclient.NewHTTPClient(origin, "fake-api-key")
+	platformHTTPClient := kotsclient.New(origin, "fake-api-key")
 	return Client{
-		KotsClient: &kotsclient.VendorV3Client{HTTPClient: *platformHTTPClient},
+		KotsClient: platformHTTPClient,
 	}
 }
 
