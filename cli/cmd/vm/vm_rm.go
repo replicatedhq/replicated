@@ -66,7 +66,7 @@ func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
 	selection := cmdutil.Selection{Args: args, Names: r.Names, Tags: r.Tags, All: r.All}
 	ids, err := selection.Resolve("VM", func(id string) (bool, error) {
 		item, err := r.KotsAPI.GetVM(id)
-		if errors.Is(err, platformclient.ErrNotFound) {
+		if errors.Is(err, kotsclient.ErrNotFound) {
 			return false, nil
 		}
 		if err != nil {
