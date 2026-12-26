@@ -12,9 +12,9 @@ type ListVMPortsResponse struct {
 	Ports []*types.VMPort `json:"ports"`
 }
 
-func (c *Client) ListVMPorts(vmID string) ([]*types.VMPort, error) {
+func (c *Client) ListVMPorts(ctx context.Context, vmID string) ([]*types.VMPort, error) {
 	resp := ListVMPortsResponse{}
-	err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/vm/%s/ports", vmID), http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/vm/%s/ports", vmID), http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, err
 	}

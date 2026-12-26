@@ -60,7 +60,7 @@ replicated cluster shell --id CLUSTER_ID`,
 	return cmd
 }
 
-func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
+func (r *shellOptions) shellCluster(cmd *cobra.Command, args []string) error {
 	shellCmd := os.Getenv("SHELL")
 	if shellCmd == "" {
 		return errors.New("SHELL environment is required for shell command")
@@ -71,12 +71,12 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 	clusterID := ""
 	if len(args) > 0 {
 		var err error
-		clusterID, err = r.getClusterIDFromArg(args[0])
+		clusterID, err = r.getClusterIDFromArg(cmd.Context(), args[0])
 		if err != nil {
 			return errors.Wrap(err, "get cluster id from arg")
 		}
 	} else if r.Name != "" {
-		clusters, err := r.API.ListClusters(false, nil, nil)
+		clusters, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 		if errors.Is(err, api.ErrForbidden) {
 			return cmdutil.MatrixError(err)
 		} else if err != nil {
@@ -94,7 +94,7 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 		return errors.New("must provide cluster id or name")
 	}
 
-	cluster, err := r.API.GetCluster(clusterID)
+	cluster, err := r.API.GetCluster(cmd.Context(), clusterID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -105,7 +105,7 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 		return errors.Errorf("cluster %s is not running, current status is %s", clusterID, cluster.Status)
 	}
 
-	kubeconfig, err := r.API.GetClusterKubeconfig(clusterID)
+	kubeconfig, err := r.API.GetClusterKubeconfig(cmd.Context(), clusterID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -131,7 +131,7 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 	if !ok || !term.IsTerminal(int(stdin.Fd())) {
 		return errors.New("cluster shell requires a terminal")
 	}
-	shellExec := exec.Command(shellCmd)
+	shellExec := exec.CommandContext(cmd.Context(), shellCmd)
 	shellExec.Env = os.Environ()
 	fmt.Fprintln(r.Stdout, "Starting new shell with KUBECONFIG. Press Ctrl-D or type 'exit' when done to end the shell and the connection to the server")
 	shellPty, err := pty.Start(shellExec)

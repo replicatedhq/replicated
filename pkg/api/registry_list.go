@@ -12,10 +12,10 @@ type kotsRegistryResponse struct {
 	Registries []types.Registry `json:"external_registries"`
 }
 
-func (c *Client) ListRegistries() ([]types.Registry, error) {
+func (c *Client) ListRegistries(ctx context.Context) ([]types.Registry, error) {
 	var response = kotsRegistryResponse{}
 
-	err := c.DoJSON(context.TODO(), "GET", "/v3/external_registries", http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", "/v3/external_registries", http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list registries")
 	}

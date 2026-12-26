@@ -195,7 +195,7 @@ func (r *previewOptions) enterprisePortalPreview(cmd *cobra.Command, args []stri
 	if image == defaultPreviewImage {
 		dockerArgs = append(dockerArgs, "--pull", "always")
 	}
-	dockerCmd := exec.Command("docker", dockerArgs...)
+	dockerCmd := exec.CommandContext(cmd.Context(), "docker", dockerArgs...)
 	dockerCmd.Stdout = r.Stdout
 	dockerCmd.Stderr = r.Stderr
 	dockerCmd.Stdin = r.Stdin

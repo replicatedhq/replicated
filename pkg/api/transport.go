@@ -303,11 +303,11 @@ func addGitHubActionsHeaders(req *http.Request) error {
 }
 
 // Minimal, simplified version of DoJSON for GET requests, just returns bytes
-func (c *Client) HTTPGet(path string, successStatus int) ([]byte, error) {
+func (c *Client) HTTPGet(ctx context.Context, path string, successStatus int) ([]byte, error) {
 
 	endpoint := fmt.Sprintf("%s%s", c.apiOrigin, path)
 
-	req, err := http.NewRequest("GET", endpoint, nil)
+	req, err := http.NewRequestWithContext(ctx, "GET", endpoint, nil)
 	if err != nil {
 		return nil, err
 	}

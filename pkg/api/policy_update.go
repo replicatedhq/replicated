@@ -18,7 +18,7 @@ type UpdatePolicyResponse struct {
 	Policy *types.Policy `json:"policy"`
 }
 
-func (c *Client) UpdatePolicy(id, name, description, definition string) (*types.Policy, error) {
+func (c *Client) UpdatePolicy(ctx context.Context, id, name, description, definition string) (*types.Policy, error) {
 	req := UpdatePolicyRequest{
 		Name:        name,
 		Description: description,
@@ -26,7 +26,7 @@ func (c *Client) UpdatePolicy(id, name, description, definition string) (*types.
 	}
 	resp := UpdatePolicyResponse{}
 	endpoint := fmt.Sprintf("/v3/policy/%s", id)
-	if err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp); err != nil {
+	if err := c.DoJSON(ctx, "PUT", endpoint, http.StatusOK, req, &resp); err != nil {
 		return nil, err
 	}
 	return resp.Policy, nil

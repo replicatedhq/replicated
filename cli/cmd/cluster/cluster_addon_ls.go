@@ -1,6 +1,8 @@
 package cluster
 
 import (
+	"context"
+
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/spf13/cobra"
 )
@@ -28,9 +30,9 @@ replicated cluster addon ls CLUSTER_ID_OR_NAME --output json
 # List add-ons for a cluster with wide table output
 replicated cluster addon ls CLUSTER_ID_OR_NAME --output wide`,
 		Args: cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, cmdArgs []string) error {
+		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
 			args.clusterID = cmdArgs[0]
-			return r.addonClusterLsRun(args.clusterID)
+			return r.addonClusterLsRun(cmd.Context(), args.clusterID)
 		},
 		ValidArgsFunction: r.completeClusterIDs,
 	}
@@ -39,8 +41,8 @@ replicated cluster addon ls CLUSTER_ID_OR_NAME --output wide`,
 	return cmd
 }
 
-func (r *Commands) addonClusterLsRun(clusterID string) error {
-	addons, err := r.API.ListClusterAddons(clusterID)
+func (r *Commands) addonClusterLsRun(ctx context.Context, clusterID string) error {
+	addons, err := r.API.ListClusterAddons(ctx, clusterID)
 	if err != nil {
 		return err
 	}

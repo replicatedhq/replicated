@@ -1,6 +1,7 @@
 package network
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -34,7 +35,7 @@ func (r *Commands) completeNetworkNames(cmd *cobra.Command, args []string, toCom
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
-	networks, err := r.API.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError
 	}
@@ -54,7 +55,7 @@ func (r *Commands) completeNetworkIDs(cmd *cobra.Command, args []string, toCompl
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
-	networks, err := r.API.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError
 	}
@@ -72,7 +73,7 @@ func (r *Commands) completeNetworkIDsAndNames(cmd *cobra.Command, args []string,
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
-	networks, err := r.API.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError
 	}
@@ -87,8 +88,8 @@ func (r *Commands) completeNetworkIDsAndNames(cmd *cobra.Command, args []string,
 	return completions, cobra.ShellCompDirectiveNoFileComp
 }
 
-func (r *Commands) getNetworkIDFromArg(arg string) (string, error) {
-	_, err := r.API.GetNetwork(arg)
+func (r *Commands) getNetworkIDFromArg(ctx context.Context, arg string) (string, error) {
+	_, err := r.API.GetNetwork(ctx, arg)
 	if err == nil {
 		return arg, nil
 	}
@@ -97,7 +98,7 @@ func (r *Commands) getNetworkIDFromArg(arg string) (string, error) {
 		return "", errors.Wrap(err, "get network")
 	}
 
-	networks, err := r.API.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(ctx, false, nil, nil)
 	if errors.Is(err, api.ErrForbidden) {
 		return "", cmdutil.MatrixError(err)
 	} else if err != nil {

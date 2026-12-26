@@ -59,7 +59,7 @@ func (r *releasesOptions) channelReleases(cmd *cobra.Command, args []string) err
 		return errors.New("--page requires --page-size")
 	}
 
-	channel, err := r.API.GetChannelByName(r.AppID, channelNameOrID)
+	channel, err := r.API.GetChannelByName(cmd.Context(), r.AppID, channelNameOrID)
 	if err != nil {
 		return err
 	}
@@ -69,7 +69,7 @@ func (r *releasesOptions) channelReleases(cmd *cobra.Command, args []string) err
 	if q.Local() || q.Limit > 0 {
 		page, size = 0, 0
 	}
-	releases, err := r.API.ListChannelReleasesPaged(r.AppID, channel.ID, "", page, size)
+	releases, err := r.API.ListChannelReleasesPaged(cmd.Context(), r.AppID, channel.ID, "", page, size)
 	if err != nil {
 		return err
 	}

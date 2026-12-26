@@ -88,7 +88,7 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 }
 
 func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts api.CreateNetworkOpts) (*types.Network, error) {
-	network, ve, err := r.API.CreateNetwork(opts)
+	network, ve, err := r.API.CreateNetwork(ctx, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -114,7 +114,7 @@ func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts api.Cr
 func waitForNetwork(ctx context.Context, client *api.Client, network *types.Network, duration time.Duration) (*types.Network, error) {
 	latest := network
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
-		current, err := client.GetNetworkContext(ctx, network.ID)
+		current, err := client.GetNetwork(ctx, network.ID)
 		if err != nil {
 			return false, errors.Wrap(err, "get network")
 		}

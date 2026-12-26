@@ -38,18 +38,18 @@ replicated vm port rm VM_ID_OR_NAME --id PORT_ID --output json`,
 	return cmd
 }
 
-func (r *portRmOptions) vmPortRemove(_ *cobra.Command, args []string) error {
-	vmID, err := r.getVMIDFromArg(args[0])
+func (r *portRmOptions) vmPortRemove(cmd *cobra.Command, args []string) error {
+	vmID, err := r.getVMIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
 
-	err = r.API.DeleteVMAddon(vmID, r.AddonID)
+	err = r.API.DeleteVMAddon(cmd.Context(), vmID, r.AddonID)
 	if err != nil {
 		return err
 	}
 
-	ports, err := r.API.ListVMPorts(vmID)
+	ports, err := r.API.ListVMPorts(cmd.Context(), vmID)
 	if err != nil {
 		return err
 	}

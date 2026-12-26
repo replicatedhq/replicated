@@ -13,9 +13,9 @@ type ListPoliciesResponse struct {
 }
 
 // ListPolicies returns all RBAC policies for the authenticated team.
-func (c *Client) ListPolicies() ([]*types.Policy, error) {
+func (c *Client) ListPolicies(ctx context.Context) ([]*types.Policy, error) {
 	resp := ListPoliciesResponse{}
-	if err := c.DoJSON(context.TODO(), "GET", "/v3/policies", http.StatusOK, nil, &resp); err != nil {
+	if err := c.DoJSON(ctx, "GET", "/v3/policies", http.StatusOK, nil, &resp); err != nil {
 		return nil, err
 	}
 	return resp.Policies, nil
@@ -23,8 +23,8 @@ func (c *Client) ListPolicies() ([]*types.Policy, error) {
 
 // GetPolicyByName returns the RBAC policy with the given name, or an error if
 // no policy with that name exists for the team.
-func (c *Client) GetPolicyByName(name string) (*types.Policy, error) {
-	policies, err := c.ListPolicies()
+func (c *Client) GetPolicyByName(ctx context.Context, name string) (*types.Policy, error) {
+	policies, err := c.ListPolicies(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list policies: %w", err)
 	}

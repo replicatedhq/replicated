@@ -2,6 +2,7 @@ package api
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io/ioutil"
@@ -13,9 +14,7 @@ import (
 	"github.com/replicatedhq/replicated/pkg/version"
 )
 
-// this is part of the gql client with plans to rename gql client to api
-// and have endpoints for multiple release services included
-func (c *Client) LintRelease(data []byte, isBuildersRelease bool, contentType string) ([]types.LintMessage, error) {
+func (c *Client) LintRelease(ctx context.Context, data []byte, isBuildersRelease bool, contentType string) ([]types.LintMessage, error) {
 	linterOrigin := c.LinterOrigin
 	if linterOrigin == "" {
 		linterOrigin = os.Getenv("LINTER_API_ORIGIN")
@@ -29,7 +28,7 @@ func (c *Client) LintRelease(data []byte, isBuildersRelease bool, contentType st
 	}
 
 	reader := bytes.NewReader(data)
-	req, err := http.NewRequest("POST", url, reader)
+	req, err := http.NewRequestWithContext(ctx, "POST", url, reader)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create request")
 	}
@@ -43,7 +42,7 @@ func (c *Client) LintRelease(data []byte, isBuildersRelease bool, contentType st
 	defer resp.Body.Close()
 
 	if resp.StatusCode != 200 {
-		return nil, errors.Wrap(err, "non OK response from linter")
+		return nil, fmt.Errorf("linter returned %s", resp.Status)
 	}
 
 	msg, err := ioutil.ReadAll(resp.Body)

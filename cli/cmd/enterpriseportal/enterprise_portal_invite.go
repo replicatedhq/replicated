@@ -51,13 +51,13 @@ func (r *Commands) enterprisePortalInvite(cmd *cobra.Command, appID string, cust
 		return errors.Errorf("app required")
 	}
 
-	c, err := r.ResolveCustomer(r.API, customer, false)
+	c, err := r.ResolveCustomer(cmd.Context(), r.API, customer, false)
 	if err != nil {
 		return err
 	}
 
 	for _, emailAddress := range emailAddresses {
-		url, err := r.API.SendEnterprisePortalInvite(appID, c.ID, emailAddress)
+		url, err := r.API.SendEnterprisePortalInvite(cmd.Context(), appID, c.ID, emailAddress)
 		if err != nil {
 			return err
 		}

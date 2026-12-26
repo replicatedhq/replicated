@@ -1,6 +1,7 @@
 package release
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"time"
@@ -104,7 +105,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 		NameOrID:       channelName,
 		CreateIfAbsent: false,
 	}
-	channelID, err := r.API.GetOrCreateChannelByName(opts)
+	channelID, err := r.API.GetOrCreateChannelByName(cmd.Context(), opts)
 	if err != nil {
 		return errors.Wrapf(err, "unable to get channel ID from name")
 	}
@@ -115,7 +116,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 		v, _ := cmd.Flags().GetBool("notify-users")
 		notifyUsers = &v
 	}
-	promoteResp, err := r.API.PromoteRelease(r.AppID, types.PromoteReleaseOptions{
+	promoteResp, err := r.API.PromoteRelease(cmd.Context(), r.AppID, types.PromoteReleaseOptions{
 		Sequence:    seq,
 		Label:       r.Version,
 		Notes:       r.Notes,
@@ -164,7 +165,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 		if r.OutputFormat == "json" {
 			log.Silence()
 		}
-		if err := r.waitForAirgapBuilds(promoteResp, r.WaitForAirgapTimeout, log); err != nil {
+		if err := r.waitForAirgapBuilds(cmd.Context(), promoteResp, r.WaitForAirgapTimeout, log); err != nil {
 			return err
 		}
 	}
@@ -172,7 +173,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	return nil
 }
 
-func (r *Commands) waitForAirgapBuilds(promoteResp *types.PromoteReleaseResponse, timeout time.Duration, log *logger.Logger) error {
+func (r *Commands) waitForAirgapBuilds(ctx context.Context, promoteResp *types.PromoteReleaseResponse, timeout time.Duration, log *logger.Logger) error {
 	// Short-circuit before the range below if the response is nil or carries no
 	// airgap builds — both would otherwise nil-pointer-deref or no-op the loop.
 	if promoteResp == nil || len(promoteResp.AirgapBuilds) == 0 {
@@ -196,7 +197,7 @@ func (r *Commands) waitForAirgapBuilds(promoteResp *types.PromoteReleaseResponse
 		var failures []string
 		var warnings []string
 		for _, build := range promoteResp.AirgapBuilds {
-			status, err := r.API.GetAirgapBuildStatus(r.AppID, build.ChannelID, build.ChannelSequence)
+			status, err := r.API.GetAirgapBuildStatus(ctx, r.AppID, build.ChannelID, build.ChannelSequence)
 			if err != nil {
 				// Log the error but continue polling other channels — one channel's
 				// transient API failure shouldn't mask the status of the rest.
@@ -232,7 +233,12 @@ func (r *Commands) waitForAirgapBuilds(promoteResp *types.PromoteReleaseResponse
 			return nil
 		}
 
-		<-ticker.C
+		select {
+		case <-ctx.Done():
+			log.FinishSpinnerWithError()
+			return ctx.Err()
+		case <-ticker.C:
+		}
 	}
 }
 

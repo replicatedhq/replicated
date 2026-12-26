@@ -61,12 +61,12 @@ func (r *Commands) downloadCustomerLicense(cmd *cobra.Command, customer string, 
 	if customer == "" {
 		return errors.New("customer is required")
 	}
-	c, err := r.API.GetCustomerByNameOrId(r.AppID, customer)
+	c, err := r.API.GetCustomerByNameOrId(cmd.Context(), r.AppID, customer)
 	if err != nil {
 		return errors.Wrapf(err, "find customer %q", customer)
 	}
 
-	license, err := r.API.DownloadLicense(r.AppID, c.ID)
+	license, err := r.API.DownloadLicense(cmd.Context(), r.AppID, c.ID)
 	if err != nil {
 		return errors.Wrapf(err, "download license for customer %q", c.Name)
 	}

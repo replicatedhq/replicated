@@ -1,6 +1,7 @@
 package customer
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/pkg/errors"
@@ -55,17 +56,17 @@ func (r *Commands) inspectCustomer(cmd *cobra.Command, customer string) error {
 		return errors.Errorf("missing or invalid parameters: customer")
 	}
 
-	c, err := r.API.GetCustomerByNameOrId(r.AppID, customer)
+	c, err := r.API.GetCustomerByNameOrId(cmd.Context(), r.AppID, customer)
 	if err != nil {
 		return errors.Wrapf(err, "get customer %q", customer)
 	}
 
-	ch, err := r.customerChannel(c)
+	ch, err := r.customerChannel(cmd.Context(), c)
 	if err != nil {
 		return errors.Wrap(err, "get customer channel")
 	}
 
-	regHost, err := r.registryHostname(c, ch)
+	regHost, err := r.registryHostname(cmd.Context(), c, ch)
 	if err != nil {
 		return errors.Wrapf(err, "get registry hostname for customer %q", customer)
 	}
@@ -77,7 +78,7 @@ func (r *Commands) inspectCustomer(cmd *cobra.Command, customer string) error {
 	return nil
 }
 
-func (r *Commands) customerChannel(customer *types.Customer) (*types.KotsChannel, error) {
+func (r *Commands) customerChannel(ctx context.Context, customer *types.Customer) (*types.KotsChannel, error) {
 	var ch *types.Channel
 	if len(customer.Channels) == 0 {
 		return nil, nil
@@ -87,7 +88,7 @@ func (r *Commands) customerChannel(customer *types.Customer) (*types.KotsChannel
 	}
 	ch = &customer.Channels[0]
 
-	channel, err := r.API.GetKotsChannelMetadata(r.AppID, ch.ID)
+	channel, err := r.API.GetKotsChannelMetadata(ctx, r.AppID, ch.ID)
 	if err != nil {
 		return nil, errors.Wrapf(err, "list channels for customer %q", customer.Name)
 	}
@@ -95,12 +96,12 @@ func (r *Commands) customerChannel(customer *types.Customer) (*types.KotsChannel
 	return channel, nil
 }
 
-func (r *Commands) registryHostname(customer *types.Customer, ch *types.KotsChannel) (string, error) {
+func (r *Commands) registryHostname(ctx context.Context, customer *types.Customer, ch *types.KotsChannel) (string, error) {
 	if ch != nil && ch.CustomHostNameOverrides.Registry.Hostname != "" {
 		return ch.CustomHostNameOverrides.Registry.Hostname, nil
 	}
 
-	defaultCustomHostName, err := r.getDefaultCustomRegistryHostName()
+	defaultCustomHostName, err := r.getDefaultCustomRegistryHostName(ctx)
 	if err != nil {
 		return "", err
 	}
@@ -121,9 +122,9 @@ func (r *Commands) registryHostname(customer *types.Customer, ch *types.KotsChan
 	return "registry.replicated.com", nil
 }
 
-func (r *Commands) getDefaultCustomRegistryHostName() (string, error) {
+func (r *Commands) getDefaultCustomRegistryHostName(ctx context.Context) (string, error) {
 
-	customHostnames, err := r.API.ListCustomHostnames(r.AppID)
+	customHostnames, err := r.API.ListCustomHostnames(ctx, r.AppID)
 	if err != nil {
 		return "", err
 	}

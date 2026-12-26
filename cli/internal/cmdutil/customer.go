@@ -1,6 +1,8 @@
 package cmdutil
 
 import (
+	"context"
+
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -8,8 +10,8 @@ import (
 
 // ResolveCustomer looks up a customer by ID first, then by name in the current app.
 // archived controls whether the name lookup matches archived or active customers.
-func (r *Application) ResolveCustomer(client *api.Client, nameOrID string, archived bool) (*types.Customer, error) {
-	c, err := client.GetCustomerByID(nameOrID)
+func (r *Application) ResolveCustomer(ctx context.Context, client *api.Client, nameOrID string, archived bool) (*types.Customer, error) {
+	c, err := client.GetCustomerByID(ctx, nameOrID)
 	if err == nil {
 		return c, nil
 	}
@@ -22,9 +24,9 @@ func (r *Application) ResolveCustomer(client *api.Client, nameOrID string, archi
 	}
 
 	if archived {
-		c, err = client.GetArchivedCustomerByName(r.AppID, nameOrID)
+		c, err = client.GetArchivedCustomerByName(ctx, r.AppID, nameOrID)
 	} else {
-		c, err = client.GetCustomerByName(r.AppID, nameOrID)
+		c, err = client.GetCustomerByName(ctx, r.AppID, nameOrID)
 	}
 	if err != nil {
 		// ErrCustomerNotFound already names the customer.

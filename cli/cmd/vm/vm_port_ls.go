@@ -29,13 +29,13 @@ replicated vm port ls VM_ID_OR_NAME --output wide`,
 	return cmd
 }
 
-func (r *Commands) vmPortList(_ *cobra.Command, args []string) error {
-	vmID, err := r.getVMIDFromArg(args[0])
+func (r *Commands) vmPortList(cmd *cobra.Command, args []string) error {
+	vmID, err := r.getVMIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
 
-	ports, err := r.API.ListVMPorts(vmID)
+	ports, err := r.API.ListVMPorts(cmd.Context(), vmID)
 	if err != nil {
 		return err
 	}

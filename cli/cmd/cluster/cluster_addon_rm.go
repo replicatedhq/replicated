@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/spf13/cobra"
@@ -24,9 +25,9 @@ This command is useful when you want to deprovision an add-on that is no longer 
 		Example: `# Remove an add-on with ID 'abc123' from cluster 'cluster456'
 replicated cluster addon rm cluster456 --id abc123`,
 		Args: cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, cmdArgs []string) error {
+		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
 			args.clusterID = cmdArgs[0]
-			return r.clusterAddonRmRun(args)
+			return r.clusterAddonRmRun(cmd.Context(), args)
 		},
 		ValidArgsFunction: r.completeClusterIDs,
 	}
@@ -50,8 +51,8 @@ func (r *Commands) clusterAddonRmFlags(cmd *cobra.Command, args *clusterAddonRmA
 	return nil
 }
 
-func (r *Commands) clusterAddonRmRun(args clusterAddonRmArgs) error {
-	err := r.API.DeleteClusterAddon(args.clusterID, args.id)
+func (r *Commands) clusterAddonRmRun(ctx context.Context, args clusterAddonRmArgs) error {
+	err := r.API.DeleteClusterAddon(ctx, args.clusterID, args.id)
 	if err != nil {
 		return err
 	}

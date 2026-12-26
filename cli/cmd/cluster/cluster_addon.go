@@ -44,7 +44,7 @@ func waitForAddon(ctx context.Context, client *api.Client, clusterID string, lat
 	}
 	id := latest.ID
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
-		current, err := client.GetClusterAddonContext(ctx, clusterID, id)
+		current, err := client.GetClusterAddon(ctx, clusterID, id)
 		if err != nil {
 			return false, errors.Wrap(err, "get cluster addon")
 		}

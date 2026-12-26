@@ -23,7 +23,7 @@ func Test_CreateRegistryDockerHubPassword(t *testing.T) {
 			Password:       "test",
 			SkipValidation: true,
 		}
-		response, err := client.AddKOTSRegistry(req)
+		response, err := client.AddKOTSRegistry(t.Context(), req)
 		assert.Nil(t, err)
 
 		assert.Equal(t, "index.docker.io", response.Endpoint)
@@ -86,7 +86,7 @@ func Test_CreateRegistryDockerHubAccessToken(t *testing.T) {
 			Password:       "test",
 			SkipValidation: true,
 		}
-		response, err := client.AddKOTSRegistry(req)
+		response, err := client.AddKOTSRegistry(t.Context(), req)
 		assert.Nil(t, err)
 
 		assert.Equal(t, "index.docker.io", response.Endpoint)
@@ -149,7 +149,7 @@ func Test_CreateRegistryECR(t *testing.T) {
 			Password:       "test",
 			SkipValidation: true,
 		}
-		response, err := client.AddKOTSRegistry(req)
+		response, err := client.AddKOTSRegistry(t.Context(), req)
 		assert.Nil(t, err)
 
 		assert.Equal(t, "0000000000.dkr.ecr.us-east-2.amazonaws.com", response.Endpoint)
@@ -212,7 +212,7 @@ func Test_CreateRegistryGCR(t *testing.T) {
 			Password:       "test",
 			SkipValidation: true,
 		}
-		response, err := client.AddKOTSRegistry(req)
+		response, err := client.AddKOTSRegistry(t.Context(), req)
 		assert.Nil(t, err)
 
 		assert.Equal(t, "gcr.io", response.Endpoint)
@@ -275,7 +275,7 @@ func Test_CreateRegistryGARServiceAccount(t *testing.T) {
 			Password:       "test",
 			SkipValidation: true,
 		}
-		response, err := client.AddKOTSRegistry(req)
+		response, err := client.AddKOTSRegistry(t.Context(), req)
 		assert.Nil(t, err)
 
 		assert.Equal(t, "pkg.dev", response.Endpoint)
@@ -338,7 +338,7 @@ func Test_CreateRegistryGARAccessToken(t *testing.T) {
 			Password:       "test",
 			SkipValidation: true,
 		}
-		response, err := client.AddKOTSRegistry(req)
+		response, err := client.AddKOTSRegistry(t.Context(), req)
 		assert.Nil(t, err)
 
 		assert.Equal(t, "pkg.dev", response.Endpoint)
@@ -392,10 +392,10 @@ func Test_RemoveRegistryDockerHubPassword(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-rm-registry-token")
 
-		err = client.RemoveKOTSRegistry("index.docker.io")
+		err = client.RemoveKOTSRegistry(t.Context(), "index.docker.io")
 		assert.Nil(t, err)
 
-		registries, err := client.ListRegistries()
+		registries, err := client.ListRegistries(t.Context())
 		assert.Nil(t, err)
 
 		assert.Equal(t, 0, len(registries))

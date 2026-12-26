@@ -75,12 +75,12 @@ func (r *reportOptions) getNetworkReport(cmd *cobra.Command, args []string) erro
 	if r.Summary {
 		return r.getNetworkReportSummary(cmd.Context())
 	} else {
-		return r.getNetworkReportEvents()
+		return r.getNetworkReportEvents(cmd.Context())
 	}
 }
 
-func (r *reportOptions) getNetworkReportEvents() error {
-	report, err := r.API.GetNetworkReport(r.ID)
+func (r *reportOptions) getNetworkReportEvents(ctx context.Context) error {
+	report, err := r.API.GetNetworkReport(ctx, r.ID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -114,9 +114,9 @@ func (r *reportOptions) getNetworkReportEvents() error {
 		for range time.Tick(2 * time.Second) {
 			var newReport *types.NetworkReport
 			if lastEventTime != nil {
-				newReport, err = r.API.GetNetworkReportAfter(r.ID, lastEventTime)
+				newReport, err = r.API.GetNetworkReportAfter(ctx, r.ID, lastEventTime)
 			} else {
-				newReport, err = r.API.GetNetworkReport(r.ID)
+				newReport, err = r.API.GetNetworkReport(ctx, r.ID)
 			}
 
 			if err != nil {

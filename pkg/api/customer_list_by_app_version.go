@@ -15,14 +15,14 @@ type CustomerListWithInstancesResponse struct {
 	TotalCustomers int              `json:"totalCustomers"`
 }
 
-func (c *Client) ListCustomersByAppAndVersion(appID string, appVersion string) ([]types.Customer, error) {
+func (c *Client) ListCustomersByAppAndVersion(ctx context.Context, appID string, appVersion string) ([]types.Customer, error) {
 
 	matchingCustomers := []types.Customer{}
 	page := 0
 	for {
 		resp := CustomerListWithInstancesResponse{}
 		path := fmt.Sprintf("/v3/app/%s/customers?currentPage=%d", appID, page)
-		err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, &resp)
+		err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, &resp)
 		if err != nil {
 			return nil, errors.Wrapf(err, "List Customers By App Version page %d", page)
 		}

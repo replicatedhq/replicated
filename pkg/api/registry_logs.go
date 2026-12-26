@@ -13,9 +13,9 @@ type KOTSRegistryLogsResponse struct {
 	RegistryLogs []types.RegistryLog `json:"logs"`
 }
 
-func (c *Client) LogsRegistry(hostname string) ([]types.RegistryLog, error) {
+func (c *Client) LogsRegistry(ctx context.Context, hostname string) ([]types.RegistryLog, error) {
 	resp := KOTSRegistryLogsResponse{}
-	err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf(`/v3/external_registry/logs?endpoint=%s`, url.QueryEscape(hostname)), http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", fmt.Sprintf(`/v3/external_registry/logs?endpoint=%s`, url.QueryEscape(hostname)), http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, err
 	}

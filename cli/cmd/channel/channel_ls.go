@@ -29,7 +29,7 @@ func (r *Commands) channelList(cmd *cobra.Command, args []string) error {
 		return errors.New("no app specified")
 	}
 
-	channels, err := r.API.ListChannels(r.AppID, "")
+	channels, err := r.API.ListChannels(cmd.Context(), r.AppID, "")
 	if err != nil {
 		return err
 	}

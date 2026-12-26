@@ -19,7 +19,7 @@ var (
 	ErrNoBrowser = errors.New("no browser could be found")
 )
 
-func Fetch(endpoint string) error {
+func Fetch(ctx context.Context, endpoint string) error {
 	// create a local web server with a single page
 	// vendor portal will redirect to this page with a token
 
@@ -27,8 +27,6 @@ func Fetch(endpoint string) error {
 	if err != nil {
 		return err
 	}
-
-	ctx := context.Background()
 
 	fullUri := fmt.Sprintf("%s/cli-login?redirect_uri=%s:%d/callback", endpoint, "http://localhost", localPort)
 	if err := open.Start(fullUri); err != nil {
@@ -80,7 +78,7 @@ func startLocalWebServer(ctx context.Context, port int) (string, error) {
 			return
 		}
 
-		token, err := exchangeNonceForToken(exchange, nonce)
+		token, err := exchangeNonceForToken(ctx, exchange, nonce)
 		if err != nil {
 			select {
 			case errChan <- err:
@@ -138,8 +136,8 @@ func startLocalWebServer(ctx context.Context, port int) (string, error) {
 	}
 }
 
-func exchangeNonceForToken(uri string, nonce string) (string, error) {
-	req, err := http.NewRequest("GET", uri, nil)
+func exchangeNonceForToken(ctx context.Context, uri string, nonce string) (string, error) {
+	req, err := http.NewRequestWithContext(ctx, "GET", uri, nil)
 	if err != nil {
 		return "", err
 	}

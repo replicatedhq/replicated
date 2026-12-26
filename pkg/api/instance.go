@@ -13,7 +13,7 @@ type InstanceTags struct {
 	Tags []types.Tag `json:"tags"`
 }
 
-func (c *Client) SetInstanceTags(appID string, customerID string, instanceID string, tags []types.Tag) (*types.Instance, error) {
+func (c *Client) SetInstanceTags(ctx context.Context, appID string, customerID string, instanceID string, tags []types.Tag) (*types.Instance, error) {
 	resp := struct {
 		CustomerInstance types.Instance `json:"customerInstance"`
 	}{}
@@ -23,7 +23,7 @@ func (c *Client) SetInstanceTags(appID string, customerID string, instanceID str
 		Tags: tags,
 	}
 
-	err := c.DoJSON(context.TODO(), "PUT", path, http.StatusOK, &payload, &resp)
+	err := c.DoJSON(ctx, "PUT", path, http.StatusOK, &payload, &resp)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to set instance tags")
 	}

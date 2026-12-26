@@ -25,22 +25,22 @@ type UpgradeClusterOpts struct {
 	DryRun            bool
 }
 
-func (c *Client) UpgradeCluster(clusterID string, opts UpgradeClusterOpts) (*types.Cluster, *ClusterValidationError, error) {
+func (c *Client) UpgradeCluster(ctx context.Context, clusterID string, opts UpgradeClusterOpts) (*types.Cluster, *ClusterValidationError, error) {
 	req := UpgradeClusterRequest{
 		KubernetesVersion: opts.KubernetesVersion,
 	}
 
 	if opts.DryRun {
-		ve, err := c.doUpgradeClusterDryRunRequest(clusterID, req)
+		ve, err := c.doUpgradeClusterDryRunRequest(ctx, clusterID, req)
 		return nil, ve, err
 	}
-	return c.doUpgradeClusterRequest(clusterID, req)
+	return c.doUpgradeClusterRequest(ctx, clusterID, req)
 }
 
-func (c *Client) doUpgradeClusterRequest(clusterID string, req UpgradeClusterRequest) (*types.Cluster, *ClusterValidationError, error) {
+func (c *Client) doUpgradeClusterRequest(ctx context.Context, clusterID string, req UpgradeClusterRequest) (*types.Cluster, *ClusterValidationError, error) {
 	resp := UpgradeClusterResponse{}
 	endpoint := fmt.Sprintf("/v3/cluster/%s/upgrade", clusterID)
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
@@ -60,10 +60,10 @@ func (c *Client) doUpgradeClusterRequest(clusterID string, req UpgradeClusterReq
 	return resp.Cluster, nil, nil
 }
 
-func (c *Client) doUpgradeClusterDryRunRequest(clusterID string, req UpgradeClusterRequest) (*ClusterValidationError, error) {
+func (c *Client) doUpgradeClusterDryRunRequest(ctx context.Context, clusterID string, req UpgradeClusterRequest) (*ClusterValidationError, error) {
 	resp := ClusterValidationError{}
 	endpoint := fmt.Sprintf("/v3/cluster/%s/upgrade?dry-run=true", clusterID)
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		return nil, err
 	}

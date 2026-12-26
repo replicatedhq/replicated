@@ -12,11 +12,7 @@ type ListClusterAddonsResponse struct {
 	Addons []*types.ClusterAddon `json:"addons"`
 }
 
-func (c *Client) ListClusterAddons(clusterID string) ([]*types.ClusterAddon, error) {
-	return c.ListClusterAddonsContext(context.Background(), clusterID)
-}
-
-func (c *Client) ListClusterAddonsContext(ctx context.Context, clusterID string) ([]*types.ClusterAddon, error) {
+func (c *Client) ListClusterAddons(ctx context.Context, clusterID string) ([]*types.ClusterAddon, error) {
 	resp := ListClusterAddonsResponse{}
 
 	endpoint := fmt.Sprintf("/v3/cluster/%s/addons", clusterID)

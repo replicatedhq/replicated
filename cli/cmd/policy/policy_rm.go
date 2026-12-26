@@ -36,7 +36,7 @@ Vendors not on an enterprise plan cannot remove policies.`,
 }
 
 func (r *Commands) policyRm(cmd *cobra.Command, nameOrID string) error {
-	policy, err := r.API.GetPolicyByNameOrID(nameOrID)
+	policy, err := r.API.GetPolicyByNameOrID(cmd.Context(), nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
 	}
@@ -48,7 +48,7 @@ func (r *Commands) policyRm(cmd *cobra.Command, nameOrID string) error {
 	if cmdutil.IsDryRun(cmd) {
 		return r.PreviewChange("delete policy", policy.ID)
 	}
-	if err := r.API.DeletePolicy(policy.ID); err != nil {
+	if err := r.API.DeletePolicy(cmd.Context(), policy.ID); err != nil {
 		if errors.Is(err, api.ErrForbidden) {
 			return errors.New("removing policies requires an enterprise plan")
 		}

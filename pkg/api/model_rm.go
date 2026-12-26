@@ -9,10 +9,10 @@ import (
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
-func (c *Client) RemoveModel(modelName string) ([]types.Model, error) {
+func (c *Client) RemoveModel(ctx context.Context, modelName string) ([]types.Model, error) {
 	var response = modelsResponse{}
 
-	err := c.DoJSON(context.TODO(), "DELETE", fmt.Sprintf("/v3/models/%s", modelName), http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "DELETE", fmt.Sprintf("/v3/models/%s", modelName), http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list models")
 	}

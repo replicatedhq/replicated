@@ -21,7 +21,7 @@ func NewResolver() *Resolver {
 // ResolveLatestVersion fetches the latest stable version for a tool from replicated.app/ping
 // without downloading it. Useful for displaying version information.
 func (r *Resolver) ResolveLatestVersion(ctx context.Context, name string) (string, error) {
-	latestVersion, err := getLatestStableVersion(name)
+	latestVersion, err := getLatestStableVersion(ctx, name)
 	if err != nil {
 		return "", fmt.Errorf("failed to get latest version for %s: %w", name, err)
 	}
@@ -33,7 +33,7 @@ func (r *Resolver) ResolveLatestVersion(ctx context.Context, name string) (strin
 func (r *Resolver) Resolve(ctx context.Context, name, version string) (string, error) {
 	// If version is "latest" or empty, fetch the latest stable version from replicated.app/ping
 	if version == "latest" || version == "" {
-		latestVersion, err := getLatestStableVersion(name)
+		latestVersion, err := getLatestStableVersion(ctx, name)
 		if err != nil {
 			return "", fmt.Errorf("failed to get latest version for %s: %w", name, err)
 		}

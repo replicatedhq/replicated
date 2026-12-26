@@ -15,7 +15,7 @@ func Test_CreateInstaller(t *testing.T) {
 
 		client := vendorapi.New(u, "repl-cli-create-installer-token")
 
-		installerSpec, err := client.CreateInstaller("repl-cli-create-installer-app", testInstallerYAML)
+		installerSpec, err := client.CreateInstaller(t.Context(), "repl-cli-create-installer-app", testInstallerYAML)
 		assert.NoError(t, err)
 
 		assert.Equal(t, "repl-cli-create-installer-app", installerSpec.AppID)

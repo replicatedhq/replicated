@@ -53,8 +53,8 @@ replicated cluster port expose CLUSTER_ID_OR_NAME --port 8080 --protocol https -
 	return cmd
 }
 
-func (r *portExposeOptions) clusterPortExpose(_ *cobra.Command, args []string) error {
-	clusterID, err := r.getClusterIDFromArg(args[0])
+func (r *portExposeOptions) clusterPortExpose(cmd *cobra.Command, args []string) error {
+	clusterID, err := r.getClusterIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
@@ -63,8 +63,7 @@ func (r *portExposeOptions) clusterPortExpose(_ *cobra.Command, args []string) e
 		return errors.New("at least one protocol must be specified")
 	}
 
-	port, err := r.API.ExposeClusterPort(
-		clusterID,
+	port, err := r.API.ExposeClusterPort(cmd.Context(), clusterID,
 		r.Port, r.Protocols, r.IsWildcard,
 	)
 	if err != nil {

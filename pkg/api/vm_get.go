@@ -13,11 +13,7 @@ type GetVMResponse struct {
 	Error string    `json:"error"`
 }
 
-func (c *Client) GetVM(id string) (*types.VM, error) {
-	return c.GetVMContext(context.Background(), id)
-}
-
-func (c *Client) GetVMContext(ctx context.Context, id string) (*types.VM, error) {
+func (c *Client) GetVM(ctx context.Context, id string) (*types.VM, error) {
 	vm := GetVMResponse{}
 
 	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/vm/%s", id), http.StatusOK, nil, &vm)

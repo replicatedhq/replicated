@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -57,10 +58,10 @@ replicated cluster rm --all`,
 	return cmd
 }
 
-func (r *rmOptions) removeClusters(_ *cobra.Command, args []string) error {
+func (r *rmOptions) removeClusters(cmd *cobra.Command, args []string) error {
 	selection := cmdutil.Selection{Args: args, Names: r.Names, Tags: r.Tags, All: r.All}
 	ids, err := selection.Resolve("Cluster", func(id string) (bool, error) {
-		item, err := r.API.GetCluster(id)
+		item, err := r.API.GetCluster(cmd.Context(), id)
 		if errors.Is(err, api.ErrNotFound) {
 			return false, nil
 		}
@@ -72,7 +73,7 @@ func (r *rmOptions) removeClusters(_ *cobra.Command, args []string) error {
 		}
 		return true, nil
 	}, func() ([]cmdutil.Target, error) {
-		items, err := r.API.ListClusters(false, nil, nil)
+		items, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -89,19 +90,19 @@ func (r *rmOptions) removeClusters(_ *cobra.Command, args []string) error {
 		return err
 	}
 	for _, id := range ids {
-		if err := removeCluster(r, id); err != nil {
+		if err := removeCluster(cmd.Context(), r, id); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func removeCluster(r *rmOptions, clusterID string) error {
+func removeCluster(ctx context.Context, r *rmOptions, clusterID string) error {
 	if r.DryRun {
 		fmt.Fprintf(r.Stdout, "would remove cluster %s\n", clusterID)
 		return nil
 	}
-	err := r.API.RemoveCluster(clusterID)
+	err := r.API.RemoveCluster(ctx, clusterID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

@@ -12,10 +12,10 @@ type collectionResponse struct {
 	Collections []types.ModelCollection `json:"collections"`
 }
 
-func (c *Client) ListCollections() ([]types.ModelCollection, error) {
+func (c *Client) ListCollections(ctx context.Context) ([]types.ModelCollection, error) {
 	var response = collectionResponse{}
 
-	err := c.DoJSON(context.TODO(), "GET", "/v3/models/collections", http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", "/v3/models/collections", http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list collections")
 	}

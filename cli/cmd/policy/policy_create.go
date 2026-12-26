@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"context"
 	"encoding/json"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -43,7 +44,7 @@ Vendors not on an enterprise plan cannot create policies.`,
   # Create a policy with a description
   replicated policy create --name "My Policy" --description "Custom access policy" --file policy.json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return r.policyCreate(name, description, definitionFile)
+			return r.policyCreate(cmd.Context(), name, description, definitionFile)
 		},
 		SilenceUsage: true,
 	}
@@ -58,13 +59,13 @@ Vendors not on an enterprise plan cannot create policies.`,
 	return cmd
 }
 
-func (r *Commands) policyCreate(name, description, definitionFile string) error {
+func (r *Commands) policyCreate(ctx context.Context, name, description, definitionFile string) error {
 	definition, err := r.readPolicyDefinition(definitionFile)
 	if err != nil {
 		return errors.Wrap(err, "read policy definition")
 	}
 
-	policy, err := r.API.CreatePolicy(name, description, definition)
+	policy, err := r.API.CreatePolicy(ctx, name, description, definition)
 	if err != nil {
 		if errors.Is(err, api.ErrForbidden) {
 			return errors.New("creating policies requires an enterprise plan")

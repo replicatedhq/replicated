@@ -15,7 +15,7 @@ func Test_ListNotificationSubscriptions(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-list-notifications-token")
 
-		resp, err := client.ListNotificationSubscriptions("release", "team")
+		resp, err := client.ListNotificationSubscriptions(t.Context(), "release", "team")
 		assert.NoError(t, err)
 		assert.Equal(t, 1, resp.TotalCount)
 		assert.Len(t, resp.Subscriptions, 1)
@@ -72,7 +72,7 @@ func Test_CreateUpdateGetDeleteNotificationSubscription(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-subscription-token")
 
-		created, err := client.CreateNotificationSubscription(vendorapi.CreateNotificationSubscriptionRequest{
+		created, err := client.CreateNotificationSubscription(t.Context(), vendorapi.CreateNotificationSubscriptionRequest{
 			Name:       "Release webhook",
 			IsEnabled:  true,
 			WebhookURL: "https://example.com/hook",
@@ -86,18 +86,18 @@ func Test_CreateUpdateGetDeleteNotificationSubscription(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, "notif-sub-1", created.ID)
 
-		got, err := client.GetNotificationSubscription("notif-sub-1")
+		got, err := client.GetNotificationSubscription(t.Context(), "notif-sub-1")
 		assert.NoError(t, err)
 		assert.Equal(t, "Release webhook", got.Name)
 
 		enabled := false
-		updated, err := client.UpdateNotificationSubscription("notif-sub-1", vendorapi.UpdateNotificationSubscriptionRequest{
+		updated, err := client.UpdateNotificationSubscription(t.Context(), "notif-sub-1", vendorapi.UpdateNotificationSubscriptionRequest{
 			IsEnabled: &enabled,
 		})
 		assert.NoError(t, err)
 		assert.False(t, updated.IsEnabled)
 
-		err = client.DeleteNotificationSubscription("notif-sub-1")
+		err = client.DeleteNotificationSubscription(t.Context(), "notif-sub-1")
 		assert.NoError(t, err)
 
 		return nil
@@ -216,7 +216,7 @@ func Test_ListNotificationEventsAndTypes(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-events-token")
 
-		eventsResp, err := client.ListNotificationEvents(vendorapi.ListNotificationEventsOpts{
+		eventsResp, err := client.ListNotificationEvents(t.Context(), vendorapi.ListNotificationEventsOpts{
 			Status:         "failed",
 			SubscriptionID: "notif-sub-1",
 			PageSize:       20,
@@ -225,7 +225,7 @@ func Test_ListNotificationEventsAndTypes(t *testing.T) {
 		assert.Equal(t, 1, eventsResp.TotalCount)
 		assert.Len(t, eventsResp.Events, 1)
 
-		typesResp, err := client.ListNotificationEventTypes("release", 20)
+		typesResp, err := client.ListNotificationEventTypes(t.Context(), "release", 20)
 		assert.NoError(t, err)
 		assert.Equal(t, 1, typesResp.Total)
 		assert.Equal(t, "release.promoted", typesResp.EventTypes[0].Key)
@@ -307,24 +307,24 @@ func Test_NotificationRetryEmailAndWebhook(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-notification-actions-token")
 
-		retryResp, err := client.RetryNotificationEvent("evt-1")
+		retryResp, err := client.RetryNotificationEvent(t.Context(), "evt-1")
 		assert.NoError(t, err)
 		assert.True(t, retryResp.Success)
 
-		resendResp, err := client.ResendNotificationVerification(vendorapi.ResendNotificationVerificationRequest{
+		resendResp, err := client.ResendNotificationVerification(t.Context(), vendorapi.ResendNotificationVerificationRequest{
 			EmailAddress: "alerts@example.com",
 		})
 		assert.NoError(t, err)
 		assert.True(t, resendResp.Success)
 
-		verifyResp, err := client.VerifyNotificationEmail(vendorapi.VerifyNotificationEmailRequest{
+		verifyResp, err := client.VerifyNotificationEmail(t.Context(), vendorapi.VerifyNotificationEmailRequest{
 			EmailAddress:     "alerts@example.com",
 			VerificationCode: "123456",
 		})
 		assert.NoError(t, err)
 		assert.True(t, verifyResp.Success)
 
-		webhookResp, err := client.TestNotificationWebhook(vendorapi.TestNotificationWebhookRequest{
+		webhookResp, err := client.TestNotificationWebhook(t.Context(), vendorapi.TestNotificationWebhookRequest{
 			WebhookURL: "https://example.com/hook",
 			EventType:  "release.promoted",
 		})

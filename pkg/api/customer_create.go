@@ -80,7 +80,7 @@ type CreateCustomerOpts struct {
 	EntitlementValues                 []EntitlementValue
 }
 
-func (c *Client) CreateCustomer(opts CreateCustomerOpts) (*types.Customer, error) {
+func (c *Client) CreateCustomer(ctx context.Context, opts CreateCustomerOpts) (*types.Customer, error) {
 	request := &CreateCustomerRequest{
 		ImageAccessPolicy:                 opts.ImageAccessPolicy,
 		Name:                              opts.Name,
@@ -113,7 +113,7 @@ func (c *Client) CreateCustomer(opts CreateCustomerOpts) (*types.Customer, error
 		request.ExpiresAt = opts.ExpiresAt
 	}
 	var response CreateCustomerResponse
-	err := c.DoJSON(context.TODO(), "POST", "/v3/customer", http.StatusCreated, request, &response)
+	err := c.DoJSON(ctx, "POST", "/v3/customer", http.StatusCreated, request, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "create customer")
 	}

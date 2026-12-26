@@ -27,7 +27,7 @@ func (r *Commands) InitCollectionRemove(parent *cobra.Command) *cobra.Command {
 func (r *Commands) removeCollection(cmd *cobra.Command, args []string) error {
 	collectionID := args[0]
 	if cmdutil.IsDryRun(cmd) {
-		items, err := r.API.ListCollections()
+		items, err := r.API.ListCollections(cmd.Context())
 		if err != nil {
 			return err
 		}
@@ -38,7 +38,7 @@ func (r *Commands) removeCollection(cmd *cobra.Command, args []string) error {
 		}
 		return fmt.Errorf("collection %q not found", collectionID)
 	}
-	err := r.API.DeleteCollection(collectionID)
+	err := r.API.DeleteCollection(cmd.Context(), collectionID)
 	if err != nil {
 		return err
 	}

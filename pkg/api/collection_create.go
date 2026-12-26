@@ -16,14 +16,14 @@ type collectionCreeateRequest struct {
 	Name string `json:"name"`
 }
 
-func (c *Client) CreateCollection(name string) (*types.ModelCollection, error) {
+func (c *Client) CreateCollection(ctx context.Context, name string) (*types.ModelCollection, error) {
 	var response = collectionCreateResponse{}
 
 	reqBody := collectionCreeateRequest{
 		Name: name,
 	}
 
-	err := c.DoJSON(context.TODO(), "POST", "/v3/models/collection", http.StatusCreated, reqBody, &response)
+	err := c.DoJSON(ctx, "POST", "/v3/models/collection", http.StatusCreated, reqBody, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list collections")
 	}

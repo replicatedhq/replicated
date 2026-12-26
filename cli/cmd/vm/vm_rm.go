@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -61,10 +62,10 @@ replicated vm rm --all --dry-run`,
 	return cmd
 }
 
-func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
+func (r *rmOptions) removeVMs(cmd *cobra.Command, args []string) error {
 	selection := cmdutil.Selection{Args: args, Names: r.Names, Tags: r.Tags, All: r.All}
 	ids, err := selection.Resolve("VM", func(id string) (bool, error) {
-		item, err := r.API.GetVM(id)
+		item, err := r.API.GetVM(cmd.Context(), id)
 		if errors.Is(err, api.ErrNotFound) {
 			return false, nil
 		}
@@ -76,7 +77,7 @@ func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
 		}
 		return true, nil
 	}, func() ([]cmdutil.Target, error) {
-		items, err := r.API.ListVMs(false, nil, nil)
+		items, err := r.API.ListVMs(cmd.Context(), false, nil, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -93,19 +94,19 @@ func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
 		return err
 	}
 	for _, id := range ids {
-		if err := removeVM(r, id); err != nil {
+		if err := removeVM(cmd.Context(), r, id); err != nil {
 			return err
 		}
 	}
 	return nil
 }
 
-func removeVM(r *rmOptions, vmID string) error {
+func removeVM(ctx context.Context, r *rmOptions, vmID string) error {
 	if r.DryRun {
 		fmt.Fprintf(r.Stdout, "would remove vm %s\n", vmID)
 		return nil
 	}
-	err := r.API.RemoveVM(vmID)
+	err := r.API.RemoveVM(ctx, vmID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

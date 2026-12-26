@@ -10,10 +10,10 @@ type UpdateVMRBACPolicyRequest struct {
 	PolicyID string `json:"policy_id"`
 }
 
-func (c *Client) UpdateVMRBACPolicy(vmID, policyID string) error {
+func (c *Client) UpdateVMRBACPolicy(ctx context.Context, vmID, policyID string) error {
 	req := UpdateVMRBACPolicyRequest{
 		PolicyID: policyID,
 	}
 	endpoint := fmt.Sprintf("/v3/vm/%s/rbac-policy", vmID)
-	return c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusNoContent, req, nil)
+	return c.DoJSON(ctx, "PUT", endpoint, http.StatusNoContent, req, nil)
 }

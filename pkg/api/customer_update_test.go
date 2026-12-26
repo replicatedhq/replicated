@@ -24,7 +24,7 @@ func TestUpdateCustomerUsesPatchAndOmitsUnchangedFields(t *testing.T) {
 
 	client := New(server.URL, "fake-api-key")
 
-	customer, err := client.UpdateCustomer("customer-id", UpdateCustomerOpts{
+	customer, err := client.UpdateCustomer(t.Context(), "customer-id", UpdateCustomerOpts{
 		AddChannels: []CustomerChannel{{
 			ID:        "stable-channel-id",
 			IsDefault: true,
@@ -62,7 +62,7 @@ func TestUpdateCustomerIncludesExplicitFalse(t *testing.T) {
 	client := New(server.URL, "fake-api-key")
 
 	disabled := false
-	_, err := client.UpdateCustomer("customer-id", UpdateCustomerOpts{
+	_, err := client.UpdateCustomer(t.Context(), "customer-id", UpdateCustomerOpts{
 		IsEmbeddedClusterDownloadEnabled: &disabled,
 	})
 	require.NoError(t, err)

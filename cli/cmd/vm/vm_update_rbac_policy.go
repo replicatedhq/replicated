@@ -56,14 +56,14 @@ func (r *updateRbacPolicyOptions) updateVMRBACPolicy(cmd *cobra.Command, args []
 
 	var policyID string
 	if r.RBACPolicyName != "" {
-		p, err := r.API.GetPolicyByName(r.RBACPolicyName)
+		p, err := r.API.GetPolicyByName(cmd.Context(), r.RBACPolicyName)
 		if err != nil {
 			return errors.Wrap(err, "get rbac policy")
 		}
 		policyID = p.ID
 	}
 
-	if err := r.API.UpdateVMRBACPolicy(targetID, policyID); err != nil {
+	if err := r.API.UpdateVMRBACPolicy(cmd.Context(), targetID, policyID); err != nil {
 		if errors.Is(err, api.ErrForbidden) {
 			return cmdutil.MatrixError(err)
 		}

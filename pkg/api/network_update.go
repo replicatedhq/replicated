@@ -32,18 +32,18 @@ type UpdateNetworkErrorResponse struct {
 }
 
 // UpdateNetworkPolicy updates a network's policy setting
-func (c *Client) UpdateNetwork(networkID string, opts UpdateNetworkOpts) (*types.Network, error) {
+func (c *Client) UpdateNetwork(ctx context.Context, networkID string, opts UpdateNetworkOpts) (*types.Network, error) {
 	req := UpdateNetworkRequest{
 		Policy:        opts.Policy,
 		CollectReport: opts.CollectReport,
 	}
-	return c.doUpdateNetworkRequest(networkID, req)
+	return c.doUpdateNetworkRequest(ctx, networkID, req)
 }
 
-func (c *Client) doUpdateNetworkRequest(networkID string, req UpdateNetworkRequest) (*types.Network, error) {
+func (c *Client) doUpdateNetworkRequest(ctx context.Context, networkID string, req UpdateNetworkRequest) (*types.Network, error) {
 	resp := UpdateNetworkResponse{}
 	endpoint := fmt.Sprintf("/v3/network/%s/update", networkID)
-	err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "PUT", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		var apiErr APIError
 		if errors.As(err, &apiErr) {

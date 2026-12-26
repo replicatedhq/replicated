@@ -28,7 +28,7 @@ func TestGetKotsChannelMetadataOmitsReleaseHistory(t *testing.T) {
 
 	client := New(server.URL, "test-token")
 
-	metadata, err := client.GetKotsChannelMetadata("app-id", "channel-id")
+	metadata, err := client.GetKotsChannelMetadata(t.Context(), "app-id", "channel-id")
 	require.NoError(t, err)
 	assert.Equal(t, int32(42), metadata.ChannelSequence)
 	assert.Empty(t, metadata.Releases)
@@ -36,11 +36,11 @@ func TestGetKotsChannelMetadataOmitsReleaseHistory(t *testing.T) {
 	assert.Equal(t, "registry.example.com", metadata.ReplicatedRegistryDomain)
 	assert.Equal(t, "custom.example.com", metadata.CustomHostNameOverrides.Registry.Hostname)
 
-	channel, err := client.GetChannel("app-id", "channel-id", "all")
+	channel, err := client.GetChannel(t.Context(), "app-id", "channel-id", "all")
 	require.NoError(t, err)
 	assert.Equal(t, int64(42), channel.ChannelSequence)
 
-	full, err := client.GetKotsChannel("app-id", "channel-id", "all")
+	full, err := client.GetKotsChannel(t.Context(), "app-id", "channel-id", "all")
 	require.NoError(t, err)
 	require.Len(t, full.Releases, 1)
 	assert.Equal(t, int32(42), full.Releases[0].ChannelSequence)
@@ -63,7 +63,7 @@ func TestListChannelReleasesByVersion(t *testing.T) {
 
 	client := New(server.URL, "test-token")
 
-	releases, err := client.ListChannelReleasesByVersion("app-id", "channel-id", "2.17.12", "")
+	releases, err := client.ListChannelReleasesByVersion(t.Context(), "app-id", "channel-id", "2.17.12", "")
 	require.NoError(t, err)
 	require.Len(t, releases, 1)
 	require.Equal(t, "2.17.12", releases[0].Semver)

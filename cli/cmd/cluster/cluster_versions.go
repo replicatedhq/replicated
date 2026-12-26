@@ -37,8 +37,8 @@ replicated cluster versions --output json`,
 	return cmd
 }
 
-func (r *versionsOptions) listClusterVersions(_ *cobra.Command, args []string) error {
-	cv, err := r.API.ListClusterVersions()
+func (r *versionsOptions) listClusterVersions(cmd *cobra.Command, args []string) error {
+	cv, err := r.API.ListClusterVersions(cmd.Context())
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

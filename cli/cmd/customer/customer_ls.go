@@ -54,14 +54,14 @@ func (r *Commands) listCustomers(cmd *cobra.Command, appVersion string, includeT
 	}
 
 	if appVersion == "" {
-		customers, err := r.API.ListCustomers(r.AppID, includeTest)
+		customers, err := r.API.ListCustomers(cmd.Context(), r.AppID, includeTest)
 		if err != nil {
 			return errors.Wrap(err, "list customers")
 		}
 		customers = cmdutil.ListRows(cmdutil.ReadListOptions(cmd), customers, func(x types.Customer) cmdutil.ListKey { return cmdutil.ListKey{Name: x.Name, ID: x.ID} })
 		return print.Customers(r.OutputFormat, r.Writer, customers)
 	} else {
-		customers, err := r.API.ListCustomersByAppAndVersion(r.AppID, appVersion)
+		customers, err := r.API.ListCustomersByAppAndVersion(cmd.Context(), r.AppID, appVersion)
 		if err != nil && r.OutputFormat == "json" {
 			return print.CustomersWithInstances(r.OutputFormat, r.Writer, customers)
 		} else if err != nil {

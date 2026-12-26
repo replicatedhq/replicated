@@ -28,7 +28,7 @@ func (r *Commands) channelEnableSemanticVersioning(cmd *cobra.Command, args []st
 		return errors.New("channel name, slug or ID is required")
 	}
 	chanID := args[0]
-	if err := r.API.UpdateSemanticVersioningForChannel(r.AppID, chanID, true); err != nil {
+	if err := r.API.UpdateSemanticVersioningForChannel(cmd.Context(), r.AppID, chanID, true); err != nil {
 		return err
 	}
 

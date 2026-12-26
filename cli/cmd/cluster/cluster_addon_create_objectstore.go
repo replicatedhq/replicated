@@ -43,7 +43,7 @@ replicated cluster addon create object-store CLUSTER_ID_OR_NAME --bucket-prefix 
 replicated cluster addon create object-store CLUSTER_ID_OR_NAME --bucket-prefix custom-prefix --wait 10m`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
-			clusterID, err := r.getClusterIDFromArg(cmdArgs[0])
+			clusterID, err := r.getClusterIDFromArg(cmd.Context(), cmdArgs[0])
 			if err != nil {
 				return errors.Wrap(err, "get cluster id from arg")
 			}
@@ -107,7 +107,7 @@ func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun(ctx context.
 }
 
 func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(ctx context.Context, opts api.CreateClusterAddonObjectStoreOpts, waitDuration time.Duration) (*types.ClusterAddon, error) {
-	addon, err := r.API.CreateClusterAddonObjectStore(opts)
+	addon, err := r.API.CreateClusterAddonObjectStore(ctx, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {

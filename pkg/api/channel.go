@@ -19,7 +19,7 @@ type listChannelReleasesResponse struct {
 	Releases []*types.ChannelRelease `json:"releases"`
 }
 
-func (c *Client) ListKotsChannels(appID string, channelName string, excludeDetails bool) ([]*types.KotsChannel, error) {
+func (c *Client) ListKotsChannels(ctx context.Context, appID string, channelName string, excludeDetails bool) ([]*types.KotsChannel, error) {
 	var response = ListChannelsResponse{}
 	v := url.Values{}
 	if channelName != "" {
@@ -30,7 +30,7 @@ func (c *Client) ListKotsChannels(appID string, channelName string, excludeDetai
 	}
 
 	url := fmt.Sprintf("/v3/app/%s/channels?%s", appID, v.Encode())
-	err := c.DoJSON(context.TODO(), "GET", url, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", url, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list channels")
 	}
@@ -38,8 +38,8 @@ func (c *Client) ListKotsChannels(appID string, channelName string, excludeDetai
 	return response.Channels, nil
 }
 
-func (c *Client) ListChannels(appID string, channelName string) ([]*types.Channel, error) {
-	kotsChannels, err := c.ListKotsChannels(appID, channelName, true)
+func (c *Client) ListChannels(ctx context.Context, appID string, channelName string) ([]*types.Channel, error) {
+	kotsChannels, err := c.ListKotsChannels(ctx, appID, channelName, true)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (c *Client) ListChannels(appID string, channelName string) ([]*types.Channe
 	return channels, nil
 }
 
-func (c *Client) CreateChannel(appID, name, description string) (*types.Channel, error) {
+func (c *Client) CreateChannel(ctx context.Context, appID, name, description string) (*types.Channel, error) {
 	request := types.CreateChannelRequest{
 		Name:        name,
 		Description: description,
@@ -64,7 +64,7 @@ func (c *Client) CreateChannel(appID, name, description string) (*types.Channel,
 	var response createChannelResponse
 
 	url := fmt.Sprintf("/v3/app/%s/channel", appID)
-	err := c.DoJSON(context.TODO(), "POST", url, http.StatusCreated, request, &response)
+	err := c.DoJSON(ctx, "POST", url, http.StatusCreated, request, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "create channel")
 	}
@@ -72,9 +72,9 @@ func (c *Client) CreateChannel(appID, name, description string) (*types.Channel,
 	return response.Channel.ToChannel(), nil
 }
 
-func (c *Client) GetChannel(appID string, channelID string, includeInstallerImages string) (*types.Channel, error) {
+func (c *Client) GetChannel(ctx context.Context, appID string, channelID string, includeInstallerImages string) (*types.Channel, error) {
 	// Preserve the full request when the caller explicitly asks for installer images.
-	channel, err := c.getKotsChannel(appID, channelID, includeInstallerImages, includeInstallerImages == "")
+	channel, err := c.getKotsChannel(ctx, appID, channelID, includeInstallerImages, includeInstallerImages == "")
 	if err != nil {
 		return nil, errors.Wrap(err, "get kots channel")
 	}
@@ -82,16 +82,16 @@ func (c *Client) GetChannel(appID string, channelID string, includeInstallerImag
 	return channel.ToChannel(), nil
 }
 
-func (c *Client) GetKotsChannel(appID string, channelID string, includeInstallerImages string) (*types.KotsChannel, error) {
-	return c.getKotsChannel(appID, channelID, includeInstallerImages, false)
+func (c *Client) GetKotsChannel(ctx context.Context, appID string, channelID string, includeInstallerImages string) (*types.KotsChannel, error) {
+	return c.getKotsChannel(ctx, appID, channelID, includeInstallerImages, false)
 }
 
 // GetKotsChannelMetadata returns channel details without the release history.
-func (c *Client) GetKotsChannelMetadata(appID, channelID string) (*types.KotsChannel, error) {
-	return c.getKotsChannel(appID, channelID, "", true)
+func (c *Client) GetKotsChannelMetadata(ctx context.Context, appID, channelID string) (*types.KotsChannel, error) {
+	return c.getKotsChannel(ctx, appID, channelID, "", true)
 }
 
-func (c *Client) getKotsChannel(appID, channelID, includeInstallerImages string, excludeReleases bool) (*types.KotsChannel, error) {
+func (c *Client) getKotsChannel(ctx context.Context, appID, channelID, includeInstallerImages string, excludeReleases bool) (*types.KotsChannel, error) {
 	type getChannelResponse struct {
 		Channel types.KotsChannel `json:"channel"`
 	}
@@ -108,7 +108,7 @@ func (c *Client) getKotsChannel(appID, channelID, includeInstallerImages string,
 	if len(params) > 0 {
 		reqURL += "?" + params.Encode()
 	}
-	err := c.DoJSON(context.TODO(), "GET", reqURL, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", reqURL, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "get app channel")
 	}
@@ -116,10 +116,10 @@ func (c *Client) getKotsChannel(appID, channelID, includeInstallerImages string,
 	return &response.Channel, nil
 }
 
-func (c *Client) ArchiveChannel(appID, channelID string) error {
+func (c *Client) ArchiveChannel(ctx context.Context, appID, channelID string) error {
 	url := fmt.Sprintf("/v3/app/%s/channel/%s", appID, url.QueryEscape(channelID))
 
-	err := c.DoJSON(context.TODO(), "DELETE", url, http.StatusOK, nil, nil)
+	err := c.DoJSON(ctx, "DELETE", url, http.StatusOK, nil, nil)
 	if err != nil {
 		return errors.Wrap(err, "archive app channel")
 	}
@@ -127,7 +127,7 @@ func (c *Client) ArchiveChannel(appID, channelID string) error {
 	return nil
 }
 
-func (c *Client) UpdateSemanticVersioning(appID string, channel *types.Channel, enableSemver bool) error {
+func (c *Client) UpdateSemanticVersioning(ctx context.Context, appID string, channel *types.Channel, enableSemver bool) error {
 	request := types.PatchChannelRequest{
 		SemverRequired: &enableSemver,
 	}
@@ -137,7 +137,7 @@ func (c *Client) UpdateSemanticVersioning(appID string, channel *types.Channel, 
 	}{}
 
 	url := fmt.Sprintf("/v3/app/%s/channel/%s", appID, channel.ID)
-	err := c.DoJSON(context.TODO(), "PATCH", url, http.StatusOK, request, &response)
+	err := c.DoJSON(ctx, "PATCH", url, http.StatusOK, request, &response)
 	if err != nil {
 		return errors.Wrap(err, "edit semantic versioning for channel")
 	}
@@ -145,14 +145,14 @@ func (c *Client) UpdateSemanticVersioning(appID string, channel *types.Channel, 
 	return nil
 }
 
-func (c *Client) DemoteChannelRelease(appID string, channelID string, channelSequence int64) (*types.ChannelRelease, error) {
+func (c *Client) DemoteChannelRelease(ctx context.Context, appID string, channelID string, channelSequence int64) (*types.ChannelRelease, error) {
 	url := fmt.Sprintf("/v3/app/%s/channel/%s/release/%d/demote", appID, url.QueryEscape(channelID), channelSequence)
 
 	response := struct {
 		Release types.ChannelRelease `json:"release"`
 	}{}
 
-	err := c.DoJSON(context.TODO(), "POST", url, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "POST", url, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "demote channel release")
 	}
@@ -160,14 +160,14 @@ func (c *Client) DemoteChannelRelease(appID string, channelID string, channelSeq
 	return &response.Release, nil
 }
 
-func (c *Client) UnDemoteChannelRelease(appID string, channelID string, channelSequence int64) (*types.ChannelRelease, error) {
+func (c *Client) UnDemoteChannelRelease(ctx context.Context, appID string, channelID string, channelSequence int64) (*types.ChannelRelease, error) {
 	url := fmt.Sprintf("/v3/app/%s/channel/%s/release/%d/undemote", appID, url.QueryEscape(channelID), channelSequence)
 
 	response := struct {
 		Release types.ChannelRelease `json:"release"`
 	}{}
 
-	err := c.DoJSON(context.TODO(), "POST", url, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "POST", url, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "un-demote channel release")
 	}
@@ -175,13 +175,13 @@ func (c *Client) UnDemoteChannelRelease(appID string, channelID string, channelS
 	return &response.Release, nil
 }
 
-func (c *Client) ListChannelReleases(appID string, channelID string, includeInstallerImages string) ([]*types.ChannelRelease, error) {
+func (c *Client) ListChannelReleases(ctx context.Context, appID string, channelID string, includeInstallerImages string) ([]*types.ChannelRelease, error) {
 	allReleases := []*types.ChannelRelease{}
 	page := 0
 	pageSize := 20
 
 	for {
-		releases, err := c.ListChannelReleasesPaged(appID, channelID, includeInstallerImages, page, pageSize)
+		releases, err := c.ListChannelReleasesPaged(ctx, appID, channelID, includeInstallerImages, page, pageSize)
 		if err != nil {
 			return nil, err
 		}
@@ -195,7 +195,7 @@ func (c *Client) ListChannelReleases(appID string, channelID string, includeInst
 	return allReleases, nil
 }
 
-func (c *Client) ListChannelReleasesByVersion(appID string, channelID string, versionLabel string, includeInstallerImages string) ([]*types.ChannelRelease, error) {
+func (c *Client) ListChannelReleasesByVersion(ctx context.Context, appID string, channelID string, versionLabel string, includeInstallerImages string) ([]*types.ChannelRelease, error) {
 	response := listChannelReleasesResponse{}
 	v := url.Values{}
 	v.Set("versionLabel", versionLabel)
@@ -211,7 +211,7 @@ func (c *Client) ListChannelReleasesByVersion(appID string, channelID string, ve
 	if encoded := v.Encode(); encoded != "" {
 		reqURL = fmt.Sprintf("%s?%s", reqURL, encoded)
 	}
-	err := c.DoJSON(context.TODO(), "GET", reqURL, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", reqURL, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list channel releases by version")
 	}
@@ -219,7 +219,7 @@ func (c *Client) ListChannelReleasesByVersion(appID string, channelID string, ve
 	return response.Releases, nil
 }
 
-func (c *Client) ListChannelReleasesPaged(appID string, channelID string, includeInstallerImages string, page int, pageSize int) ([]*types.ChannelRelease, error) {
+func (c *Client) ListChannelReleasesPaged(ctx context.Context, appID string, channelID string, includeInstallerImages string, page int, pageSize int) ([]*types.ChannelRelease, error) {
 	response := listChannelReleasesResponse{}
 	v := url.Values{}
 	if includeInstallerImages != "" {
@@ -237,7 +237,7 @@ func (c *Client) ListChannelReleasesPaged(appID string, channelID string, includ
 	if encoded := v.Encode(); encoded != "" {
 		reqURL = fmt.Sprintf("%s?%s", reqURL, encoded)
 	}
-	err := c.DoJSON(context.TODO(), "GET", reqURL, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", reqURL, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "list channel releases")
 	}

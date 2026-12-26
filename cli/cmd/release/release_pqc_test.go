@@ -65,7 +65,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			t.Chdir(t.TempDir())
 			runGit := func(args ...string) string {
 				t.Helper()
-				output, err := exec.Command("git", args...).CombinedOutput()
+				output, err := exec.CommandContext(t.Context(), "git", args...).CombinedOutput()
 				require.NoError(t, err, string(output))
 				return strings.TrimSpace(string(output))
 			}

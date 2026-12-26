@@ -17,14 +17,14 @@ type ExposeVMPortResponse struct {
 	Port *types.VMPort `json:"port"`
 }
 
-func (c *Client) ExposeVMPort(vmID string, portNumber int, protocols []string) (*types.VMPort, error) {
+func (c *Client) ExposeVMPort(ctx context.Context, vmID string, portNumber int, protocols []string) (*types.VMPort, error) {
 	req := ExportVMPortRequest{
 		Port:      portNumber,
 		Protocols: protocols,
 	}
 
 	resp := ExposeVMPortResponse{}
-	err := c.DoJSON(context.TODO(), "POST", fmt.Sprintf("/v3/vm/%s/port", vmID), http.StatusCreated, req, &resp)
+	err := c.DoJSON(ctx, "POST", fmt.Sprintf("/v3/vm/%s/port", vmID), http.StatusCreated, req, &resp)
 	if err != nil {
 		return nil, err
 	}

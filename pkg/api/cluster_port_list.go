@@ -12,9 +12,9 @@ type ListClusterPortsResponse struct {
 	Ports []*types.ClusterPort `json:"ports"`
 }
 
-func (c *Client) ListClusterPorts(clusterID string) ([]*types.ClusterPort, error) {
+func (c *Client) ListClusterPorts(ctx context.Context, clusterID string) ([]*types.ClusterPort, error) {
 	resp := ListClusterPortsResponse{}
-	err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/cluster/%s/ports", clusterID), http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/cluster/%s/ports", clusterID), http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, err
 	}

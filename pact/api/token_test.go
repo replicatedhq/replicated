@@ -23,7 +23,7 @@ func Test_ClusterList(t *testing.T) {
 
 				client := vendorapi.New(u, "replicated-cli-tokens-sa-token")
 
-				_, err = client.ListClusters(true, nil, nil)
+				_, err = client.ListClusters(t.Context(), true, nil, nil)
 				assert.Nil(t, err)
 
 				return nil
@@ -37,7 +37,7 @@ func Test_ClusterList(t *testing.T) {
 
 				client := vendorapi.New(u, "replicated-cli-tokens-personal-token")
 
-				_, err = client.ListClusters(true, nil, nil)
+				_, err = client.ListClusters(t.Context(), true, nil, nil)
 				assert.Nil(t, err)
 
 				return nil

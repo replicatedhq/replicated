@@ -11,11 +11,11 @@ import (
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
-func (c *Client) GetNetworkReport(id string) (*types.NetworkReport, error) {
-	return c.GetNetworkReportAfter(id, nil)
+func (c *Client) GetNetworkReport(ctx context.Context, id string) (*types.NetworkReport, error) {
+	return c.GetNetworkReportAfter(ctx, id, nil)
 }
 
-func (c *Client) GetNetworkReportAfter(id string, after *time.Time) (*types.NetworkReport, error) {
+func (c *Client) GetNetworkReportAfter(ctx context.Context, id string, after *time.Time) (*types.NetworkReport, error) {
 	urlPath := fmt.Sprintf("/v3/network/%s/report", id)
 	v := url.Values{}
 	if after != nil {
@@ -27,7 +27,7 @@ func (c *Client) GetNetworkReportAfter(id string, after *time.Time) (*types.Netw
 
 	// Get raw response as map
 	var rawResponse map[string]interface{}
-	err := c.DoJSON(context.TODO(), "GET", urlPath, http.StatusOK, nil, &rawResponse)
+	err := c.DoJSON(ctx, "GET", urlPath, http.StatusOK, nil, &rawResponse)
 	if err != nil {
 		return nil, err
 	}

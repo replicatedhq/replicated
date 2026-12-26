@@ -41,7 +41,7 @@ replicated enterprise-portal status get --output table`,
 }
 
 func (r *Commands) enterprisePortalStatusGet(cmd *cobra.Command, appID string) error {
-	status, err := r.API.GetEnterprisePortalStatus(appID)
+	status, err := r.API.GetEnterprisePortalStatus(cmd.Context(), appID)
 	if err != nil {
 		return errors.Wrap(err, "get enterprise portal status")
 	}

@@ -33,8 +33,8 @@ func (c *Commands) InitCollectionRemoveModel(parent *cobra.Command) *cobra.Comma
 	return cmd
 }
 
-func (r *collectionRemovemodelOptions) removeModelFromCollection(_ *cobra.Command, args []string) error {
-	err := r.API.UpdateModelsInCollection(r.CollectionID, nil, []string{r.Name})
+func (r *collectionRemovemodelOptions) removeModelFromCollection(cmd *cobra.Command, args []string) error {
+	err := r.API.UpdateModelsInCollection(cmd.Context(), r.CollectionID, nil, []string{r.Name})
 	if err != nil {
 		return errors.Wrap(err, "list model collections")
 	}

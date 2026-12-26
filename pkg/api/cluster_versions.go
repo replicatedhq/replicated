@@ -11,9 +11,9 @@ type ListClusterVersionsResponse struct {
 	Clusters []*types.ClusterVersion `json:"cluster-versions"`
 }
 
-func (c *Client) ListClusterVersions() ([]*types.ClusterVersion, error) {
+func (c *Client) ListClusterVersions(ctx context.Context) ([]*types.ClusterVersion, error) {
 	clusters := ListClusterVersionsResponse{}
-	err := c.DoJSON(context.TODO(), "GET", "/v3/cluster/versions", http.StatusOK, nil, &clusters)
+	err := c.DoJSON(ctx, "GET", "/v3/cluster/versions", http.StatusOK, nil, &clusters)
 	if err != nil {
 		return nil, err
 	}

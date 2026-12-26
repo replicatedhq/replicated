@@ -128,7 +128,7 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 
 	var rbacPolicyID string
 	if r.RBACPolicyName != "" {
-		p, err := r.API.GetPolicyByName(r.RBACPolicyName)
+		p, err := r.API.GetPolicyByName(cmd.Context(), r.RBACPolicyName)
 		if err != nil {
 			return errors.Wrap(err, "get rbac policy")
 		}
@@ -192,7 +192,7 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 }
 
 func (r *createOptions) createAndWaitForVM(ctx context.Context, opts api.CreateVMOpts) ([]*types.VM, error) {
-	vms, ve, err := r.API.CreateVM(opts)
+	vms, ve, err := r.API.CreateVM(ctx, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -238,7 +238,7 @@ func waitForVMs(ctx context.Context, client *api.Client, vms []*types.VM, durati
 			if ctx.Err() != nil {
 				return false, ctx.Err()
 			}
-			v, err := client.GetVMContext(ctx, vm.ID)
+			v, err := client.GetVM(ctx, vm.ID)
 			if err != nil {
 				return false, errors.Wrap(err, "get vm")
 			}

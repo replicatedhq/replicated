@@ -62,7 +62,7 @@ func (r *lsOptions) listNetworks(cmd *cobra.Command, args []string) error {
 		endTime = &et
 	}
 
-	networks, err := r.API.ListNetworks(r.ShowTerminated, startTime, endTime)
+	networks, err := r.API.ListNetworks(cmd.Context(), r.ShowTerminated, startTime, endTime)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -100,7 +100,7 @@ func (r *lsOptions) listNetworks(cmd *cobra.Command, args []string) error {
 
 		// Runs until ctrl C is recognized
 		for range time.Tick(2 * time.Second) {
-			newNetworks, err := r.API.ListNetworks(r.ShowTerminated, startTime, endTime)
+			newNetworks, err := r.API.ListNetworks(cmd.Context(), r.ShowTerminated, startTime, endTime)
 			if err != nil {
 				if err == promptui.ErrInterrupt {
 					return errors.New("interrupted")

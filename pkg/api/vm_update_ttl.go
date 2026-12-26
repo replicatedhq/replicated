@@ -21,18 +21,18 @@ type UpdateVMTTLOpts struct {
 	TTL string
 }
 
-func (c *Client) UpdateVMTTL(vmID string, opts UpdateVMTTLOpts) (*types.VM, error) {
+func (c *Client) UpdateVMTTL(ctx context.Context, vmID string, opts UpdateVMTTLOpts) (*types.VM, error) {
 	req := UpdateVMTTLRequest{
 		TTL: opts.TTL,
 	}
 
-	return c.doUpdateVMTTLRequest(vmID, req)
+	return c.doUpdateVMTTLRequest(ctx, vmID, req)
 }
 
-func (c *Client) doUpdateVMTTLRequest(vmID string, req UpdateVMTTLRequest) (*types.VM, error) {
+func (c *Client) doUpdateVMTTLRequest(ctx context.Context, vmID string, req UpdateVMTTLRequest) (*types.VM, error) {
 	resp := UpdateVMTTLResponse{}
 	endpoint := fmt.Sprintf("/v3/vm/%s/ttl", vmID)
-	err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "PUT", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		return nil, err
 	}

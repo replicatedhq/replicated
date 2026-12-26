@@ -11,9 +11,9 @@ type ListVMVersionsResponse struct {
 	Versions []*types.VMVersion `json:"vm-versions"`
 }
 
-func (c *Client) ListVMVersions() ([]*types.VMVersion, error) {
+func (c *Client) ListVMVersions(ctx context.Context) ([]*types.VMVersion, error) {
 	versions := ListVMVersionsResponse{}
-	err := c.DoJSON(context.TODO(), "GET", "/v3/vm/versions", http.StatusOK, nil, &versions)
+	err := c.DoJSON(ctx, "GET", "/v3/vm/versions", http.StatusOK, nil, &versions)
 	if err != nil {
 		return nil, err
 	}

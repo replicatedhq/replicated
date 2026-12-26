@@ -50,7 +50,7 @@ replicated enterprise-portal status update --status active --output table`,
 }
 
 func (r *Commands) enterprisePortalStatusUpdate(cmd *cobra.Command, appID string, opts updateEnterprisePortalStatusOpts) error {
-	status, err := r.API.UpdateEnterprisePortalStatus(appID, opts.status)
+	status, err := r.API.UpdateEnterprisePortalStatus(cmd.Context(), appID, opts.status)
 	if err != nil {
 		return err
 	}

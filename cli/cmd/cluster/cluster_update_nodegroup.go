@@ -57,7 +57,7 @@ func (r *updateNodegroupOptions) updateClusterNodegroup(cmd *cobra.Command, args
 	// if we don't have a node group id, we need to get it
 	nodeGroupID := r.ID
 	if nodeGroupID == "" {
-		cl, err := r.API.GetCluster(targetID)
+		cl, err := r.API.GetCluster(cmd.Context(), targetID)
 		if err != nil {
 			return errors.Wrap(err, "get cluster")
 		}
@@ -95,7 +95,7 @@ func (r *updateNodegroupOptions) updateClusterNodegroup(cmd *cobra.Command, args
 		opts.MaxCount = &parsed
 	}
 
-	cl, ve, err := r.API.UpdateClusterNodegroup(targetID, nodeGroupID, opts)
+	cl, ve, err := r.API.UpdateClusterNodegroup(cmd.Context(), targetID, nodeGroupID, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

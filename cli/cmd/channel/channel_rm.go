@@ -33,7 +33,7 @@ func (r *Commands) channelRemove(cmd *cobra.Command, args []string) error {
 	}
 
 	channelNameOrID := args[0]
-	channel, err := r.API.GetChannelByName(r.AppID, channelNameOrID)
+	channel, err := r.API.GetChannelByName(cmd.Context(), r.AppID, channelNameOrID)
 	if err != nil {
 		return err
 	}
@@ -41,7 +41,7 @@ func (r *Commands) channelRemove(cmd *cobra.Command, args []string) error {
 	if cmdutil.IsDryRun(cmd) {
 		return r.PreviewChange("archive channel", channel.ID)
 	}
-	if err := r.API.ArchiveChannel(r.AppID, channel.ID); err != nil {
+	if err := r.API.ArchiveChannel(cmd.Context(), r.AppID, channel.ID); err != nil {
 		return err
 	}
 

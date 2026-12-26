@@ -36,7 +36,7 @@ func (r *Commands) InitModelPull(parent *cobra.Command) *cobra.Command {
 
 func (r *Commands) pullModel(cmd *cobra.Command, args []string) error {
 	// get the endpoint
-	endpoint, err := r.API.GetModelsEndpoint()
+	endpoint, err := r.API.GetModelsEndpoint(cmd.Context())
 	if err != nil {
 		return err
 	}

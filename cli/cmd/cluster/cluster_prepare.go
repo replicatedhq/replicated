@@ -20,8 +20,8 @@ import (
 
 	dockerregistrytypes "github.com/moby/moby/api/types/registry"
 	"github.com/pkg/errors"
-	releaseTypes "github.com/replicatedhq/replicated/pkg/kots/release/types"
 	"github.com/replicatedhq/replicated/pkg/api"
+	releaseTypes "github.com/replicatedhq/replicated/pkg/kots/release/types"
 	"github.com/replicatedhq/replicated/pkg/kotsutil"
 	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -70,7 +70,7 @@ func (c *Commands) InitClusterPrepare(parent *cobra.Command) *cobra.Command {
 	r := &prepareOptions{Commands: c}
 	cmd := &cobra.Command{
 		Use: "prepare",
-		Args: func(_ *cobra.Command, args []string) error {
+		Args: func(cmd *cobra.Command, args []string) error {
 			if len(args) > 0 {
 				return fmt.Errorf("cluster prepare provisions a new cluster. Use --name to name it. Unexpected arguments %q", args)
 			}
@@ -191,7 +191,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 
 	log := r.Progress()
 
-	release, err := prepareRelease(r, log)
+	release, err := prepareRelease(cmd.Context(), r, log)
 	if err != nil {
 		return errors.Wrap(err, "prepare release")
 	}
@@ -234,7 +234,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		}(&wg)
 	} else {
 		// need to get the cluster info to get the name to pass to the customer
-		cluster, err := r.API.GetCluster(r.ID)
+		cluster, err := r.API.GetCluster(cmd.Context(), r.ID)
 		if err != nil {
 			return errors.Wrap(err, "get cluster")
 		}
@@ -247,7 +247,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 	}
 
 	log.ActionWithSpinner("Waiting for release to be ready")
-	appRelease, err := getReadyAppRelease(r, log, *release)
+	appRelease, err := getReadyAppRelease(cmd.Context(), r, log, *release)
 	if err != nil || appRelease == nil {
 		log.FinishSpinnerWithError()
 		if err == nil {
@@ -285,7 +285,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		customerOpts.IsKotsInstallEnabled = false
 	}
 	log.ActionWithSpinner("Creating Customer")
-	customer, err := r.API.CreateCustomer(customerOpts)
+	customer, err := r.API.CreateCustomer(cmd.Context(), customerOpts)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return errors.Wrap(err, "failed to create customer")
@@ -297,7 +297,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 	// wait for the wait group
 	wg.Wait()
 
-	kubeConfig, err := r.API.GetClusterKubeconfig(clusterID)
+	kubeConfig, err := r.API.GetClusterKubeconfig(cmd.Context(), clusterID)
 	if err != nil {
 		return errors.Wrap(err, "failed to get cluster kubeconfig")
 	}
@@ -315,7 +315,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 	return nil
 }
 
-func prepareRelease(r *prepareOptions, log *logger.Logger) (*types.ReleaseInfo, error) {
+func prepareRelease(ctx context.Context, r *prepareOptions, log *logger.Logger) (*types.ReleaseInfo, error) {
 	// create the release first because we want to fail early if there are linting issues
 	// or if it's a builder plan team submitting a kots app or the other way around
 	if r.YAML == "-" {
@@ -359,7 +359,7 @@ func prepareRelease(r *prepareOptions, log *logger.Logger) (*types.ReleaseInfo, 
 	}
 
 	log.ActionWithSpinner("Creating Release")
-	release, err := r.API.CreateRelease(r.AppID, r.YAML)
+	release, err := r.API.CreateRelease(ctx, r.AppID, r.YAML)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return nil, errors.Wrap(err, "create release")
@@ -371,7 +371,7 @@ func prepareRelease(r *prepareOptions, log *logger.Logger) (*types.ReleaseInfo, 
 	return release, nil
 }
 
-func getReadyAppRelease(r *prepareOptions, log *logger.Logger, release types.ReleaseInfo) (*types.AppRelease, error) {
+func getReadyAppRelease(ctx context.Context, r *prepareOptions, log *logger.Logger, release types.ReleaseInfo) (*types.AppRelease, error) {
 	timeout := time.Duration(10 * time.Second)
 	if len(release.Charts) > 0 {
 		timeout = time.Duration(10*len(release.Charts)) * time.Second
@@ -384,7 +384,7 @@ func getReadyAppRelease(r *prepareOptions, log *logger.Logger, release types.Rel
 		case <-timer.C:
 			return nil, errors.Errorf("timed out waiting for release to be ready after %s", timeout)
 		default:
-			appRelease, err := r.API.GetRelease(r.AppID, release.Sequence)
+			appRelease, err := r.API.GetRelease(ctx, r.AppID, release.Sequence)
 			if err != nil {
 				return nil, errors.Wrap(err, "failed to get release")
 			}
@@ -398,7 +398,11 @@ func getReadyAppRelease(r *prepareOptions, log *logger.Logger, release types.Rel
 				return appRelease, nil
 			}
 
-			time.Sleep(time.Second * 2)
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(2 * time.Second):
+			}
 		}
 	}
 }
@@ -661,7 +665,7 @@ func installKotsApp(ctx context.Context, r *prepareOptions, log *logger.Logger, 
 		return errors.Wrap(err, "failed to install KOTS cli")
 	}
 
-	license, err := r.API.DownloadLicense(r.AppID, customer.ID)
+	license, err := r.API.DownloadLicense(ctx, r.AppID, customer.ID)
 	if err != nil {
 		return errors.Wrapf(err, "failed to download license for customer %q", customer.Name)
 	}
@@ -729,7 +733,11 @@ func installKotsCLI(ctx context.Context, r *prepareOptions, version string, kots
 		kotsInstallURL = fmt.Sprintf("%s/%s", kotsInstallURL, version)
 	}
 
-	resp, err := http.Get(kotsInstallURL)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, kotsInstallURL, nil)
+	if err != nil {
+		return "", err
+	}
+	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to download kots")
 	}

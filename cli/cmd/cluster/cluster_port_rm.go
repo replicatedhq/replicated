@@ -55,8 +55,8 @@ replicated cluster port rm CLUSTER_ID_OR_NAME --id PORT_ID --output json`,
 	return cmd
 }
 
-func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error {
-	clusterID, err := r.getClusterIDFromArg(args[0])
+func (r *portRmOptions) clusterPortRemove(cmd *cobra.Command, args []string) error {
+	clusterID, err := r.getClusterIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
@@ -68,12 +68,12 @@ func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error
 	}
 
 	if r.AddonID != "" {
-		err := r.API.DeleteClusterAddon(clusterID, r.AddonID)
+		err := r.API.DeleteClusterAddon(cmd.Context(), clusterID, r.AddonID)
 		if err != nil {
 			return err
 		}
 
-		ports, err := r.API.ListClusterPorts(clusterID)
+		ports, err := r.API.ListClusterPorts(cmd.Context(), clusterID)
 		if err != nil {
 			return err
 		}
@@ -85,7 +85,7 @@ func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error
 		return errors.New("at least one protocol must be specified")
 	}
 
-	ports, err := r.API.RemoveClusterPort(clusterID, r.Port, r.Protocols)
+	ports, err := r.API.RemoveClusterPort(cmd.Context(), clusterID, r.Port, r.Protocols)
 	if err != nil {
 		return err
 	}

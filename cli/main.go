@@ -1,8 +1,10 @@
 package main
 
 import (
+	"context"
 	"fmt"
 	"os"
+	"os/signal"
 
 	"github.com/replicatedhq/replicated/cli/cmd"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -20,5 +22,8 @@ func run() error {
 		fmt.Fprintln(os.Stderr, err)
 		return err
 	}
-	return root.Execute()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	go func() { <-ctx.Done(); stop() }()
+	return root.ExecuteContext(ctx)
 }

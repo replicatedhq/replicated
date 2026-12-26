@@ -81,7 +81,7 @@ func (r *lsOptions) listClusters(cmd *cobra.Command, args []string) error {
 		endTime = &et
 	}
 
-	clusters, err := r.API.ListClusters(r.ShowTerminated, startTime, endTime)
+	clusters, err := r.API.ListClusters(cmd.Context(), r.ShowTerminated, startTime, endTime)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -108,7 +108,7 @@ func (r *lsOptions) listClusters(cmd *cobra.Command, args []string) error {
 
 		// Runs until ctrl C is recognized
 		for range time.Tick(2 * time.Second) {
-			newClusters, err := r.API.ListClusters(r.ShowTerminated, startTime, endTime)
+			newClusters, err := r.API.ListClusters(cmd.Context(), r.ShowTerminated, startTime, endTime)
 			if err != nil {
 				if err == promptui.ErrInterrupt {
 					return errors.New("interrupted")

@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -8,11 +9,11 @@ import (
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
-func (c *Client) CreateAndListChannels(appID string, name string, description string) ([]*types.Channel, error) {
-	if _, err := c.CreateChannel(appID, name, description); err != nil {
+func (c *Client) CreateAndListChannels(ctx context.Context, appID string, name string, description string) ([]*types.Channel, error) {
+	if _, err := c.CreateChannel(ctx, appID, name, description); err != nil {
 		return nil, err
 	}
-	return c.ListChannels(appID, name)
+	return c.ListChannels(ctx, appID, name)
 }
 
 type GetOrCreateChannelOptions struct {
@@ -22,7 +23,7 @@ type GetOrCreateChannelOptions struct {
 	CreateIfAbsent bool
 }
 
-func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*types.Channel, error) {
+func (c *Client) GetOrCreateChannelByName(ctx context.Context, opts GetOrCreateChannelOptions) (*types.Channel, error) {
 	if opts.NameOrID == "" {
 		return nil, errors.New("channel selector is required")
 	}
@@ -32,7 +33,7 @@ func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*type
 	// in some rbac configurations, we get a 403 instead of a 404 when a channel name is passed
 	// even if the user has access to the channel id. In exchange for still getting a early return
 	// when we're passed a channel id that exists and is accessible we need to fall through in both cases.
-	channel, err := c.GetChannel(opts.AppID, opts.NameOrID, "")
+	channel, err := c.GetChannel(ctx, opts.AppID, opts.NameOrID, "")
 	if err == nil {
 		return channel, nil
 	} else if !strings.Contains(err.Error(), gqlNotFoundErr) && !errors.Is(err, ErrNotFound) && !errors.Is(err, ErrForbidden) {
@@ -40,7 +41,7 @@ func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*type
 	}
 
 	// The server filters by display name only. Resolve slug collisions locally.
-	allChannels, err := c.ListChannels(opts.AppID, "")
+	allChannels, err := c.ListChannels(ctx, opts.AppID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +49,7 @@ func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*type
 	foundChannel, numMatching, err := c.findChannel(allChannels, opts.NameOrID)
 
 	if numMatching == 0 && opts.CreateIfAbsent {
-		updatedListOfChannels, err := c.CreateAndListChannels(opts.AppID, opts.NameOrID, opts.Description)
+		updatedListOfChannels, err := c.CreateAndListChannels(ctx, opts.AppID, opts.NameOrID, opts.Description)
 		if err != nil {
 			return nil, errors.Wrapf(err, "create channel %q ", opts.NameOrID)
 		}
@@ -61,13 +62,13 @@ func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*type
 	return foundChannel, errors.Wrapf(err, "find channel %q", opts.NameOrID)
 }
 
-func (c *Client) GetChannelByName(appID string, name string) (*types.Channel, error) {
+func (c *Client) GetChannelByName(ctx context.Context, appID string, name string) (*types.Channel, error) {
 	opts := GetOrCreateChannelOptions{
 		AppID:          appID,
 		NameOrID:       name,
 		CreateIfAbsent: false,
 	}
-	return c.GetOrCreateChannelByName(opts)
+	return c.GetOrCreateChannelByName(ctx, opts)
 }
 
 func (c *Client) findChannel(channels []*types.Channel, nameOrID string) (*types.Channel, int, error) {
@@ -90,25 +91,25 @@ func (c *Client) findChannel(channels []*types.Channel, nameOrID string) (*types
 	return matchingChannels[0], 1, nil
 }
 
-func (c *Client) UpdateSemanticVersioningForChannel(appID string, chanID string, enableSemver bool) error {
-	channel, err := c.GetChannelByName(appID, chanID)
+func (c *Client) UpdateSemanticVersioningForChannel(ctx context.Context, appID string, chanID string, enableSemver bool) error {
+	channel, err := c.GetChannelByName(ctx, appID, chanID)
 	if err != nil {
 		return err
 	}
-	err = c.UpdateSemanticVersioning(appID, channel, enableSemver)
+	err = c.UpdateSemanticVersioning(ctx, appID, channel, enableSemver)
 	return err
 }
 
-func (c *Client) GetCustomHostnames(appID string, channelID string) (*types.CustomHostNameOverrides, error) {
-	kotsChannel, err := c.GetKotsChannelMetadata(appID, channelID)
+func (c *Client) GetCustomHostnames(ctx context.Context, appID string, channelID string) (*types.CustomHostNameOverrides, error) {
+	kotsChannel, err := c.GetKotsChannelMetadata(ctx, appID, channelID)
 	if err != nil {
 		return nil, err
 	}
 	return &kotsChannel.CustomHostNameOverrides, nil
 }
 
-func (c *Client) GetCurrentChannelRelease(appID string, channelID string, includeInstallerImages string) (*types.ChannelRelease, string, error) {
-	kotsChannel, err := c.GetKotsChannel(appID, channelID, includeInstallerImages)
+func (c *Client) GetCurrentChannelRelease(ctx context.Context, appID string, channelID string, includeInstallerImages string) (*types.ChannelRelease, string, error) {
+	kotsChannel, err := c.GetKotsChannel(ctx, appID, channelID, includeInstallerImages)
 	if err != nil {
 		return nil, "", err
 	}
@@ -127,7 +128,7 @@ func (c *Client) GetCurrentChannelRelease(appID string, channelID string, includ
 			}
 			// If no explicit proxy domain is configured, fall back to default custom hostname
 			if proxyDomain == "" {
-				defaultProxy, err := c.GetDefaultProxyHostname(appID)
+				defaultProxy, err := c.GetDefaultProxyHostname(ctx, appID)
 				if err == nil && defaultProxy != "" {
 					proxyDomain = defaultProxy
 				} else {
@@ -141,7 +142,7 @@ func (c *Client) GetCurrentChannelRelease(appID string, channelID string, includ
 	}
 
 	// Fallback to the existing approach if releases aren't included
-	releases, err := c.ListChannelReleases(appID, channelID, includeInstallerImages)
+	releases, err := c.ListChannelReleases(ctx, appID, channelID, includeInstallerImages)
 	if err != nil {
 		return nil, "", err
 	}
@@ -165,7 +166,7 @@ func (c *Client) GetCurrentChannelRelease(appID string, channelID string, includ
 	}
 	// If no explicit proxy domain is configured, fall back to default custom hostname
 	if proxyDomain == "" {
-		defaultProxy, err := c.GetDefaultProxyHostname(appID)
+		defaultProxy, err := c.GetDefaultProxyHostname(ctx, appID)
 		if err == nil && defaultProxy != "" {
 			proxyDomain = defaultProxy
 		} else {
@@ -221,8 +222,8 @@ func currentChannelReleasePtrs(releases []*types.ChannelRelease, channelSequence
 }
 
 // GetDefaultProxyHostname gets the default proxy hostname from the app's custom hostnames
-func (c *Client) GetDefaultProxyHostname(appID string) (string, error) {
-	customHostnames, err := c.ListCustomHostnames(appID)
+func (c *Client) GetDefaultProxyHostname(ctx context.Context, appID string) (string, error) {
+	customHostnames, err := c.ListCustomHostnames(ctx, appID)
 	if err != nil {
 		return "", err
 	}
