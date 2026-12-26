@@ -2,6 +2,7 @@ package linters
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -54,6 +55,11 @@ func isHiddenPath(path string) bool {
 	if abs, err := filepath.Abs(path); err == nil {
 		if cwd, err := os.Getwd(); err == nil {
 			if rel, err := filepath.Rel(cwd, abs); err == nil && !filepath.IsAbs(rel) {
+				// Relative globs can reach siblings outside the project. Absolute
+				// globs select their own search tree and still exclude hidden entries.
+				if !filepath.IsLocal(rel) && !filepath.IsAbs(path) {
+					return false
+				}
 				path = rel
 			}
 		}
@@ -163,6 +169,11 @@ func hasKind(path string, kind string) (bool, error) {
 		}
 
 		err := decoder.Decode(&kindDoc)
+		// A sequence or scalar is valid YAML. The next document may be a manifest.
+		var typeErr *yaml.TypeError
+		if errors.As(err, &typeErr) {
+			continue
+		}
 		if err != nil {
 			if err == io.EOF {
 				// Reached end of file - no more documents
@@ -204,6 +215,11 @@ func hasAPIVersionKind(path string, apiVersion string, kind string) (bool, error
 		}
 
 		err := decoder.Decode(&doc)
+		// A sequence or scalar is valid YAML. The next document may be a manifest.
+		var typeErr *yaml.TypeError
+		if errors.As(err, &typeErr) {
+			continue
+		}
 		if err != nil {
 			if err == io.EOF {
 				break

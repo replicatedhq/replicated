@@ -472,6 +472,9 @@ func TestIsSupportBundleSpec(t *testing.T) {
 		want    bool
 	}{
 		{
+			name:    "list and scalar before bundle",
+			content: "- one\n---\nvalue\n---\n{kind: SupportBundle}\n", want: true,
+		}, {
 			name: "valid support bundle",
 			content: `apiVersion: troubleshoot.sh/v1beta2
 kind: SupportBundle
@@ -565,7 +568,7 @@ metadata:
 			defer os.Remove(tmpFile)
 
 			got, err := hasKind(tmpFile, "SupportBundle")
-			if err != nil && tt.want {
+			if err != nil {
 				t.Errorf("hasKind() unexpected error: %v", err)
 				return
 			}
@@ -637,6 +640,7 @@ func TestIsHiddenPath(t *testing.T) {
 		},
 
 		// Not hidden
+		{name: "hidden sibling outside project", path: "../.config/spec.yaml", want: false},
 		{
 			name: "normal path",
 			path: "charts/app/Chart.yaml",
