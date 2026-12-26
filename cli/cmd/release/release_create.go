@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/replicatedhq/replicated/internal/project"
+
 	artifacts "github.com/replicatedhq/replicated/cli/internal/release"
 
 	"github.com/replicatedhq/replicated/cli/internal/lint"
@@ -18,7 +20,6 @@ import (
 	"github.com/google/uuid"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/logger"
-	"github.com/replicatedhq/replicated/pkg/tools"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -185,13 +186,13 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 		r.Chart == "" &&
 		!r.AutoDefaults
 
-	var config *tools.Config
+	var config *project.Config
 	var stagingDir string
 	var releaseSpec string
 
 	if useConfigFlow {
 		// Try to find and parse .replicated config
-		parser := tools.NewConfigParser()
+		parser := project.NewConfigParser()
 		var configErr error
 		config, configErr = parser.FindAndParseConfig(".")
 		if configErr != nil {
@@ -476,7 +477,7 @@ func (r *createOptions) validateReleaseCreateParams() error {
 // Returns the staging directory path for cleanup and the release YAML string.
 // If r.OutputDir is set, that directory is used (and
 // populated) instead of a temporary directory.
-func (r *createOptions) createReleaseFromConfig(config *tools.Config, log *logger.Logger) (stagingDir string, releaseYAML string, err error) {
+func (r *createOptions) createReleaseFromConfig(config *project.Config, log *logger.Logger) (stagingDir string, releaseYAML string, err error) {
 	if r.OutputDir != "" {
 		stagingDir, err = filepath.Abs(r.OutputDir)
 		if err != nil {
@@ -613,7 +614,7 @@ func (r *createOptions) resolveApp(ctx context.Context) error {
 }
 
 // validateAppFromConfig validates that the app from config doesn't conflict with CLI --app flag
-func (r *createOptions) validateAppFromConfig(config *tools.Config) error {
+func (r *createOptions) validateAppFromConfig(config *project.Config) error {
 	configAppSlug := config.AppSlug
 	configAppId := config.AppId
 

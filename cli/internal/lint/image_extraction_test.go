@@ -7,8 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/lint2"
-	"github.com/replicatedhq/replicated/pkg/tools"
+	"github.com/replicatedhq/replicated/internal/project"
+
+	"github.com/replicatedhq/replicated/internal/linters"
 )
 
 // getAbsTestDataPath returns the absolute path to a testdata subdirectory
@@ -38,8 +39,8 @@ func TestExtractImagesFromConfig_ChartWithRequiredValues_WithMatchingHelmChartMa
 	chartPath := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "chart-with-required-values-test", "chart"))
 	manifestGlob := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "chart-with-required-values-test", "manifests")) + "/*.yaml"
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chartPath},
 		},
 		Manifests: []string{manifestGlob},
@@ -49,13 +50,13 @@ func TestExtractImagesFromConfig_ChartWithRequiredValues_WithMatchingHelmChartMa
 	ctx := context.Background()
 
 	// Extract charts with metadata
-	charts, err := lint2.GetChartsWithMetadataFromConfig(config)
+	charts, err := linters.GetChartsWithMetadataFromConfig(config)
 	if err != nil {
 		t.Fatalf("GetChartsWithMetadataFromConfig failed: %v", err)
 	}
 
 	// Extract HelmChart manifests
-	helmChartManifests, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmChartManifests, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("GetHelmChartManifestsFromConfig failed: %v", err)
 	}
@@ -95,15 +96,15 @@ func TestExtractImagesFromConfig_ChartWithRequiredValues_NoHelmChartManifest(t *
 	// Validation happens at a higher level (in lint command)
 	chartPath := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "chart-with-required-values-test", "chart"))
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chartPath},
 		},
 		Manifests: []string{}, // No manifests configured
 	}
 
 	// Discovery is lenient - returns empty map instead of error
-	helmCharts, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmCharts, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("DiscoverHelmChartManifests should not error on empty manifests: %v", err)
 	}
@@ -122,8 +123,8 @@ func TestExtractImagesFromConfig_NonMatchingHelmChart_FailsToRender(t *testing.T
 	chartPath := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "non-matching-helmchart-test", "chart"))
 	manifestGlob := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "non-matching-helmchart-test", "manifests")) + "/*.yaml"
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chartPath},
 		},
 		Manifests: []string{manifestGlob},
@@ -133,13 +134,13 @@ func TestExtractImagesFromConfig_NonMatchingHelmChart_FailsToRender(t *testing.T
 	ctx := context.Background()
 
 	// Extract charts with metadata
-	charts, err := lint2.GetChartsWithMetadataFromConfig(config)
+	charts, err := linters.GetChartsWithMetadataFromConfig(config)
 	if err != nil {
 		t.Fatalf("GetChartsWithMetadataFromConfig failed: %v", err)
 	}
 
 	// Extract HelmChart manifests
-	helmChartManifests, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmChartManifests, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("GetHelmChartManifestsFromConfig failed: %v", err)
 	}
@@ -166,8 +167,8 @@ func TestExtractImagesFromConfig_MultipleCharts_MixedScenario(t *testing.T) {
 	chart2Path := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "simple-chart-test", "chart"))
 	manifestGlob := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "chart-with-required-values-test", "manifests")) + "/*.yaml"
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chart1Path},
 			{Path: chart2Path},
 		},
@@ -178,13 +179,13 @@ func TestExtractImagesFromConfig_MultipleCharts_MixedScenario(t *testing.T) {
 	ctx := context.Background()
 
 	// Extract charts with metadata
-	charts, err := lint2.GetChartsWithMetadataFromConfig(config)
+	charts, err := linters.GetChartsWithMetadataFromConfig(config)
 	if err != nil {
 		t.Fatalf("GetChartsWithMetadataFromConfig failed: %v", err)
 	}
 
 	// Extract HelmChart manifests
-	helmChartManifests, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmChartManifests, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("GetHelmChartManifestsFromConfig failed: %v", err)
 	}
@@ -230,13 +231,13 @@ func TestExtractImagesFromConfig_MultipleCharts_MixedScenario(t *testing.T) {
 
 func TestExtractImagesFromConfig_NoCharts_ReturnsError(t *testing.T) {
 	// Test that empty chart configuration returns error
-	config := &tools.Config{
-		Charts:    []tools.ChartConfig{},
+	config := &project.Config{
+		Charts:    []project.ChartConfig{},
 		Manifests: []string{},
 	}
 
 	// Extract charts with metadata - should error when no charts configured
-	_, err := lint2.GetChartsWithMetadataFromConfig(config)
+	_, err := linters.GetChartsWithMetadataFromConfig(config)
 
 	// Should get error about no charts
 	if err == nil {
@@ -252,15 +253,15 @@ func TestExtractImagesFromConfig_NoManifests_ReturnsError(t *testing.T) {
 	// Validation happens at lint command level
 	chartPath := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "simple-chart-test", "chart"))
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chartPath},
 		},
 		Manifests: []string{}, // No manifests configured
 	}
 
 	// Discovery is lenient - returns empty map instead of error
-	helmCharts, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmCharts, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("DiscoverHelmChartManifests should not error on empty manifests: %v", err)
 	}
@@ -279,8 +280,8 @@ func TestExtractImagesFromConfig_EmptyBuilder_FailsToRender(t *testing.T) {
 	chartPath := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "empty-builder-test", "chart"))
 	manifestGlob := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "empty-builder-test", "manifests")) + "/*.yaml"
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chartPath},
 		},
 		Manifests: []string{manifestGlob},
@@ -290,13 +291,13 @@ func TestExtractImagesFromConfig_EmptyBuilder_FailsToRender(t *testing.T) {
 	ctx := context.Background()
 
 	// Extract charts with metadata
-	charts, err := lint2.GetChartsWithMetadataFromConfig(config)
+	charts, err := linters.GetChartsWithMetadataFromConfig(config)
 	if err != nil {
 		t.Fatalf("GetChartsWithMetadataFromConfig failed: %v", err)
 	}
 
 	// Extract HelmChart manifests
-	helmChartManifests, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmChartManifests, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("GetHelmChartManifestsFromConfig failed: %v", err)
 	}
@@ -323,15 +324,15 @@ func TestExtractImagesFromConfig_NoHelmChartInManifests_FailsDiscovery(t *testin
 	chartPath := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "no-helmchart-test", "chart"))
 	manifestGlob := getAbsTestDataPath(t, filepath.Join("testdata", "image-extraction", "no-helmchart-test", "manifests")) + "/*.yaml"
 
-	config := &tools.Config{
-		Charts: []tools.ChartConfig{
+	config := &project.Config{
+		Charts: []project.ChartConfig{
 			{Path: chartPath},
 		},
 		Manifests: []string{manifestGlob},
 	}
 
 	// Discovery is lenient - returns empty map when no HelmCharts found
-	helmCharts, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+	helmCharts, err := linters.DiscoverHelmChartManifests(config.Manifests)
 	if err != nil {
 		t.Fatalf("DiscoverHelmChartManifests should not error when no HelmCharts found: %v", err)
 	}

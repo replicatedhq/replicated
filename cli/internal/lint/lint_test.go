@@ -11,7 +11,9 @@ import (
 	"testing"
 	"text/tabwriter"
 
-	"github.com/replicatedhq/replicated/pkg/lint2"
+	"github.com/replicatedhq/replicated/internal/project"
+
+	"github.com/replicatedhq/replicated/internal/linters"
 	"github.com/replicatedhq/replicated/pkg/tools"
 )
 
@@ -117,7 +119,7 @@ func TestLint_VerboseFlag(t *testing.T) {
 			}
 
 			// Load config
-			parser := tools.NewConfigParser()
+			parser := project.NewConfigParser()
 			config, err := parser.FindAndParseConfig(".")
 			if err != nil {
 				t.Fatalf("failed to load config: %v", err)
@@ -125,15 +127,15 @@ func TestLint_VerboseFlag(t *testing.T) {
 
 			// Test extractImagesFromCharts
 			// Extract charts with metadata
-			charts, err := lint2.GetChartsWithMetadataFromConfig(config)
+			charts, err := linters.GetChartsWithMetadataFromConfig(config)
 			if err != nil {
 				t.Fatalf("GetChartsWithMetadataFromConfig failed: %v", err)
 			}
 
 			// Extract HelmChart manifests (if manifests configured)
-			var helmChartManifests map[string]*lint2.HelmChartManifest
+			var helmChartManifests map[string]*linters.HelmChartManifest
 			if len(config.Manifests) > 0 {
-				helmChartManifests, err = lint2.DiscoverHelmChartManifests(config.Manifests)
+				helmChartManifests, err = linters.DiscoverHelmChartManifests(config.Manifests)
 				if err != nil {
 					// Only fail if error is not "no HelmChart resources found"
 					if !strings.Contains(err.Error(), "no HelmChart resources found") {
@@ -195,14 +197,14 @@ func TestExtractAndDisplayImagesFromConfig_NoCharts(t *testing.T) {
 	}
 
 	// Load config
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 	if err != nil {
 		t.Fatalf("failed to load config: %v", err)
 	}
 
 	// Should get error about no charts
-	_, err = lint2.GetChartsWithMetadataFromConfig(config)
+	_, err = linters.GetChartsWithMetadataFromConfig(config)
 	if err == nil {
 		t.Error("expected error when no charts in config")
 	}
@@ -237,14 +239,14 @@ repl-lint:
 	}
 
 	// Load config
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 	if err != nil {
 		t.Fatalf("failed to load config: %v", err)
 	}
 
 	// Should get an error for non-existent chart path (validated by GetChartsWithMetadataFromConfig)
-	_, err = lint2.GetChartsWithMetadataFromConfig(config)
+	_, err = linters.GetChartsWithMetadataFromConfig(config)
 
 	// We expect an error because the chart path doesn't exist
 	if err == nil {
@@ -280,7 +282,7 @@ func TestExtractAndDisplayImagesFromConfig_MultipleCharts(t *testing.T) {
 	}
 
 	// Load config
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 	if err != nil {
 		t.Fatalf("failed to load config: %v", err)
@@ -288,15 +290,15 @@ func TestExtractAndDisplayImagesFromConfig_MultipleCharts(t *testing.T) {
 
 	// Extract images
 	// Extract charts with metadata
-	charts, err := lint2.GetChartsWithMetadataFromConfig(config)
+	charts, err := linters.GetChartsWithMetadataFromConfig(config)
 	if err != nil {
 		t.Fatalf("GetChartsWithMetadataFromConfig failed: %v", err)
 	}
 
 	// Extract HelmChart manifests (if manifests configured)
-	var helmChartManifests map[string]*lint2.HelmChartManifest
+	var helmChartManifests map[string]*linters.HelmChartManifest
 	if len(config.Manifests) > 0 {
-		helmChartManifests, err = lint2.DiscoverHelmChartManifests(config.Manifests)
+		helmChartManifests, err = linters.DiscoverHelmChartManifests(config.Manifests)
 		if err != nil {
 			// Only fail if error is not "no HelmChart resources found"
 			if !strings.Contains(err.Error(), "no HelmChart resources found") {
@@ -510,7 +512,7 @@ repl-lint:
 	}
 
 	// Load and parse config
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 	if err != nil {
 		t.Fatalf("Failed to parse config: %v", err)

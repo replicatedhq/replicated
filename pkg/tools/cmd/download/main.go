@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/replicatedhq/replicated/internal/project"
+
 	"github.com/replicatedhq/replicated/pkg/tools"
 )
 
@@ -32,7 +34,7 @@ func main() {
 	}
 
 	// Parse .replicated config to get versions
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 	if err != nil {
 		fmt.Fprintf(os.Stderr, "⚠️  No .replicated config file found in current directory or parent directories\n")
@@ -40,7 +42,7 @@ func main() {
 		os.Exit(1)
 	}
 
-	toolVersions := tools.GetToolVersions(config)
+	toolVersions := project.GetToolVersions(config)
 
 	fmt.Printf("Detected platform: %s-%s\n", runtime.GOOS, runtime.GOARCH)
 	fmt.Printf("Downloading tools: %v\n", requestedTools)
