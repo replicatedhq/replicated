@@ -22,6 +22,7 @@ func (c *Commands) InitReleaseLint(parent *cobra.Command) {
 	}
 	parent.AddCommand(cmd)
 	cmdutil.InputAliases(cmd)
+	cmdutil.Require(cmd, cmdutil.WithLint)
 
 	// Old flags (for remote API lint - when flag=0 or --dir/--chart provided)
 	cmd.Flags().StringVar(&opts.YAMLDir, "dir", "", "Directory containing release manifests.")

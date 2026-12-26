@@ -79,12 +79,9 @@ NO_PROXY settings if they are set.`,
 
   # Preview on a custom port
   replicated enterprise-portal preview ./enterprise-portal-myapp --port 8080`,
-		RunE: r.enterprisePortalPreview,
-		Args: cobra.ExactArgs(1),
-		// Override parent's pre-run. The preview command runs entirely locally
-		// and doesn't need API access or app resolution from the CLI side.
-		PersistentPreRunE: func(cmd *cobra.Command, args []string) error { return nil },
-		SilenceUsage:      true,
+		RunE:         r.enterprisePortalPreview,
+		Args:         cobra.ExactArgs(1),
+		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
 

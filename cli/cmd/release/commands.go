@@ -33,5 +33,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitReleaseCompatibility(releaseCmd)
 	r.InitReleaseImageLS(releaseCmd)
 	r.InitReleasePQC(releaseCmd)
+	cmdutil.Require(releaseCmd, cmdutil.WithApp)
 	return releaseCmd
 }

@@ -3,8 +3,8 @@ package lint
 import (
 	"time"
 
+	"github.com/replicatedhq/replicated/internal/linters"
 	"github.com/replicatedhq/replicated/pkg/imageextract"
-	"github.com/replicatedhq/replicated/pkg/lint2"
 )
 
 // JSONLintOutput represents the complete JSON output structure for lint results
@@ -90,7 +90,7 @@ func (e EmbeddedClusterLintResult) GetSuccess() bool            { return e.Succe
 func (e EmbeddedClusterLintResult) GetMessages() []LintMessage  { return e.Messages }
 func (e EmbeddedClusterLintResult) GetSummary() ResourceSummary { return e.Summary }
 
-// LintMessage represents a single lint issue (wraps lint2.LintMessage with JSON tags)
+// LintMessage represents a single lint issue (wraps linters.LintMessage with JSON tags)
 type LintMessage struct {
 	Severity string `json:"severity"` // ERROR, WARNING, INFO
 	Path     string `json:"path,omitempty"`
@@ -135,16 +135,16 @@ type ExtractedPaths struct {
 	ChartPaths []string
 
 	// Preflight: paths with chart metadata for template rendering
-	Preflights []lint2.PreflightWithValues
+	Preflights []linters.PreflightWithValues
 
 	// Support bundles: simple paths
 	SupportBundles []string
 
 	// Shared: HelmChart manifests (used by preflight + image extraction)
-	HelmChartManifests map[string]*lint2.HelmChartManifest
+	HelmChartManifests map[string]*linters.HelmChartManifest
 
 	// Image extraction: charts with metadata (only if verbose)
-	ChartsWithMetadata []lint2.ChartWithMetadata
+	ChartsWithMetadata []linters.ChartWithMetadata
 
 	// Tool versions
 	HelmVersion      string
@@ -184,8 +184,8 @@ func (s SupportBundleLintResult) GetSummary() ResourceSummary { return s.Summary
 
 // Helper functions to convert between types
 
-// convertLint2Messages converts lint2.LintMessage slice to LintMessage slice
-func convertLint2Messages(messages []lint2.LintMessage) []LintMessage {
+// convertMessages converts linters.LintMessage slice to LintMessage slice
+func convertMessages(messages []linters.LintMessage) []LintMessage {
 	result := make([]LintMessage, len(messages))
 	for i, msg := range messages {
 		result[i] = LintMessage{
@@ -198,7 +198,7 @@ func convertLint2Messages(messages []lint2.LintMessage) []LintMessage {
 }
 
 // calculateResourceSummary calculates summary from lint messages
-func calculateResourceSummary(messages []lint2.LintMessage) ResourceSummary {
+func calculateResourceSummary(messages []linters.LintMessage) ResourceSummary {
 	summary := ResourceSummary{}
 	for _, msg := range messages {
 		switch msg.Severity {

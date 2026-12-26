@@ -33,5 +33,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitNotificationEmailVerify(notificationEmailCmd)
 	notificationWebhookCmd := r.InitNotificationWebhookCommand(notificationCmd)
 	r.InitNotificationWebhookTest(notificationWebhookCmd)
+	cmdutil.Require(notificationCmd, cmdutil.WithAPI)
 	return notificationCmd
 }

@@ -23,5 +23,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitCustomersUnarchiveCommand(customersCmd)
 	r.InitCustomersInspectCommand(customersCmd)
 	r.InitCustomerUpdateCommand(customersCmd)
+	cmdutil.Require(customersCmd, cmdutil.WithApp)
 	return customersCmd
 }

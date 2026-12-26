@@ -26,5 +26,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitCollectionRemove(collectionCmd)
 	r.InitCollectionAddModel(collectionCmd)
 	r.InitCollectionRemoveModel(collectionCmd)
+	cmdutil.Require(modelCmd, cmdutil.WithAPI)
 	return modelCmd
 }

@@ -22,6 +22,7 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitEnterprisePortalInviteCmd(enterprisePortalCmd)
 	enterprisePortalUserCmd := r.InitEnterprisePortalUserCmd(enterprisePortalCmd)
 	r.InitEnterprisePortalUserLsCmd(enterprisePortalUserCmd)
-	r.InitEnterprisePortalPreviewCmd(enterprisePortalCmd)
+	cmdutil.Require(r.InitEnterprisePortalPreviewCmd(enterprisePortalCmd), cmdutil.WithCache)
+	cmdutil.Require(enterprisePortalCmd, cmdutil.WithApp)
 	return enterprisePortalCmd
 }

@@ -29,5 +29,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitVMPortLs(vmPortCmd)
 	r.InitVMPortExpose(vmPortCmd)
 	r.InitVMPortRm(vmPortCmd)
+	cmdutil.Require(vmCmd, cmdutil.WithAPI)
 	return vmCmd
 }

@@ -31,20 +31,6 @@ replicated app hostname ls --app myapp
 # List hostnames and output as JSON
 replicated app hostname ls --app myapp --output json`,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
-			// The parent chain is: rootCmd -> appCmd -> appHostnameCmd -> ls cmd
-			// We need to call the app command's PersistentPreRunE (which is preRunSetupAPIs)
-			// cmd.Parent() = appHostnameCmd
-			// cmd.Parent().Parent() = appCmd
-			hostnameCmd := cmd.Parent()
-			if hostnameCmd != nil {
-				appCmd := hostnameCmd.Parent()
-				if appCmd != nil && appCmd.PersistentPreRunE != nil {
-					if err := appCmd.PersistentPreRunE(cmd, args); err != nil {
-						return err
-					}
-				}
-			}
-
 			// Resolve app using full precedence: --app flag > REPLICATED_APP > .replicated > cache default
 			resolved := r.ResolveAppSlugOrID(r.AppSelector)
 			if resolved != "" {

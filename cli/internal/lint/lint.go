@@ -6,17 +6,19 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/replicatedhq/replicated/internal/project"
+
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/internal/linters"
 	"github.com/replicatedhq/replicated/pkg/imageextract"
-	"github.com/replicatedhq/replicated/pkg/lint2"
 	"github.com/replicatedhq/replicated/pkg/tools"
 )
 
 // resolveToolVersion extracts and resolves a tool version from config.
 // If the version is "latest" or empty, it resolves to an actual version using the resolver.
 // Falls back to the provided default version if resolution fails.
-func resolveToolVersion(ctx context.Context, config *tools.Config, resolver func(context.Context, string) (string, error), toolName, defaultVersion string) string {
+func resolveToolVersion(ctx context.Context, config *project.Config, resolver func(context.Context, string) (string, error), toolName, defaultVersion string) string {
 	// Get version from config
 	version := "latest"
 	if config.ReplLint.Tools != nil {
@@ -40,7 +42,7 @@ func resolveToolVersion(ctx context.Context, config *tools.Config, resolver func
 // This function consolidates extraction logic across all linters to avoid duplication.
 // If verbose is true, it will also extract ChartsWithMetadata for image extraction.
 // Accepts already-resolved tool versions.
-func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbose bool, helmVersion, preflightVersion, sbVersion string) (*ExtractedPaths, error) {
+func extractAllPathsAndMetadata(ctx context.Context, config *project.Config, verbose bool, helmVersion, preflightVersion, sbVersion string) (*ExtractedPaths, error) {
 	result := &ExtractedPaths{
 		HelmVersion:      helmVersion,
 		PreflightVersion: preflightVersion,
@@ -49,7 +51,7 @@ func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbo
 
 	// Extract chart paths (for Helm linting)
 	if len(config.Charts) > 0 {
-		chartPaths, err := lint2.GetChartPathsFromConfig(config)
+		chartPaths, err := linters.GetChartPathsFromConfig(config)
 		if err != nil {
 			return nil, err
 		}
@@ -58,7 +60,7 @@ func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbo
 
 	// Extract preflight paths with values
 	if len(config.Preflights) > 0 {
-		preflights, err := lint2.GetPreflightWithValuesFromConfig(config)
+		preflights, err := linters.GetPreflightWithValuesFromConfig(config)
 		if err != nil {
 			return nil, err
 		}
@@ -67,19 +69,19 @@ func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbo
 
 	// Discover HelmChart manifests ONCE (used by preflight rendering, support bundle analysis, image extraction, validation)
 	if len(config.Manifests) > 0 {
-		helmChartManifests, err := lint2.DiscoverHelmChartManifests(config.Manifests)
+		helmChartManifests, err := linters.DiscoverHelmChartManifests(config.Manifests)
 		if err != nil {
 			return nil, fmt.Errorf("failed to discover HelmChart manifests: %w", err)
 		}
 		result.HelmChartManifests = helmChartManifests
 	} else {
 		// No manifests configured - return empty map (validation will check if needed)
-		result.HelmChartManifests = make(map[string]*lint2.HelmChartManifest)
+		result.HelmChartManifests = make(map[string]*linters.HelmChartManifest)
 	}
 
 	// Discover support bundles
 	if len(config.Manifests) > 0 {
-		sbPaths, err := lint2.DiscoverSupportBundlesFromManifests(config.Manifests)
+		sbPaths, err := linters.DiscoverSupportBundlesFromManifests(config.Manifests)
 		if err != nil {
 			return nil, err
 		}
@@ -88,7 +90,7 @@ func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbo
 
 	// Extract charts with metadata (needed for validation and image extraction)
 	if len(config.Charts) > 0 {
-		chartsWithMetadata, err := lint2.GetChartsWithMetadataFromConfig(config)
+		chartsWithMetadata, err := linters.GetChartsWithMetadataFromConfig(config)
 		if err != nil {
 			return nil, err
 		}
@@ -109,7 +111,7 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 	}
 
 	// Load .replicated config using tools parser (supports monorepos)
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 
 	if err != nil {
@@ -140,25 +142,25 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 		}
 
 		// Auto-discover Helm charts (for counting and display)
-		chartPaths, err := lint2.DiscoverChartPaths(filepath.Join(".", "**"))
+		chartPaths, err := linters.DiscoverChartPaths(filepath.Join(".", "**"))
 		if err != nil {
 			return errors.Wrap(err, "failed to discover helm charts")
 		}
 
 		// Auto-discover Preflight specs (for counting and display)
-		preflightPaths, err := lint2.DiscoverPreflightPaths(filepath.Join(".", "**"))
+		preflightPaths, err := linters.DiscoverPreflightPaths(filepath.Join(".", "**"))
 		if err != nil {
 			return errors.Wrap(err, "failed to discover preflight specs")
 		}
 
 		// Auto-discover Support Bundle specs (for counting and display)
-		sbPaths, err := lint2.DiscoverSupportBundlePaths(filepath.Join(".", "**"))
+		sbPaths, err := linters.DiscoverSupportBundlePaths(filepath.Join(".", "**"))
 		if err != nil {
 			return errors.Wrap(err, "failed to discover support bundle specs")
 		}
 
 		// Auto-discover HelmChart manifests (for counting and display)
-		helmChartPaths, err := lint2.DiscoverHelmChartPaths(filepath.Join(".", "**"))
+		helmChartPaths, err := linters.DiscoverHelmChartPaths(filepath.Join(".", "**"))
 		if err != nil {
 			return errors.Wrap(err, "failed to discover HelmChart manifests")
 		}
@@ -166,10 +168,10 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 		// Store glob patterns (not explicit paths) for extraction phase
 		// This matches non-autodiscovery behavior and uses lenient filtering
 		if len(chartPaths) > 0 {
-			config.Charts = []tools.ChartConfig{{Path: "./**"}}
+			config.Charts = []project.ChartConfig{{Path: "./**"}}
 		}
 		if len(preflightPaths) > 0 {
-			config.Preflights = []tools.PreflightConfig{
+			config.Preflights = []project.PreflightConfig{
 				{Path: "./**"},
 			}
 		}
@@ -236,7 +238,7 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 		}
 
 		// Validate mapping using already-extracted metadata
-		validationResult, err := lint2.ValidateChartToHelmChartMapping(
+		validationResult, err := linters.ValidateChartToHelmChartMapping(
 			extracted.ChartsWithMetadata, // Already populated in extraction
 			extracted.HelmChartManifests,
 		)
@@ -342,7 +344,7 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 		if autoDiscoveryMode {
 			manifestPatterns = []string{"./**"}
 		}
-		ecPaths, err := lint2.ExpandManifestGlobs(manifestPatterns)
+		ecPaths, err := linters.ExpandManifestGlobs(manifestPatterns)
 		if err != nil {
 			return errors.Wrap(err, "expanding manifest globs for ec lint")
 		}
@@ -356,7 +358,7 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 		// the version is used solely to download the binary via the resolver.
 		var ecVersion string
 		if binaryPath == "" {
-			ecVersion, err = lint2.DiscoverECVersion(ecPaths)
+			ecVersion, err = linters.DiscoverECVersion(ecPaths)
 			if err != nil {
 				return errors.Wrap(err, "discovering embedded-cluster version")
 			}
@@ -406,7 +408,7 @@ func (r *Options) lintHelmCharts(ctx context.Context, chartPaths []string, helmV
 
 	// Lint all charts and collect results
 	for _, chartPath := range chartPaths {
-		lint2Result, err := lint2.LintChart(ctx, chartPath, helmVersion)
+		lint2Result, err := linters.LintChart(ctx, chartPath, helmVersion)
 		if err != nil {
 			return nil, errors.Wrapf(err, "failed to lint chart: %s", chartPath)
 		}
@@ -415,7 +417,7 @@ func (r *Options) lintHelmCharts(ctx context.Context, chartPaths []string, helmV
 		chartResult := ChartLintResult{
 			Path:     chartPath,
 			Success:  lint2Result.Success,
-			Messages: convertLint2Messages(lint2Result.Messages),
+			Messages: convertMessages(lint2Result.Messages),
 			Summary:  calculateResourceSummary(lint2Result.Messages),
 		}
 		results.Charts = append(results.Charts, chartResult)
@@ -436,7 +438,7 @@ func (r *Options) lintHelmCharts(ctx context.Context, chartPaths []string, helmV
 	return results, nil
 }
 
-func (r *Options) lintPreflightSpecs(ctx context.Context, preflights []lint2.PreflightWithValues, helmChartManifests map[string]*lint2.HelmChartManifest, preflightVersion string) (*PreflightLintResults, error) {
+func (r *Options) lintPreflightSpecs(ctx context.Context, preflights []linters.PreflightWithValues, helmChartManifests map[string]*linters.HelmChartManifest, preflightVersion string) (*PreflightLintResults, error) {
 	results := &PreflightLintResults{
 		Enabled: true,
 		Specs:   make([]PreflightLintResult, 0, len(preflights)),
@@ -444,7 +446,7 @@ func (r *Options) lintPreflightSpecs(ctx context.Context, preflights []lint2.Pre
 
 	// Lint all preflight specs and collect results
 	for _, pf := range preflights {
-		lint2Result, err := lint2.LintPreflight(
+		lint2Result, err := linters.LintPreflight(
 			ctx,
 			pf.SpecPath,
 			pf.ValuesPath,
@@ -461,7 +463,7 @@ func (r *Options) lintPreflightSpecs(ctx context.Context, preflights []lint2.Pre
 		preflightResult := PreflightLintResult{
 			Path:     pf.SpecPath,
 			Success:  lint2Result.Success,
-			Messages: convertLint2Messages(lint2Result.Messages),
+			Messages: convertMessages(lint2Result.Messages),
 			Summary:  calculateResourceSummary(lint2Result.Messages),
 		}
 		results.Specs = append(results.Specs, preflightResult)
@@ -495,7 +497,7 @@ func (r *Options) lintSupportBundleSpecs(ctx context.Context, sbPaths []string, 
 
 	// Lint all support bundle specs and collect results
 	for _, specPath := range sbPaths {
-		lint2Result, err := lint2.LintSupportBundle(ctx, specPath, sbVersion)
+		lint2Result, err := linters.LintSupportBundle(ctx, specPath, sbVersion)
 		if err != nil {
 			return nil, errors.Wrapf(err, "failed to lint support bundle spec: %s", specPath)
 		}
@@ -504,7 +506,7 @@ func (r *Options) lintSupportBundleSpecs(ctx context.Context, sbPaths []string, 
 		sbResult := SupportBundleLintResult{
 			Path:     specPath,
 			Success:  lint2Result.Success,
-			Messages: convertLint2Messages(lint2Result.Messages),
+			Messages: convertMessages(lint2Result.Messages),
 			Summary:  calculateResourceSummary(lint2Result.Messages),
 		}
 		results.Specs = append(results.Specs, sbResult)
@@ -529,7 +531,7 @@ func (r *Options) lintSupportBundleSpecs(ctx context.Context, sbPaths []string, 
 
 // extractImagesFromConfig extracts images from charts and returns structured results.
 // Accepts already-extracted ChartsWithMetadata and HelmChartManifests to avoid redundant extraction.
-func (r *Options) extractImagesFromCharts(ctx context.Context, charts []lint2.ChartWithMetadata, helmChartManifests map[string]*lint2.HelmChartManifest) (*ImageExtractResults, error) {
+func (r *Options) extractImagesFromCharts(ctx context.Context, charts []linters.ChartWithMetadata, helmChartManifests map[string]*linters.HelmChartManifest) (*ImageExtractResults, error) {
 	extractor := imageextract.NewExtractor()
 
 	if len(charts) == 0 {
@@ -552,7 +554,7 @@ func (r *Options) extractImagesFromCharts(ctx context.Context, charts []lint2.Ch
 		}
 
 		// Look for matching HelmChart manifest and apply builder values
-		if helmChartManifest := lint2.FindHelmChartManifest(chart.Name, chart.Version, helmChartManifests); helmChartManifest != nil {
+		if helmChartManifest := linters.FindHelmChartManifest(chart.Name, chart.Version, helmChartManifests); helmChartManifest != nil {
 			// Apply builder values from HelmChart manifest
 			opts.HelmValues = helmChartManifest.BuilderValues
 		}
@@ -781,7 +783,7 @@ func (r *Options) lintEmbeddedClusterManifests(ctx context.Context, paths []stri
 		}
 	}
 
-	lint2Result, err := lint2.LintEmbeddedCluster(ctx, paths, ecBinaryPath, disableChecks)
+	lint2Result, err := linters.LintEmbeddedCluster(ctx, paths, ecBinaryPath, disableChecks)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to run ec lint")
 	}
@@ -801,7 +803,7 @@ func (r *Options) lintEmbeddedClusterManifests(ctx context.Context, paths []stri
 	ecResult := EmbeddedClusterLintResult{
 		Path:     pathLabel,
 		Success:  lint2Result.Success,
-		Messages: convertLint2Messages(lint2Result.Messages),
+		Messages: convertMessages(lint2Result.Messages),
 		Summary:  calculateResourceSummary(lint2Result.Messages),
 	}
 	results.Specs = append(results.Specs, ecResult)

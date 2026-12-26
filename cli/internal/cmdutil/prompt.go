@@ -5,7 +5,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/replicatedhq/replicated/pkg/tools"
+	"github.com/replicatedhq/replicated/internal/terminal"
 
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
@@ -24,7 +24,7 @@ func (r *Dependencies) EnsureInteractive() error {
 	if in == nil {
 		in = os.Stdin
 	}
-	if tools.IsNonInteractive(in) {
+	if terminal.IsNonInteractive(in) {
 		return errNonInteractive
 	}
 	return nil

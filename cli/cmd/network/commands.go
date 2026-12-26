@@ -21,5 +21,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitNetworkRemove(networkCmd)
 	r.InitNetworkReport(networkCmd)
 	r.InitNetworkUpdateCommand(networkCmd)
+	cmdutil.Require(networkCmd, cmdutil.WithAPI)
 	return networkCmd
 }

@@ -27,8 +27,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/Masterminds/sprig/v3"
-	"github.com/pkg/errors"
-	replicatedcache "github.com/replicatedhq/replicated/pkg/cache"
 	"github.com/spf13/cobra"
 )
 
@@ -84,12 +82,7 @@ func NewRootCommand(stdin io.Reader, stdout, stderr io.Writer) (*cobra.Command, 
 	if stderr == nil {
 		stderr = io.Discard
 	}
-	c, err := replicatedcache.InitCache()
-	if err != nil {
-		return nil, errors.Wrap(err, "initialize cache")
-	}
 	deps := &cmdutil.Dependencies{
-		Cache:  c,
 		Stdin:  stdin,
 		Stdout: stdout,
 		Stderr: stderr,
@@ -141,67 +134,37 @@ func (r *Commands) Root() *cobra.Command {
 
 	r.InitCompletionCommand(rootCmd)
 	channelCmd := channel.New(deps).Register(rootCmd)
-	releaseCmd := release.New(deps).Register(rootCmd)
+	release.New(deps).Register(rootCmd)
 	customersCmd := customer.New(deps).Register(rootCmd)
 	policies := imagepolicy.New(deps)
 	customerImageAccessPolicyCmd := policies.InitCustomerImageAccessPolicyCommand(customersCmd)
-	instanceCmd := instance.New(deps).Register(rootCmd)
+	instance.New(deps).Register(rootCmd)
 	r.initSubresources(customersCmd, channelCmd)
-	installerCmd := installer.New(deps).Register(rootCmd)
+	installer.New(deps).Register(rootCmd)
 	appCmd := app.New(deps).Register(rootCmd)
 	appImageAccessPolicyCmd := policies.InitAppImageAccessPolicyCommand(appCmd)
-	defaultCmd := defaults.New(deps).Register(rootCmd)
-	enterprisePortalCmd := enterpriseportal.New(deps).Register(rootCmd)
-	registryCmd := registry.New(deps).Register(rootCmd)
-	modelCmd := model.New(deps).Register(rootCmd)
+	defaults.New(deps).Register(rootCmd)
+	enterpriseportal.New(deps).Register(rootCmd)
+	registry.New(deps).Register(rootCmd)
+	model.New(deps).Register(rootCmd)
 
-	clusterCmd, clusterPrepareCmd := cluster.New(deps).Register(rootCmd)
-	vmCmd := vm.New(deps).Register(rootCmd)
-	networkCmd := network.New(deps).Register(rootCmd)
+	cluster.New(deps).Register(rootCmd)
+	vm.New(deps).Register(rootCmd)
+	network.New(deps).Register(rootCmd)
 	profile.New(deps).Register(rootCmd)
-	apiCmd := api.New(deps).Register(rootCmd)
+	api.New(deps).Register(rootCmd)
 
 	rootCmd.SetUsageTemplate(rootCmdUsageTmpl)
 
-	channelCmd.PersistentPreRunE = r.setupApp
-	releaseCmd.PersistentPreRunE = r.setupApp
-	installerCmd.PersistentPreRunE = r.setupApp
-	customersCmd.PersistentPreRunE = r.setupApp
-	instanceCmd.PersistentPreRunE = r.setupApp
-	clusterPrepareCmd.PersistentPreRunE = r.setupApp
-	enterprisePortalCmd.PersistentPreRunE = r.setupApp
-
-	defaultCmd.PersistentPreRunE = r.setupAPIs
-	appCmd.PersistentPreRunE = r.setupAPIs
-	// Policy reads and writes require a current eligibility check. The shared
-	// app cache only records the scheduler inferred by older CLI versions.
-	preRunImageAccessPolicy := func(cmd *cobra.Command, args []string) error {
-		deps.ResolveOutputFormat(cmd)
-		if err := r.setupAPIs(cmd, args); err != nil {
-			return errors.Wrap(err, "set up APIs")
-		}
-		return policies.ResolveImageAccessPolicyApp(cmd, deps.ResolveAppSlugOrID(deps.AppSelector))
-	}
-
-	appImageAccessPolicyCmd.PersistentPreRunE = preRunImageAccessPolicy
-	customerImageAccessPolicyCmd.PersistentPreRunE = preRunImageAccessPolicy
-	registryCmd.PersistentPreRunE = r.setupAPIs
-	clusterCmd.PersistentPreRunE = r.setupAPIs
-	vmCmd.PersistentPreRunE = r.setupAPIs
-	networkCmd.PersistentPreRunE = r.setupAPIs
-	apiCmd.PersistentPreRunE = r.setupAPIs
-	modelCmd.PersistentPreRunE = r.setupAPIs
-	policyCmd := policy.New(deps).Register(rootCmd)
-	policyCmd.PersistentPreRunE = r.setupAPIs
-	notificationCmd := notification.New(deps).Register(rootCmd)
-	notificationCmd.PersistentPreRunE = r.setupAPIs
-
-	// Add config command with init subcommand
-	configCmd := config.New(deps).Register(rootCmd)
-	configCmd.PersistentPreRunE = r.setupAPIs
+	cmdutil.Require(appImageAccessPolicyCmd, cmdutil.WithPolicyApp)
+	cmdutil.Require(customerImageAccessPolicyCmd, cmdutil.WithPolicyApp)
+	policy.New(deps).Register(rootCmd)
+	notification.New(deps).Register(rootCmd)
+	config.New(deps).Register(rootCmd)
 
 	rootCmd.AddCommand(r.Version())
 
 	canonicalizeVerbs(rootCmd)
+	cmdutil.BindSetup(rootCmd, cmdutil.Local, r.prepare)
 	return rootCmd
 }
