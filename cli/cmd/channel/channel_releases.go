@@ -19,9 +19,10 @@ type releasesOptions struct {
 func (c *Commands) InitChannelReleases(parent *cobra.Command) *cobra.Command {
 	r := &releasesOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:   "releases CHANNEL_ID_OR_NAME",
-		Short: "List all releases in a channel",
-		Long:  "List all releases promoted to a channel, including demoted releases. Accepts a channel ID or name.",
+		SilenceUsage: true,
+		Use:          "releases CHANNEL_ID_OR_NAME",
+		Short:        "List all releases in a channel",
+		Long:         "List all releases promoted to a channel, including demoted releases. Accepts a channel ID or name.",
 		Example: `# List releases for a channel by name
 replicated channel releases Stable
 

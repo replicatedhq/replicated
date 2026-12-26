@@ -52,11 +52,7 @@ func TestResolveAppSlugOrID(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			r.Cache.DefaultApp = tt.cacheDefault
-			if tt.envValue != "" {
-				t.Setenv("REPLICATED_APP", tt.envValue)
-			} else {
-				os.Unsetenv("REPLICATED_APP")
-			}
+			t.Setenv("REPLICATED_APP", tt.envValue)
 
 			// Create a temp dir without .replicated to avoid cwd interference
 			tmpDir := t.TempDir()
@@ -78,7 +74,7 @@ func TestResolveAppSlugOrID_ReplicatedFilePrecedence(t *testing.T) {
 
 	t.Run(".replicated wins over cache default", func(t *testing.T) {
 		r.Cache.DefaultApp = "cache-app"
-		os.Unsetenv("REPLICATED_APP")
+		t.Setenv("REPLICATED_APP", "")
 
 		// Create temp dir with .replicated config
 		tmpDir := t.TempDir()

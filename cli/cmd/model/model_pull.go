@@ -124,6 +124,12 @@ func (r *Commands) pullModel(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	root, err := os.OpenRoot(destination)
+	if err != nil {
+		return err
+	}
+	defer root.Close()
+
 	// Download each layer in the manifest
 	for _, layer := range manifest.Layers {
 		relativePath := layer.Annotations["org.opencontainers.image.layer.path"]
@@ -141,13 +147,7 @@ func (r *Commands) pullModel(cmd *cobra.Command, args []string) error {
 			return fmt.Errorf("invalid permissions annotation for layer %s: %v", layer.Digest, err)
 		}
 
-		layerPath := filepath.Join(destination, relativePath)
-		layerDir := filepath.Dir(layerPath)
-		if err := os.MkdirAll(layerDir, 0755); err != nil {
-			return err
-		}
-
-		layerFile, err := os.Create(layerPath)
+		layerFile, err := createLayerFile(root, relativePath)
 		if err != nil {
 			return err
 		}
@@ -157,15 +157,30 @@ func (r *Commands) pullModel(cmd *cobra.Command, args []string) error {
 			layerFile.Close()
 			return err
 		}
-		layerFile.Close()
-
-		if err := os.Chmod(layerPath, os.FileMode(permissions)); err != nil {
+		if err := layerFile.Chmod(os.FileMode(permissions).Perm()); err != nil {
+			layerFile.Close()
+			return err
+		}
+		if err := layerFile.Close(); err != nil {
 			return err
 		}
 	}
 
 	fmt.Fprintf(r.Stdout, "Model pulled successfully to %s\n", destination)
 	return nil
+}
+
+// Layer paths come from the registry. Keep directory creation and file
+// writes inside the selected destination, including through symlinks.
+func createLayerFile(root *os.Root, name string) (*os.File, error) {
+	if !filepath.IsLocal(name) {
+		return nil, fmt.Errorf("invalid model layer path %q", name)
+	}
+	name = filepath.Clean(name)
+	if err := root.MkdirAll(filepath.Dir(name), 0755); err != nil {
+		return nil, err
+	}
+	return root.Create(name)
 }
 
 func downloadBlob(ctx context.Context, repo *remote.Repository, descriptor v1.Descriptor, file *os.File) error {

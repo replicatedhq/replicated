@@ -10,11 +10,12 @@ import (
 
 func (r *Commands) InitChannelList(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:     "ls",
-		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
-		Short:   "List all channels in your app",
-		Long:    "List all channels in your app",
+		SilenceUsage: true,
+		Use:          "ls",
+		Args:         cobra.NoArgs,
+		Aliases:      []string{"list"},
+		Short:        "List all channels in your app",
+		Long:         "List all channels in your app",
 	}
 
 	parent.AddCommand(cmd)

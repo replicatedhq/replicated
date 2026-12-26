@@ -11,11 +11,12 @@ import (
 
 func (r *Commands) InitChannelRemove(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:     "rm CHANNEL_ID_OR_NAME",
-		Args:    cobra.ExactArgs(1),
-		Aliases: []string{"delete"},
-		Short:   "Remove (archive) a channel",
-		Long:    "Remove (archive) a channel",
+		SilenceUsage: true,
+		Use:          "rm CHANNEL_ID_OR_NAME",
+		Args:         cobra.ExactArgs(1),
+		Aliases:      []string{"delete"},
+		Short:        "Remove (archive) a channel",
+		Long:         "Remove (archive) a channel",
 	}
 	parent.AddCommand(cmd)
 	cmdutil.AddDryRun(cmd)

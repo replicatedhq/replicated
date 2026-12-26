@@ -16,11 +16,12 @@ type createOptions struct {
 func (c *Commands) InitChannelCreate(parent *cobra.Command) {
 	r := &createOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "create",
-		Args:    cmdutil.NamedCreateArgs,
-		Short:   "Create a new channel in your app",
-		Long:    `Create a new channel in your app and print the channel on success.`,
-		Example: `replicated channel create --name Beta --description 'New features subject to change'`,
+		SilenceUsage: true,
+		Use:          "create",
+		Args:         cmdutil.NamedCreateArgs,
+		Short:        "Create a new channel in your app",
+		Long:         `Create a new channel in your app and print the channel on success.`,
+		Example:      `replicated channel create --name Beta --description 'New features subject to change'`,
 	}
 	parent.AddCommand(cmd)
 

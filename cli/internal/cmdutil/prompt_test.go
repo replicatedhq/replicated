@@ -2,7 +2,6 @@ package cmdutil
 
 import (
 	"errors"
-	"os"
 	"testing"
 
 	"github.com/manifoldco/promptui"
@@ -26,11 +25,10 @@ func TestEnsureInteractiveInCI(t *testing.T) {
 	}
 }
 
-func TestEnsureInteractiveUnsetCI(t *testing.T) {
+func TestEnsureInteractiveEmptyCI(t *testing.T) {
 	// Clear CI for this test process; if stdin is not a TTY (common in test
 	// runners), ensureInteractive should still report non-interactive.
 	t.Setenv("CI", "")
-	_ = os.Unsetenv("CI")
 
 	err := (&Dependencies{}).EnsureInteractive()
 	// Either interactive (local terminal) or non-interactive (piped CI runner).

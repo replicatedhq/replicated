@@ -9,10 +9,11 @@ import (
 
 func (r *Commands) InitChannelDisableSemanticVersioning(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:     "disable-semantic-versioning CHANNEL",
-		Short:   "Disable semantic versioning for CHANNEL",
-		Long:    `Disable semantic versioning for the CHANNEL.`,
-		Example: `replicated channel disable-semantic-versioning CHANNEL`,
+		SilenceUsage: true,
+		Use:          "disable-semantic-versioning CHANNEL",
+		Short:        "Disable semantic versioning for CHANNEL",
+		Long:         `Disable semantic versioning for the CHANNEL.`,
+		Example:      `replicated channel disable-semantic-versioning CHANNEL`,
 	}
 	parent.AddCommand(cmd)
 	cmd.RunE = r.channelDisableSemanticVersioning

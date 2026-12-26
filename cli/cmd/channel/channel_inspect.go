@@ -10,9 +10,10 @@ import (
 
 func (r *Commands) InitChannelInspect(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:   "inspect CHANNEL",
-		Short: "Show full details for a channel",
-		Long:  "Show full details for a channel",
+		SilenceUsage: true,
+		Use:          "inspect CHANNEL",
+		Short:        "Show full details for a channel",
+		Long:         "Show full details for a channel",
 	}
 	parent.AddCommand(cmd)
 
