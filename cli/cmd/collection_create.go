@@ -10,7 +10,8 @@ import (
 
 func (r *runners) InitCollectionCreate(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "create [NAME]",
+		Use:          "create --name NAME",
+		Args:         namedCreateArgs,
 		Short:        "create a collection",
 		Long:         `create a new collection to group ai models together`,
 		RunE:         r.createCollection,

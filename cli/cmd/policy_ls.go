@@ -10,6 +10,7 @@ import (
 func (r *runners) InitPolicyList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "ls",
+		Args:    cobra.NoArgs,
 		Aliases: []string{"list"},
 		Short:   "List RBAC policies",
 		Long:    "List all RBAC policies for your team.",

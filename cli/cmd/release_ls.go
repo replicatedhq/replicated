@@ -12,6 +12,7 @@ func (r *runners) IniReleaseList(parent *cobra.Command) {
 
 	cmd := &cobra.Command{
 		Use:     "ls",
+		Args:    cobra.NoArgs,
 		Aliases: []string{"list"},
 		Short:   "List all of an app's releases",
 		Long:    "List all of an app's releases, newest first",

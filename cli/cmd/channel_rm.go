@@ -10,6 +10,7 @@ import (
 func (r *runners) InitChannelRemove(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:     "rm CHANNEL_ID_OR_NAME",
+		Args:    cobra.ExactArgs(1),
 		Aliases: []string{"delete"},
 		Short:   "Remove (archive) a channel",
 		Long:    "Remove (archive) a channel",

@@ -42,6 +42,7 @@ func (r *runners) InitCustomersCreateCommand(parent *cobra.Command) *cobra.Comma
 	opts := createCustomerOpts{}
 	cmd := &cobra.Command{
 		Use:   "create",
+		Args:  namedCreateArgs,
 		Short: "Create a new customer for the current application",
 		Long: `Create a new customer for the current application with specified attributes.
 
@@ -100,6 +101,7 @@ replicated customer create --app myapp --name "Full Options Inc" --custom-id "FU
 
 	cmd.Flags().StringVar(&opts.ImageAccessPolicyFile, "image-access-policy-file", "", "Path to a JSON image access policy")
 
+	cmd.MarkFlagRequired("name")
 	cmd.MarkFlagRequired("channel")
 	cmd.MarkFlagsMutuallyExclusive("expires-in", "expires-at")
 

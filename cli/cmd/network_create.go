@@ -16,6 +16,7 @@ import (
 func (r *runners) InitNetworkCreate(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "create",
+		Args:         cobra.NoArgs,
 		Short:        "Create networks for VMs and Clusters",
 		Long:         ``,
 		SilenceUsage: true,

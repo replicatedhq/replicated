@@ -11,6 +11,7 @@ import (
 func (r *runners) InitReleaseTest(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:   "test SEQUENCE",
+		Args:  cobra.ExactArgs(1),
 		Short: "Test the application release",
 		Long:  "Test the application release",
 	}

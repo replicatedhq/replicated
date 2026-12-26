@@ -13,7 +13,7 @@ import (
 
 func (r *runners) InitModelPush(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "push [FILE] [NAME:TAG]",
+		Use:          "push FILE NAME:TAG",
 		Short:        "push a model to the model repository",
 		Long:         `push a model to the model repository`,
 		RunE:         r.pushModel,

@@ -9,6 +9,7 @@ import (
 func (r *runners) InitChannelCreate(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:     "create",
+		Args:    namedCreateArgs,
 		Short:   "Create a new channel in your app",
 		Long:    `Create a new channel in your app and print the channel on success.`,
 		Example: `replicated channel create --name Beta --description 'New features subject to change'`,
@@ -16,6 +17,7 @@ func (r *runners) InitChannelCreate(parent *cobra.Command) {
 	parent.AddCommand(cmd)
 
 	cmd.Flags().StringVar(&r.args.channelCreateName, "name", "", "The name of this channel")
+	cmd.MarkFlagRequired("name")
 	cmd.Flags().StringVar(&r.args.channelCreateDescription, "description", "", "A longer description of this channel")
 
 	cmd.RunE = r.channelCreate

@@ -10,7 +10,7 @@ import (
 
 func (r *runners) InitProfileSetDefaultCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "set-default [profile-name]",
+		Use:   "set-default PROFILE",
 		Short: "Set the default authentication profile",
 		Long: `Set the default authentication profile that will be used when no --profile flag is specified
 and no environment variables are set.`,

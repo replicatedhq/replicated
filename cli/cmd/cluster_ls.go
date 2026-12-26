@@ -15,6 +15,7 @@ import (
 func (r *runners) InitClusterList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "ls",
+		Args:    cobra.NoArgs,
 		Aliases: []string{"list"},
 		Short:   "List test clusters.",
 		Long: `The 'cluster ls' command lists all test clusters. This command provides information about the clusters, such as their status, name, distribution, version, and creation time. The output can be formatted in different ways, depending on your needs.

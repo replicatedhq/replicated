@@ -10,6 +10,7 @@ import (
 func (r *runners) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:           "ls",
+		Args:          noPositionalArgs,
 		Aliases:       []string{"list"},
 		Short:         "list customer instances",
 		Long:          `list customer instances`,

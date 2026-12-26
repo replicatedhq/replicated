@@ -15,6 +15,7 @@ func (r *runners) InitCustomersLSCommand(parent *cobra.Command) *cobra.Command {
 
 	customersLsCmd := &cobra.Command{
 		Use:     "ls",
+		Args:    cobra.NoArgs,
 		Aliases: []string{"list"},
 		Short:   "List customers for the current application",
 		Long: `List customers associated with the current application.

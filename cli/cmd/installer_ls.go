@@ -10,6 +10,7 @@ import (
 func (r *runners) InitInstallerList(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:     "ls",
+		Args:    cobra.NoArgs,
 		Aliases: []string{"list"},
 		Short:   "List an app's Kubernetes Installers",
 		Long:    "List an app's https://kurl.sh Kubernetes Installers",

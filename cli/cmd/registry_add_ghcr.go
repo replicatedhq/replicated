@@ -13,6 +13,7 @@ import (
 func (r *runners) InitRegistryAddGHCR(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:          "ghcr",
+		Args:         cobra.NoArgs,
 		Short:        "Add a GitHub Container Registry",
 		Long:         `Add a GitHub Container Registry using a username and personal access token (PAT)`,
 		SilenceUsage: true,

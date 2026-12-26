@@ -13,6 +13,7 @@ import (
 func (r *runners) InitRegistryAddGCR(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:          "gcr",
+		Args:         cobra.NoArgs,
 		Short:        "Add a Google Container Registry",
 		Long:         `Add a Google Container Registry using a service account key`,
 		SilenceUsage: true,

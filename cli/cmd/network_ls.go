@@ -15,6 +15,7 @@ import (
 func (r *runners) InitNetworkList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:     "ls",
+		Args:    cobra.NoArgs,
 		Aliases: []string{"list"},
 		Short:   "List test networks",
 		Long:    ``,

@@ -13,6 +13,7 @@ import (
 func (r *runners) InitRegistryAddDockerHub(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "dockerhub",
+		Args:         cobra.NoArgs,
 		Short:        "Add a DockerHub registry",
 		Long:         `Add a DockerHub registry using a username/password or an account token`,
 		SilenceUsage: true,

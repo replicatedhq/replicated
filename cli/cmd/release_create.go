@@ -33,6 +33,7 @@ const (
 func (r *runners) InitReleaseCreate(parent *cobra.Command) error {
 	cmd := &cobra.Command{
 		Use:   "create",
+		Args:  noPositionalArgs,
 		Short: "Create a new release",
 		Long: `Create a new release by providing application manifests for the next release in
 your sequence.

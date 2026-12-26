@@ -14,6 +14,7 @@ import (
 func (r *runners) InitRegistryAddGAR(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:          "gar",
+		Args:         cobra.NoArgs,
 		Short:        "Add a Google Artifact Registry",
 		Long:         `Add a Google Artifact Registry using a service account key`,
 		SilenceUsage: true,

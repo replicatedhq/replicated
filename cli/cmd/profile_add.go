@@ -12,7 +12,7 @@ import (
 
 func (r *runners) InitProfileAddCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "add [profile-name]",
+		Use:   "add PROFILE",
 		Short: "Add a new authentication profile",
 		Long: `Add a new authentication profile with the specified name.
 
