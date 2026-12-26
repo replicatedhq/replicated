@@ -1,0 +1,135 @@
+package network
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
+	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/namesgenerator"
+	"github.com/replicatedhq/replicated/pkg/platformclient"
+	"github.com/replicatedhq/replicated/pkg/types"
+	"github.com/spf13/cobra"
+)
+
+type createOptions struct {
+	*Commands
+	Name         string
+	TTL          string
+	Policy       string
+	WaitDuration time.Duration
+	DryRun       bool
+}
+
+func (c *Commands) InitNetworkCreate(parent *cobra.Command) *cobra.Command {
+	r := &createOptions{Commands: c}
+	cmd := &cobra.Command{
+		Use:          "create",
+		Args:         cobra.NoArgs,
+		Short:        "Create networks for VMs and Clusters",
+		Long:         ``,
+		SilenceUsage: true,
+		RunE:         r.createNetwork,
+		Hidden:       true,
+	}
+	parent.AddCommand(cmd)
+
+	cmd.Flags().StringVar(&r.Name, "name", "", "Network name (defaults to random name)")
+	cmd.Flags().StringVar(&r.TTL, "ttl", "", "Network TTL (duration, max 48h)")
+	cmd.Flags().StringVarP(&r.Policy, "policy", "p", "", "Network policy setting")
+	cmd.Flags().DurationVar(&r.WaitDuration, "wait", time.Second*0, "Wait duration for Network to be ready (leave empty to not wait)")
+
+	cmd.Flags().BoolVar(&r.DryRun, "dry-run", false, "Dry run")
+
+	return cmd
+}
+
+func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
+	if r.Name == "" {
+		r.Name = namesgenerator.GetRandomName(0)
+	}
+
+	opts := kotsclient.CreateNetworkOpts{
+		Name:   r.Name,
+		TTL:    r.TTL,
+		Policy: r.Policy,
+		DryRun: r.DryRun,
+	}
+
+	network, err := r.createAndWaitForNetwork(opts)
+	var waitTimeout error
+	if err != nil {
+		// waitForNetwork returns cmdutil.ErrWaitDurationExceeded (not the VM sentinel).
+		if errors.Cause(err) == cmdutil.ErrWaitDurationExceeded {
+			// Still print the partially ready network below, then exit 124.
+			waitTimeout = err
+		} else {
+			return err
+		}
+	}
+
+	if opts.DryRun {
+		_, err = fmt.Fprintln(r.Writer, "Dry run succeeded.")
+		if err != nil {
+			return err
+		}
+	} else if err := print.Network(r.OutputFormat, r.Writer, network); err != nil {
+		return err
+	}
+
+	if waitTimeout != nil {
+		cmd.SilenceErrors = true
+		return cmdutil.NewExitError(124, waitTimeout)
+	}
+	return nil
+}
+
+func (r *createOptions) createAndWaitForNetwork(opts kotsclient.CreateNetworkOpts) (*types.Network, error) {
+	network, ve, err := r.KotsAPI.CreateNetwork(opts)
+	if errors.Cause(err) == platformclient.ErrForbidden {
+		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	} else if err != nil {
+		return nil, errors.Wrap(err, "create network")
+	}
+
+	if ve != nil && ve.Message != "" {
+		return nil, errors.New(ve.Message)
+	}
+
+	if opts.DryRun {
+		return network, nil
+	}
+
+	// if the wait flag was provided, we poll the api until the network is ready, or a timeout
+	if r.WaitDuration > 0 {
+		return waitForNetwork(r.KotsAPI, network, r.WaitDuration)
+	}
+
+	return network, nil
+}
+
+func waitForNetwork(kotsRestClient *kotsclient.VendorV3Client, network *types.Network, duration time.Duration) (*types.Network, error) {
+	start := time.Now()
+	for {
+		network, err := kotsRestClient.GetNetwork(network.ID)
+		if err != nil {
+			return nil, errors.Wrap(err, "get network")
+		}
+
+		if network.Status == types.NetworkStatusRunning {
+			return network, nil
+		}
+		if network.Status == types.NetworkStatusError {
+			return nil, errors.New("network failed to provision")
+		}
+		if time.Now().After(start.Add(duration)) {
+			// In case of timeout, return the network and a WaitDurationExceeded error
+			return network, cmdutil.ErrWaitDurationExceeded
+		}
+
+		time.Sleep(time.Second * 5)
+	}
+}

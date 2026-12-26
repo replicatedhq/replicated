@@ -7,7 +7,7 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func versionUpgradeCmd() *cobra.Command {
+func (r *Commands) versionUpgradeCmd() *cobra.Command {
 	cmd := &cobra.Command{
 		Use:          "upgrade",
 		Short:        "Upgrade the replicated CLI to the latest version",
@@ -23,7 +23,7 @@ func versionUpgradeCmd() *cobra.Command {
 				return err
 			}
 
-			fmt.Printf("Upgrade complete\n")
+			fmt.Fprintf(r.Stdout, "Upgrade complete\n")
 
 			return nil
 		},

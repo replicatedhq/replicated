@@ -19,13 +19,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	rootCmd := cmd.GetRootCmd()
-	rootCmd.DisableAutoGenTag = true
-
-	err = cmd.Execute(rootCmd, &stdin, io.Discard, io.Discard)
+	rootCmd, err := cmd.NewRootCommand(&stdin, io.Discard, io.Discard)
 	if err != nil {
 		log.Fatal(err)
 	}
+	rootCmd.DisableAutoGenTag = true
 
 	err = doc.GenMarkdownTree(rootCmd, docsDest)
 	if err != nil {

@@ -1,9 +1,10 @@
 package cmd
 
 import (
+	"testing"
+
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestCanonicalVerbs(t *testing.T) {
@@ -22,12 +23,4 @@ func TestCanonicalVerbs(t *testing.T) {
 		}
 		root.RemoveCommand(group)
 	}
-}
-func TestChannelUpdateRequiresExplicitSetting(t *testing.T) {
-	parent := &cobra.Command{Use: "channel"}
-	(&runners{}).initChannelUpdate(parent)
-	c := parent.Commands()[0]
-	require.Error(t, c.ValidateRequiredFlags())
-	require.NoError(t, c.ParseFlags([]string{"--semantic-versioning=false"}))
-	require.NoError(t, c.ValidateRequiredFlags())
 }

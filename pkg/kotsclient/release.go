@@ -7,13 +7,11 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
 	"strings"
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/graphql"
 	"github.com/replicatedhq/replicated/pkg/types"
-	"github.com/replicatedhq/replicated/pkg/version"
 )
 
 type GraphQLResponseListReleases struct {
@@ -144,8 +142,8 @@ func (c *VendorV3Client) ListReleases(appID string, limit int, pageSize int) ([]
 	allReleases := []types.ReleaseInfo{}
 	page := 0
 	for {
-		if version.IsDebugMode() {
-			fmt.Fprintf(os.Stderr, "[DEBUG] Fetching releases page %d (%d releases so far)\n", page, len(allReleases))
+		if c.DebugWriter != nil {
+			fmt.Fprintf(c.DebugWriter, "[DEBUG] Fetching releases page %d (%d releases so far)\n", page, len(allReleases))
 		}
 		releases, err := c.ListReleasesPaged(appID, page, pageSize)
 		if err != nil {

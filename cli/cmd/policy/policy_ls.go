@@ -1,0 +1,42 @@
+package policy
+
+import (
+	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/types"
+	"github.com/spf13/cobra"
+)
+
+func (r *Commands) InitPolicyList(parent *cobra.Command) *cobra.Command {
+	cmd := &cobra.Command{
+		Use:     "ls",
+		Args:    cobra.NoArgs,
+		Aliases: []string{"list"},
+		Short:   "List RBAC policies",
+		Long:    "List all RBAC policies for your team.",
+		Example: `  # List all policies
+  replicated policy ls
+
+  # List policies in JSON format
+  replicated policy ls --output json`,
+		RunE: func(cmd *cobra.Command, args []string) error {
+			return r.policyList(cmd)
+		},
+		SilenceUsage: true,
+	}
+	parent.AddCommand(cmd)
+	cmdutil.AddListOptions(cmd, "name, id")
+
+	return cmd
+}
+
+func (r *Commands) policyList(cmd *cobra.Command) error {
+	policies, err := r.KotsAPI.ListPolicies()
+	if err != nil {
+		return errors.Wrap(err, "list policies")
+	}
+
+	policies = cmdutil.ListRows(cmdutil.ReadListOptions(cmd), policies, func(x *types.Policy) cmdutil.ListKey { return cmdutil.ListKey{Name: x.Name, ID: x.ID} })
+	return print.Policies(r.OutputFormat, r.Writer, policies)
+}

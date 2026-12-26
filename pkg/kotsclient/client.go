@@ -1,6 +1,8 @@
 package kotsclient
 
 import (
+	"io"
+
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/platformclient"
 )
@@ -10,5 +12,7 @@ var (
 )
 
 type VendorV3Client struct {
+	LinterOrigin string
+	DebugWriter  io.Writer
 	platformclient.HTTPClient
 }

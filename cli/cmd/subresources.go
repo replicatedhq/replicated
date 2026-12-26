@@ -4,39 +4,43 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/replicatedhq/replicated/cli/cmd/channel"
+	"github.com/replicatedhq/replicated/cli/cmd/instance"
+	"github.com/replicatedhq/replicated/cli/cmd/release"
+
 	"github.com/spf13/cobra"
 )
 
 // Reuse the original handlers and flags. Each path needs its own Cobra
 // command so its parent, inherited flags and pre-run hooks stay independent.
-func (r *runners) initSubresources(customers, channels *cobra.Command) {
-	instances := r.InitInstanceCommand(customers)
-	list := r.InitInstanceLSCommand(instances)
+func (r *Commands) initSubresources(customers, channels *cobra.Command) {
+	instances := instance.New(r.Dependencies).InitInstanceCommand(customers)
+	list := instance.New(r.Dependencies).InitInstanceLSCommand(instances)
 	list.Use = "list CUSTOMER"
 	list.Aliases = []string{"ls"}
 	list.Example = "replicated customer instance list Acme --tag env=prod"
 	positionalTargets(list, "customer")
 
-	get := r.InitInstanceInspectCommand(instances)
+	get := instance.New(r.Dependencies).InitInstanceInspectCommand(instances)
 	get.Use = "get CUSTOMER INSTANCE"
 	get.Aliases = []string{"inspect"}
 	get.Example = "replicated customer instance get Acme production"
 	positionalTargets(get, "customer", "instance")
 
-	tag := r.InitInstanceTagCommand(instances)
+	tag := instance.New(r.Dependencies).InitInstanceTagCommand(instances)
 	tag.Use = "tag CUSTOMER INSTANCE"
 	tag.Example = "replicated customer instance tag Acme production --tag env=prod"
 	positionalTargets(tag, "customer", "instance")
 
 	releases := &cobra.Command{Use: "release", Short: "Manage releases in a channel"}
 	channels.AddCommand(releases)
-	history := r.InitChannelReleases(releases)
+	history := channel.New(r.Dependencies).InitChannelReleases(releases)
 	history.Use = "list CHANNEL"
 	history.Aliases = []string{"ls"}
 	history.Args = cobra.ExactArgs(1)
 	history.Example = strings.ReplaceAll(history.Example, "channel releases", "channel release list")
-	r.InitChannelReleaseDemote(releases)
-	r.InitChannelReleaseUnDemote(releases)
+	channel.New(r.Dependencies).InitChannelReleaseDemote(releases)
+	channel.New(r.Dependencies).InitChannelReleaseUnDemote(releases)
 	for _, cmd := range releases.Commands() {
 		if cmd == history {
 			continue
@@ -44,7 +48,7 @@ func (r *runners) initSubresources(customers, channels *cobra.Command) {
 		cmd.Example = strings.ReplaceAll(cmd.Example, "replicated channel ", "replicated channel release ")
 		cmd.MarkFlagsMutuallyExclusive("channel-sequence", "release-sequence")
 	}
-	images := r.InitReleaseImageLS(channels)
+	images := release.New(r.Dependencies).InitReleaseImageLS(channels)
 	images.Use = "list CHANNEL"
 	images.Aliases = []string{"ls"}
 	images.Example = strings.ReplaceAll(images.Example, "release image ls --channel", "channel image list")
