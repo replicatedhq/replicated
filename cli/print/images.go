@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 
@@ -88,9 +87,7 @@ func printImagesJSON(w *tabwriter.Writer, result *imageextract.Result) error {
 		},
 	}
 
-	encoder := json.NewEncoder(w)
-	encoder.SetIndent("", "  ")
-	if err := encoder.Encode(output); err != nil {
+	if err := JSON(w, output); err != nil {
 		return err
 	}
 

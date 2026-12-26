@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 	"text/template"
@@ -23,11 +22,7 @@ func Policies(outputFormat string, w *tabwriter.Writer, policies []*types.Policy
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(policies, "", "  ")
-		if err != nil {
-			return fmt.Errorf("marshal policies: %w", err)
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, policies); err != nil {
 			return err
 		}
 	default:
@@ -43,11 +38,7 @@ func Policy(outputFormat string, w *tabwriter.Writer, policy *types.Policy) erro
 			return err
 		}
 	case "json":
-		b, err := json.MarshalIndent(policy, "", "  ")
-		if err != nil {
-			return fmt.Errorf("marshal policy: %w", err)
-		}
-		if _, err := fmt.Fprintln(w, string(b)); err != nil {
+		if err := JSON(w, policy); err != nil {
 			return err
 		}
 	default:

@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 	"text/template"
 
@@ -23,8 +21,7 @@ func Customers(outputFormat string, w *tabwriter.Writer, customers []types.Custo
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(customers, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, customers); err != nil {
 			return err
 		}
 	}
@@ -45,8 +42,7 @@ func CustomersWithInstances(outputFormat string, w *tabwriter.Writer, customers 
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(customers, "", "  ")
-		if _, err := w.Write(cAsByte); err != nil {
+		if err := JSON(w, customers); err != nil {
 			return err
 		}
 	}
@@ -59,8 +55,7 @@ func Customer(outputFormat string, w *tabwriter.Writer, customer *types.Customer
 			return errors.Wrap(err, "execute template")
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(customer, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, customer); err != nil {
 			return errors.Wrap(err, "write json")
 		}
 	}

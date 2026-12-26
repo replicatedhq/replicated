@@ -1,11 +1,14 @@
 package cmdutil
 
 import (
+	"io"
+	"os"
 	"strings"
+
+	"github.com/replicatedhq/replicated/pkg/tools"
 
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/tools"
 )
 
 // errNonInteractive is returned when a prompt is required but the process is
@@ -17,7 +20,11 @@ func (r *Dependencies) EnsureInteractive() error {
 	if r.NonInteractive {
 		return errors.New("interactive prompt disabled by --non-interactive")
 	}
-	if tools.IsNonInteractive() {
+	in := r.Stdin
+	if in == nil {
+		in = os.Stdin
+	}
+	if tools.IsNonInteractive(in) {
 		return errNonInteractive
 	}
 	return nil
@@ -28,6 +35,12 @@ func (r *Dependencies) RunPrompt(prompt promptui.Prompt) (string, error) {
 	if err := r.EnsureInteractive(); err != nil {
 		return "", err
 	}
+	if r.Stdin != nil {
+		prompt.Stdin = io.NopCloser(r.Stdin)
+	}
+	if r.Stderr != nil {
+		prompt.Stdout = promptOutput{r.Stderr}
+	}
 	return prompt.Run()
 }
 
@@ -35,6 +48,12 @@ func (r *Dependencies) RunPrompt(prompt promptui.Prompt) (string, error) {
 func (r *Dependencies) RunSelect(prompt promptui.Select) (int, string, error) {
 	if err := r.EnsureInteractive(); err != nil {
 		return 0, "", err
+	}
+	if r.Stdin != nil {
+		prompt.Stdin = io.NopCloser(r.Stdin)
+	}
+	if r.Stderr != nil {
+		prompt.Stdout = promptOutput{r.Stderr}
 	}
 	return prompt.Run()
 }
@@ -66,15 +85,14 @@ func (r *Dependencies) PromptForConfirm() (string, error) {
 		},
 	}
 
-	for {
-		result, err := prompt.Run()
-		if err != nil {
-			if err == promptui.ErrInterrupt {
-				return "", errors.New("interrupted")
-			}
-			continue
-		}
-
-		return result, nil
+	result, err := r.RunPrompt(prompt)
+	if err == promptui.ErrInterrupt {
+		return "", errors.New("interrupted")
 	}
+	return result, err
 }
+
+// promptui expects a closer, but the invocation owns the streams.
+type promptOutput struct{ io.Writer }
+
+func (promptOutput) Close() error { return nil }

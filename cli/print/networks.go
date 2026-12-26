@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 	"text/template"
@@ -62,11 +61,7 @@ func Networks(outputFormat string, w *tabwriter.Writer, networks []*types.Networ
 			}
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(networks, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, networks); err != nil {
 			return err
 		}
 	default:
@@ -86,11 +81,7 @@ func Network(outputFormat string, w *tabwriter.Writer, network *types.Network) e
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent([]*types.Network{network}, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, []*types.Network{network}); err != nil {
 			return err
 		}
 	default:

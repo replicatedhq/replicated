@@ -13,11 +13,7 @@ func NetworkReport(w *tabwriter.Writer, report *types.NetworkReport) error {
 	if report != nil && len(report.Events) == 0 {
 		fmt.Fprintln(w, "You don't have any events, ensure you've enabled reporting with 'replicated network update <id> --collect-report'")
 	} else {
-		reportBytes, err := json.MarshalIndent(report, "", "  ")
-		if err != nil {
-			return fmt.Errorf("failed to marshal report to json: %v", err)
-		}
-		if _, err := fmt.Fprintln(w, string(reportBytes)); err != nil {
+		if err := JSON(w, report); err != nil {
 			return err
 		}
 	}
@@ -39,11 +35,7 @@ func NetworkEvents(w *tabwriter.Writer, events []*types.NetworkEventData) error 
 }
 
 func NetworkReportSummary(w *tabwriter.Writer, summary *types.NetworkReportSummary) error {
-	summaryBytes, err := json.MarshalIndent(summary, "", "  ")
-	if err != nil {
-		return fmt.Errorf("failed to marshal report summary to json: %v", err)
-	}
-	if _, err := fmt.Fprintln(w, string(summaryBytes)); err != nil {
+	if err := JSON(w, summary); err != nil {
 		return err
 	}
 	return w.Flush()

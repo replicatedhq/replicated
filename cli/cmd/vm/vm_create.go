@@ -1,8 +1,11 @@
 package vm
 
 import (
+	"context"
 	"fmt"
 	"time"
+
+	"github.com/replicatedhq/replicated/internal/poll"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -151,7 +154,7 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 		OverlayFS:     r.OverlayFS,
 	}
 
-	vms, err := r.createAndWaitForVM(opts)
+	vms, err := r.createAndWaitForVM(cmd.Context(), opts)
 	var waitTimeout error
 	if err != nil {
 		if _, ok := errors.Cause(err).(cmdutil.VMTimeoutError); ok {
@@ -189,7 +192,7 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *createOptions) createAndWaitForVM(opts kotsclient.CreateVMOpts) ([]*types.VM, error) {
+func (r *createOptions) createAndWaitForVM(ctx context.Context, opts kotsclient.CreateVMOpts) ([]*types.VM, error) {
 	vms, ve, err := r.KotsAPI.CreateVM(opts)
 	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
@@ -217,48 +220,50 @@ func (r *createOptions) createAndWaitForVM(opts kotsclient.CreateVMOpts) ([]*typ
 
 	// if the wait flag was provided, we poll the api until the vm is ready, or a timeout
 	if r.WaitDuration > 0 {
-		return waitForVMs(r.KotsAPI, vms, r.WaitDuration)
+		return waitForVMs(ctx, r.KotsAPI, vms, r.WaitDuration)
 	}
 
 	return vms, nil
 }
 
-func waitForVMs(kotsRestClient *kotsclient.VendorV3Client, vms []*types.VM, duration time.Duration) ([]*types.VM, error) {
-	start := time.Now()
-	runningVMs := map[string]*types.VM{}
-	allVMs := map[string]*types.VM{}
-	for {
-		for _, vm := range vms {
-			v, err := kotsRestClient.GetVM(vm.ID)
-			if err != nil {
-				return nil, errors.Wrap(err, "get vm")
+func waitForVMs(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, vms []*types.VM, duration time.Duration) ([]*types.VM, error) {
+	latest := append([]*types.VM(nil), vms...)
+	if len(latest) == 0 {
+		return nil, errors.New("no VMs to wait for")
+	}
+	for _, v := range latest {
+		if v == nil {
+			return nil, errors.New("missing VM in response")
+		}
+	}
+	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
+		ready := true
+		for i, vm := range vms {
+			if ctx.Err() != nil {
+				return false, ctx.Err()
 			}
-
-			allVMs[v.ID] = v
-			if v.Status == types.VMStatus(types.VMStatusRunning) {
-				runningVMs[v.ID] = v
-				if len(runningVMs) == len(vms) {
-					return mapToSlice(runningVMs), nil
-				}
-			} else if vm.Status == types.VMStatus(types.VMStatusError) {
-				return nil, errors.New("vm failed to provision")
-			} else {
-				if time.Now().After(start.Add(duration)) {
-					// In case of timeout, return all the vms regardless of their status, and a cmdutil.VMTimeoutError
-					return mapToSlice(allVMs), cmdutil.VMTimeoutError{VMs: mapToSlice(allVMs), Duration: duration}
-				}
+			v, err := kotsRestClient.GetVMContext(ctx, vm.ID)
+			if err != nil {
+				return false, errors.Wrap(err, "get vm")
+			}
+			if v == nil {
+				return false, errors.New("missing VM in response")
+			}
+			latest[i] = v
+			if v.Status == types.VMStatusError {
+				return false, errors.New("vm failed to provision")
+			}
+			if v.Status != types.VMStatusRunning {
+				ready = false
 			}
 		}
-
-		time.Sleep(time.Second * 5)
+		return ready, nil
+	})
+	if errors.Is(err, poll.ErrTimeout) {
+		return latest, cmdutil.VMTimeoutError{VMs: latest, Duration: duration}
 	}
-}
-
-// Convert map of VMs to slice of VMs
-func mapToSlice(vms map[string]*types.VM) []*types.VM {
-	var slice []*types.VM
-	for _, v := range vms {
-		slice = append(slice, v)
+	if err != nil {
+		return nil, err
 	}
-	return slice
+	return latest, nil
 }

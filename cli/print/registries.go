@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 	"text/template"
 
@@ -22,8 +20,7 @@ func Registries(outputFormat string, w *tabwriter.Writer, registries []types.Reg
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(registries, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, registries); err != nil {
 			return err
 		}
 	}

@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"sort"
 	"text/tabwriter"
@@ -13,11 +12,7 @@ func ChannelImages(format string, w *tabwriter.Writer, images []string) error {
 
 	switch format {
 	case "json":
-		out, err := json.MarshalIndent(images, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(out)); err != nil {
+		if err := JSON(w, images); err != nil {
 			return err
 		}
 		return w.Flush()

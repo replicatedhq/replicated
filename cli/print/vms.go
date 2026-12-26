@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 	"text/template"
@@ -71,11 +70,7 @@ func VMs(outputFormat string, w *tabwriter.Writer, vms []*types.VM, header bool)
 			}
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(vms, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, vms); err != nil {
 			return err
 		}
 	default:
@@ -125,11 +120,7 @@ func VMVersions(outputFormat string, w *tabwriter.Writer, versions []*types.VMVe
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(versions, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, versions); err != nil {
 			return err
 		}
 	default:
@@ -150,11 +141,7 @@ func VM(outputFormat string, w *tabwriter.Writer, vm *types.VM) error {
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(vm, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, vm); err != nil {
 			return err
 		}
 	default:

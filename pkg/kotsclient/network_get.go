@@ -14,9 +14,13 @@ type GetNetworkResponse struct {
 }
 
 func (c *VendorV3Client) GetNetwork(id string) (*types.Network, error) {
+	return c.GetNetworkContext(context.Background(), id)
+}
+
+func (c *VendorV3Client) GetNetworkContext(ctx context.Context, id string) (*types.Network, error) {
 	network := GetNetworkResponse{}
 
-	err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/network/%s", id), http.StatusOK, nil, &network)
+	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/network/%s", id), http.StatusOK, nil, &network)
 	if err != nil {
 		return nil, err
 	}

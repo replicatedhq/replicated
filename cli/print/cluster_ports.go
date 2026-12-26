@@ -1,9 +1,8 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
+	"io"
 	"text/tabwriter"
 	"text/template"
 
@@ -38,9 +37,9 @@ const (
 	clusterPortsPadChar  = ' '
 )
 
-func ClusterPorts(outputFormat string, ports []*types.ClusterPort, header bool) error {
+func ClusterPorts(outputFormat string, out io.Writer, ports []*types.ClusterPort, header bool) error {
 	// we need a custom tab writer here because our column widths are large
-	portsWriter := tabwriter.NewWriter(os.Stdout, clusterPortsMinWidth, clusterPortsTabWidth, clusterPortsPadding, clusterPortsPadChar, tabwriter.TabIndent)
+	portsWriter := tabwriter.NewWriter(out, clusterPortsMinWidth, clusterPortsTabWidth, clusterPortsPadding, clusterPortsPadChar, tabwriter.TabIndent)
 
 	switch outputFormat {
 	case "table", "wide":
@@ -54,11 +53,7 @@ func ClusterPorts(outputFormat string, ports []*types.ClusterPort, header bool) 
 			}
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(ports, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(portsWriter, string(cAsByte)); err != nil {
+		if err := JSON(portsWriter, ports); err != nil {
 			return err
 		}
 	default:
@@ -67,9 +62,9 @@ func ClusterPorts(outputFormat string, ports []*types.ClusterPort, header bool) 
 	return portsWriter.Flush()
 }
 
-func ClusterPort(outputFormat string, port *types.ClusterPort) error {
+func ClusterPort(outputFormat string, out io.Writer, port *types.ClusterPort) error {
 	// we need a custom tab writer here because our column widths are large
-	portsWriter := tabwriter.NewWriter(os.Stdout, clusterPortsMinWidth, clusterPortsTabWidth, clusterPortsPadding, clusterPortsPadChar, tabwriter.TabIndent)
+	portsWriter := tabwriter.NewWriter(out, clusterPortsMinWidth, clusterPortsTabWidth, clusterPortsPadding, clusterPortsPadChar, tabwriter.TabIndent)
 
 	switch outputFormat {
 	case "table":
@@ -77,11 +72,7 @@ func ClusterPort(outputFormat string, port *types.ClusterPort) error {
 			return err
 		}
 	case "json":
-		cAsByte, err := json.MarshalIndent(port, "", "  ")
-		if err != nil {
-			return err
-		}
-		if _, err := fmt.Fprintln(portsWriter, string(cAsByte)); err != nil {
+		if err := JSON(portsWriter, port); err != nil {
 			return err
 		}
 	default:

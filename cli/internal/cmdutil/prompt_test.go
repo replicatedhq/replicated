@@ -46,10 +46,7 @@ func TestEnsureInteractiveWithoutCI(t *testing.T) {
 
 	check := func(t *testing.T, stdin *os.File, want error) {
 		t.Helper()
-		originalStdin := os.Stdin
-		os.Stdin = stdin
-		defer func() { os.Stdin = originalStdin }()
-		deps := &Dependencies{}
+		deps := &Dependencies{Stdin: stdin}
 		if got := deps.EnsureInteractive(); !errors.Is(got, want) {
 			t.Fatalf("CI unset: got %v, want %v", got, want)
 		}

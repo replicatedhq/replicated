@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 
 	"github.com/pkg/errors"
@@ -29,13 +27,7 @@ func LintResults(format string, w *tabwriter.Writer, output interface{}) error {
 // printLintResultsJSON outputs lint results as formatted JSON
 func printLintResultsJSON(w *tabwriter.Writer, output interface{}) error {
 	// Marshal to JSON with pretty printing
-	jsonBytes, err := json.MarshalIndent(output, "", "  ")
-	if err != nil {
-		return errors.Wrap(err, "failed to marshal lint results to JSON")
-	}
-
-	// Write JSON to output
-	if _, err := fmt.Fprintln(w, string(jsonBytes)); err != nil {
+	if err := JSON(w, output); err != nil {
 		return errors.Wrap(err, "failed to write JSON output")
 	}
 

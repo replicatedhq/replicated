@@ -1,8 +1,11 @@
 package network
 
 import (
+	"context"
 	"fmt"
 	"time"
+
+	"github.com/replicatedhq/replicated/internal/poll"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -58,7 +61,7 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 		DryRun: r.DryRun,
 	}
 
-	network, err := r.createAndWaitForNetwork(opts)
+	network, err := r.createAndWaitForNetwork(cmd.Context(), opts)
 	var waitTimeout error
 	if err != nil {
 		// waitForNetwork returns cmdutil.ErrWaitDurationExceeded (not the VM sentinel).
@@ -86,7 +89,7 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *createOptions) createAndWaitForNetwork(opts kotsclient.CreateNetworkOpts) (*types.Network, error) {
+func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts kotsclient.CreateNetworkOpts) (*types.Network, error) {
 	network, ve, err := r.KotsAPI.CreateNetwork(opts)
 	if errors.Cause(err) == kotsclient.ErrForbidden {
 		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
@@ -104,31 +107,33 @@ func (r *createOptions) createAndWaitForNetwork(opts kotsclient.CreateNetworkOpt
 
 	// if the wait flag was provided, we poll the api until the network is ready, or a timeout
 	if r.WaitDuration > 0 {
-		return waitForNetwork(r.KotsAPI, network, r.WaitDuration)
+		return waitForNetwork(ctx, r.KotsAPI, network, r.WaitDuration)
 	}
 
 	return network, nil
 }
 
-func waitForNetwork(kotsRestClient *kotsclient.VendorV3Client, network *types.Network, duration time.Duration) (*types.Network, error) {
-	start := time.Now()
-	for {
-		network, err := kotsRestClient.GetNetwork(network.ID)
+func waitForNetwork(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, network *types.Network, duration time.Duration) (*types.Network, error) {
+	latest := network
+	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
+		current, err := kotsRestClient.GetNetworkContext(ctx, network.ID)
 		if err != nil {
-			return nil, errors.Wrap(err, "get network")
+			return false, errors.Wrap(err, "get network")
 		}
-
-		if network.Status == types.NetworkStatusRunning {
-			return network, nil
+		if current == nil {
+			return false, errors.New("missing network in response")
 		}
-		if network.Status == types.NetworkStatusError {
-			return nil, errors.New("network failed to provision")
+		latest = current
+		if current.Status == types.NetworkStatusError {
+			return false, errors.New("network failed to provision")
 		}
-		if time.Now().After(start.Add(duration)) {
-			// In case of timeout, return the network and a WaitDurationExceeded error
-			return network, cmdutil.ErrWaitDurationExceeded
-		}
-
-		time.Sleep(time.Second * 5)
+		return current.Status == types.NetworkStatusRunning, nil
+	})
+	if errors.Is(err, poll.ErrTimeout) {
+		return latest, cmdutil.ErrWaitDurationExceeded
 	}
+	if err != nil {
+		return nil, err
+	}
+	return latest, nil
 }

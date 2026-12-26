@@ -9,7 +9,6 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/spf13/cobra"
 )
 
@@ -74,7 +73,7 @@ func (r *createOptions) installerCreate(_ *cobra.Command, _ []string) error {
 		return errors.New("no app specified")
 	}
 
-	log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+	log := r.Progress()
 	if r.AutoDefaults {
 		log.ActionWithSpinner("Reading Environment")
 		err := r.setKOTSDefaultInstallerParams()

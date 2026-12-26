@@ -5,6 +5,8 @@ import (
 	"os"
 	"text/tabwriter"
 
+	"github.com/replicatedhq/replicated/pkg/logger"
+
 	"github.com/replicatedhq/replicated/pkg/credentials"
 
 	replicatedcache "github.com/replicatedhq/replicated/pkg/cache"
@@ -25,7 +27,6 @@ type Dependencies struct {
 	Stdout       io.Writer
 	OutputFormat string
 	Writer       *tabwriter.Writer
-	StdoutIsTTY  bool
 
 	RootOptions
 	Cache  *replicatedcache.Cache
@@ -75,4 +76,13 @@ func (r *Dependencies) InitCompletionClient() error {
 	}
 	r.KotsAPI = kotsclient.New(r.PlatformOrigin, token)
 	return nil
+}
+
+// Progress keeps diagnostics and spinners off the result stream.
+func (r *Dependencies) Progress() *logger.Logger {
+	out := r.Stderr
+	if out == nil {
+		out = io.Discard
+	}
+	return logger.NewLogger(out)
 }

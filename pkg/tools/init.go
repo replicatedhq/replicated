@@ -2,6 +2,8 @@ package tools
 
 import (
 	"fmt"
+	"golang.org/x/term"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -247,21 +249,10 @@ func isCI() bool {
 	return os.Getenv("CI") != ""
 }
 
-// IsNonInteractive checks if we're running in a non-interactive environment
-func IsNonInteractive() bool {
-	// Check CI environment variables
-	if isCI() {
-		return true
-	}
-
-	// Check if stdin is not a terminal (piped input)
-	fileInfo, err := os.Stdin.Stat()
-	if err != nil {
-		return true // Assume non-interactive on error
-	}
-
-	// If not a character device, it's not interactive
-	return (fileInfo.Mode() & os.ModeCharDevice) == 0
+// IsNonInteractive reports whether prompts should be disabled for this input.
+func IsNonInteractive(in io.Reader) bool {
+	file, ok := in.(*os.File)
+	return isCI() || !ok || file == nil || !term.IsTerminal(int(file.Fd()))
 }
 
 // ConfigExists checks if a .replicated config file exists in the current directory or parents

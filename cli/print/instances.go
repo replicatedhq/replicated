@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 	"text/template"
 
@@ -23,8 +21,7 @@ func Instances(outputFormat string, w *tabwriter.Writer, instances []types.Insta
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(instances, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, instances); err != nil {
 			return err
 		}
 	}
@@ -47,8 +44,7 @@ func Instance(outputFormat string, w *tabwriter.Writer, instance types.Instance)
 			return errors.Wrap(err, "execute template")
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(instance, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, instance); err != nil {
 			return errors.Wrap(err, "write json")
 		}
 	}

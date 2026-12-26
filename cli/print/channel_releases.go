@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"fmt"
 	"text/tabwriter"
 	"text/template"
@@ -18,8 +17,7 @@ var kotsChannelReleasesTmpl = template.Must(template.New("KotsChannelReleases").
 
 func KotsChannelReleases(outputFormat string, w *tabwriter.Writer, releases []*types.ChannelRelease) error {
 	if outputFormat == "json" {
-		out, _ := json.MarshalIndent(releases, "", "  ")
-		if _, err := fmt.Fprintln(w, string(out)); err != nil {
+		if err := JSON(w, releases); err != nil {
 			return err
 		}
 		return w.Flush()

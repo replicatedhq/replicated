@@ -1,6 +1,7 @@
 package kotsclient
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -10,12 +11,12 @@ type GetClusterAddonResponse struct {
 	Addon *types.ClusterAddon `json:"addon"`
 }
 
-func (c *VendorV3Client) GetClusterAddon(clusterID, id string) (*types.ClusterAddon, error) {
+func (c *VendorV3Client) GetClusterAddonContext(ctx context.Context, clusterID, id string) (*types.ClusterAddon, error) {
 	resp := GetClusterAddonResponse{}
 
-	addons, err := c.ListClusterAddons(clusterID)
+	addons, err := c.ListClusterAddonsContext(ctx, clusterID)
 	if err != nil {
-		return nil, fmt.Errorf("list cluster addons: %v", err)
+		return nil, fmt.Errorf("list cluster addons: %w", err)
 	}
 
 	for _, addon := range addons {

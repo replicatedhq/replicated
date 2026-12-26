@@ -1,10 +1,13 @@
 package cluster
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/replicatedhq/replicated/internal/poll"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -177,7 +180,7 @@ func (r *createOptions) createCluster(cmd *cobra.Command, args []string) error {
 		}
 		opts.MaxNodeCount = &maxNodes
 	}
-	cl, err := r.createAndWaitForCluster(opts, r.WaitDuration)
+	cl, err := r.createAndWaitForCluster(cmd.Context(), opts, r.WaitDuration)
 	var waitTimeout error
 	if err != nil {
 		if _, ok := errors.Cause(err).(cmdutil.ClusterTimeoutError); ok {
@@ -190,7 +193,7 @@ func (r *createOptions) createCluster(cmd *cobra.Command, args []string) error {
 	}
 
 	if r.Addons != nil {
-		if err := r.createAndWaitForAddons(cl.ID); err != nil {
+		if err := r.createAndWaitForAddons(cmd.Context(), cl.ID); err != nil {
 			return err
 		}
 	}
@@ -217,14 +220,14 @@ func (r *createOptions) createCluster(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *createOptions) createAndWaitForAddons(clusterID string) error {
+func (r *createOptions) createAndWaitForAddons(ctx context.Context, clusterID string) error {
 	for _, addon := range r.Addons {
 		if addon == "object-store" {
 			// ClusterID, DryRun, Duration and Output are common to all
 			// addons and cluster create, so they are inherited from the
 			// cluster create command.
 			addonOptions := objectStoreOptions{Commands: r.Commands, ClusterID: clusterID, Bucket: r.Bucket, DryRun: r.DryRun, Duration: r.WaitDuration}
-			err := addonOptions.clusterAddonCreateObjectStoreCreateRun()
+			err := addonOptions.clusterAddonCreateObjectStoreCreateRun(ctx)
 			if err != nil {
 				return err
 			}
@@ -234,7 +237,7 @@ func (r *createOptions) createAndWaitForAddons(clusterID string) error {
 	return nil
 }
 
-func (r *Commands) createAndWaitForCluster(opts kotsclient.CreateClusterOpts, wait time.Duration) (*types.Cluster, error) {
+func (r *Commands) createAndWaitForCluster(ctx context.Context, opts kotsclient.CreateClusterOpts, wait time.Duration) (*types.Cluster, error) {
 	cl, ve, err := r.KotsAPI.CreateCluster(opts)
 	if errors.Cause(err) == kotsclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
@@ -260,7 +263,7 @@ func (r *Commands) createAndWaitForCluster(opts kotsclient.CreateClusterOpts, wa
 
 	// if the wait flag was provided, we poll the api until the cluster is ready, or a timeout
 	if wait > 0 {
-		return waitForCluster(r.KotsAPI, cl.ID, wait)
+		return waitForCluster(ctx, r.KotsAPI, cl.ID, wait)
 	}
 
 	return cl, nil
@@ -270,27 +273,29 @@ func generateClusterName() string {
 	return namesgenerator.GetRandomName(0)
 }
 
-func waitForCluster(kotsRestClient *kotsclient.VendorV3Client, id string, duration time.Duration) (*types.Cluster, error) {
-	start := time.Now()
-	for {
-		cluster, err := kotsRestClient.GetCluster(id)
+func waitForCluster(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, id string, duration time.Duration) (*types.Cluster, error) {
+	latest := &types.Cluster{ID: id}
+	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
+		current, err := kotsRestClient.GetClusterContext(ctx, id)
 		if err != nil {
-			return nil, errors.Wrap(err, "get cluster")
+			return false, errors.Wrap(err, "get cluster")
 		}
-
-		if cluster.Status == types.ClusterStatusRunning {
-			return cluster, nil
+		if current == nil {
+			return false, errors.New("missing cluster in response")
 		}
-		if cluster.Status == types.ClusterStatusError || cluster.Status == types.ClusterStatusUpgradeError {
-			return nil, errors.New("cluster failed to provision")
+		latest = current
+		if current.Status == types.ClusterStatusError || current.Status == types.ClusterStatusUpgradeError {
+			return false, errors.New("cluster failed to provision")
 		}
-		if time.Now().After(start.Add(duration)) {
-			// In case of timeout, return the cluster and a cmdutil.ClusterTimeoutError
-			return cluster, cmdutil.ClusterTimeoutError{Cluster: cluster, Duration: duration}
-		}
-
-		time.Sleep(time.Second * 5)
+		return current.Status == types.ClusterStatusRunning, nil
+	})
+	if errors.Is(err, poll.ErrTimeout) {
+		return latest, cmdutil.ClusterTimeoutError{Cluster: latest, Duration: duration}
 	}
+	if err != nil {
+		return nil, err
+	}
+	return latest, nil
 }
 
 func parseClusterNodeGroups(nodeGroups []string) ([]kotsclient.NodeGroup, error) {

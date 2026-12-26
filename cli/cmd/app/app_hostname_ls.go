@@ -7,7 +7,6 @@ import (
 	"text/tabwriter"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -66,7 +65,7 @@ replicated app hostname ls --app myapp --output json`,
 func (r *Commands) listAppHostnames(ctx context.Context) error {
 	// Only show spinners for table output
 	showSpinners := r.OutputFormat == "table"
-	log := logger.NewLogger(r.Writer).SetIsTerminal(r.StdoutIsTTY)
+	log := r.Progress()
 
 	// Resolve app ID from slug or ID
 	appSlugOrID := r.AppSlug

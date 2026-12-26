@@ -1,8 +1,6 @@
 package print
 
 import (
-	"encoding/json"
-	"fmt"
 	"text/tabwriter"
 	"text/template"
 
@@ -22,8 +20,7 @@ func ModelCollections(outputFormat string, w *tabwriter.Writer, collections []ty
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(collections, "", "  ")
-		if _, err := fmt.Fprintln(w, string(cAsByte)); err != nil {
+		if err := JSON(w, collections); err != nil {
 			return err
 		}
 	}
@@ -44,8 +41,7 @@ func Models(outputFormat string, w *tabwriter.Writer, models []types.Model) erro
 			return err
 		}
 	} else if outputFormat == "json" {
-		mAsByte, _ := json.MarshalIndent(models, "", "  ")
-		if _, err := fmt.Fprintln(w, string(mAsByte)); err != nil {
+		if err := JSON(w, models); err != nil {
 			return err
 		}
 	}
