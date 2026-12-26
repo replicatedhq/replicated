@@ -29,13 +29,15 @@ const (
 )
 
 var (
-	appSlugOrID     string
-	apiToken        string
-	profileNameFlag string
-	platformOrigin  = "https://api.replicated.com/vendor"
-	kurlDotSHOrigin = "https://kurl.sh"
-	cache           *replicatedcache.Cache
-	debugFlag       bool
+	appSlugOrID        string
+	apiToken           string
+	profileNameFlag    string
+	platformOrigin     = "https://api.replicated.com/vendor"
+	kurlDotSHOrigin    = "https://kurl.sh"
+	cache              *replicatedcache.Cache
+	debugFlag          bool
+	nonInteractiveFlag bool
+	assumeYes          bool
 )
 
 func init() {
@@ -69,6 +71,8 @@ func GetRootCmd() *cobra.Command {
 	rootCmd.PersistentFlags().StringVar(&profileNameFlag, "profile", "", "The authentication profile to use for this command")
 	rootCmd.PersistentFlags().BoolVar(&debugFlag, "debug", false, "Enable debug output")
 
+	rootCmd.PersistentFlags().BoolVar(&nonInteractiveFlag, "non-interactive", false, "Never prompt or open a browser. Supply all required inputs explicitly.")
+	rootCmd.PersistentFlags().BoolVarP(&assumeYes, "yes", "y", false, "Accept confirmation prompts without prompting")
 	return rootCmd
 }
 

@@ -59,6 +59,7 @@ replicated customer archive --app myapp "Acme Inc"`,
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 	cmd.Flags().StringVar(&customer, "customer", "", "The Customer Name or ID to archive")
 	cmd.Flags().MarkHidden("customer")
 
@@ -75,6 +76,12 @@ func (r *runners) archiveCustomer(cmd *cobra.Command, customers []string) error 
 			return err
 		}
 
+		if isDryRun(cmd) {
+			if err := r.previewChange("archive customer", c.ID); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := r.api.ArchiveCustomer(c.ID); err != nil {
 			return errors.Wrapf(err, "archive customer %q", c.Name)
 		}

@@ -15,6 +15,7 @@ func (r *runners) InitChannelRemove(parent *cobra.Command) {
 		Long:    "Remove (archive) a channel",
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 	cmd.RunE = r.channelRemove
 }
 
@@ -33,6 +34,9 @@ func (r *runners) channelRemove(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	if isDryRun(cmd) {
+		return r.previewChange("archive channel", channel.ID)
+	}
 	if err := r.api.ArchiveChannel(r.appID, channel.ID); err != nil {
 		return err
 	}

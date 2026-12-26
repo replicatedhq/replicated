@@ -25,6 +25,9 @@ func (r *runners) InitLoginCommand(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *runners) login(_ *cobra.Command, _ []string) error {
+	if nonInteractiveFlag {
+		return errors.New("login requires a browser, use REPLICATED_API_TOKEN with --non-interactive")
+	}
 	endpoint := r.args.loginEndpoint
 
 	// if we are already logged in, just return

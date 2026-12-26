@@ -12,6 +12,9 @@ var errNonInteractive = errors.New("interactive prompt required but stdin is not
 
 // ensureInteractive fails fast when prompts would hang (CI / piped stdin).
 func ensureInteractive() error {
+	if nonInteractiveFlag {
+		return errors.New("interactive prompt disabled by --non-interactive")
+	}
 	if tools.IsNonInteractive() {
 		return errNonInteractive
 	}

@@ -35,6 +35,7 @@ replicated customer unarchive --app myapp "Acme Inc"`,
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	addDryRun(cmd)
 
 	return cmd
 }
@@ -55,6 +56,12 @@ func (r *runners) unarchiveCustomer(cmd *cobra.Command, customers []string) erro
 			return errors.Errorf("customer %q is not archived", c.Name)
 		}
 
+		if isDryRun(cmd) {
+			if err := r.previewChange("unarchive customer", c.ID); err != nil {
+				return err
+			}
+			continue
+		}
 		if err := r.api.UnarchiveCustomer(c.ID); err != nil {
 			return errors.Wrapf(err, "unarchive customer %q", c.Name)
 		}

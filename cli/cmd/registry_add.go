@@ -49,6 +49,9 @@ func (r *runners) readPasswordFromStdIn(label string) (string, error) {
 		return password, nil
 	}
 
+	if err := ensureInteractive(); err != nil {
+		return "", err
+	}
 	prompt := promptui.Prompt{
 		Label:     fmt.Sprintf("%s:", label),
 		Mask:      '*',
