@@ -8,8 +8,8 @@ import (
 	"github.com/spf13/cobra"
 )
 
-func (r *runners) InitCompletionCommand(parent *cobra.Command) *cobra.Command {
-	cmd := NewCmdCompletion(r.w, parent.Name())
+func (r *Commands) InitCompletionCommand(parent *cobra.Command) *cobra.Command {
+	cmd := NewCmdCompletion(r.Writer, parent.Name())
 	parent.AddCommand(cmd)
 	return cmd
 }

@@ -2,6 +2,7 @@ package version
 
 import (
 	"fmt"
+	"io"
 	"os"
 )
 
@@ -25,22 +26,23 @@ func initBuild() {
 	}
 
 	// Try to load update info from cache
-	updateCache, _ := LoadUpdateCache()
+	updates := Updates{Debug: os.Getenv("REPLICATED_DEBUG") == "true" || os.Getenv("REPLICATED_DEBUG") == "1"}
+	updateCache, _ := updates.LoadUpdateCache()
 	if updateCache != nil {
 		// Only use cached update info if it's for the current version
 		if updateCache.Version == build.Version {
-			debugLog("Using cached update info for version %s", build.Version)
+			updates.debugLog("Using cached update info for version %s", build.Version)
 			build.UpdateInfo = &updateCache.UpdateInfo
 		} else {
-			debugLog("Cached update info is for version %s, current version is %s - clearing cache",
+			updates.debugLog("Cached update info is for version %s, current version is %s - clearing cache",
 				updateCache.Version, build.Version)
 			// Clear the cache when CLI version has changed
-			ClearUpdateCache()
+			updates.ClearUpdateCache()
 		}
 	}
 
 	// Start background update check (never blocks)
-	CheckForUpdatesInBackground(build.Version, "replicatedhq/replicated/cli")
+	updates.CheckForUpdatesInBackground(build.Version, "replicatedhq/replicated/cli")
 }
 
 func GetBuild() Build {
@@ -56,27 +58,31 @@ func SetUpdateInfo(updateInfo *UpdateInfo) {
 	build.UpdateInfo = updateInfo
 }
 
-func Print() {
-	fmt.Printf("replicated version %s\n", build.Version)
+func Print() { build.PrintTo(os.Stdout) }
+
+func (build Build) PrintTo(w io.Writer) {
+	fmt.Fprintf(w, "replicated version %s\n", build.Version)
 
 	if build.UpdateInfo != nil {
-		fmt.Printf("Update available: %s\n", build.UpdateInfo.LatestVersion)
+		fmt.Fprintf(w, "Update available: %s\n", build.UpdateInfo.LatestVersion)
 		if build.UpdateInfo.CanUpgradeInPlace {
-			fmt.Printf("To automatically upgrade, run \"replicated version upgrade\"\n")
+			fmt.Fprintf(w, "To automatically upgrade, run \"replicated version upgrade\"\n")
 		} else {
-			fmt.Printf("To upgrade, run \"%s\"\n", build.UpdateInfo.ExternalUpgradeCommand)
+			fmt.Fprintf(w, "To upgrade, run \"%s\"\n", build.UpdateInfo.ExternalUpgradeCommand)
 		}
 	}
 }
 
 // PrintToStdErrIfUpgradeAvailable prints the update info to stderr if available
-func PrintIfUpgradeAvailable() {
+func PrintIfUpgradeAvailable() { PrintUpgradeTo(os.Stderr) }
+
+func PrintUpgradeTo(w io.Writer) {
 	if build.UpdateInfo != nil {
-		fmt.Fprintf(os.Stderr, "Update available: %s\n", build.UpdateInfo.LatestVersion)
+		fmt.Fprintf(w, "Update available: %s\n", build.UpdateInfo.LatestVersion)
 		if build.UpdateInfo.CanUpgradeInPlace {
-			fmt.Fprintf(os.Stderr, "To automatically upgrade, run \"replicated version upgrade\"\n")
+			fmt.Fprintf(w, "To automatically upgrade, run \"replicated version upgrade\"\n")
 		} else {
-			fmt.Fprintf(os.Stderr, "To upgrade, run \"%s\"\n", build.UpdateInfo.ExternalUpgradeCommand)
+			fmt.Fprintf(w, "To upgrade, run \"%s\"\n", build.UpdateInfo.ExternalUpgradeCommand)
 		}
 	}
 }

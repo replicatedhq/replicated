@@ -13,17 +13,16 @@ import (
 	"github.com/replicatedhq/replicated/pkg/version"
 )
 
-var linterOrigin = "https://lint.replicated.com"
-
-func init() {
-	if v := os.Getenv("LINTER_API_ORIGIN"); v != "" {
-		linterOrigin = v
-	}
-}
-
 // this is part of the gql client with plans to rename gql client to kotsclient
 // and have endpoints for multiple release services included
 func (c *VendorV3Client) LintRelease(data []byte, isBuildersRelease bool, contentType string) ([]types.LintMessage, error) {
+	linterOrigin := c.LinterOrigin
+	if linterOrigin == "" {
+		linterOrigin = os.Getenv("LINTER_API_ORIGIN")
+	}
+	if linterOrigin == "" {
+		linterOrigin = "https://lint.replicated.com"
+	}
 	url := fmt.Sprintf("%s/v1/lint", linterOrigin)
 	if isBuildersRelease {
 		url = fmt.Sprintf("%s/v1/builders-lint", linterOrigin)

@@ -11,6 +11,7 @@ import (
 )
 
 type UpdateChecker struct {
+	Updates
 	version                 string
 	externalPackageManagers []pkgmgr.ExternalPackageManager
 	httpTimeout             time.Duration
