@@ -59,107 +59,45 @@ replicated cluster rm --all`,
 }
 
 func (r *rmOptions) removeClusters(_ *cobra.Command, args []string) error {
-	if len(args) == 0 && !r.All && len(r.Names) == 0 && len(r.Tags) == 0 {
-		return errors.New("One of ID, --all, --name or --tag flag required")
-	} else if len(args) > 0 && (r.All || len(r.Names) > 0 || len(r.Tags) > 0) {
-		return errors.New("cannot specify ID and --all, --name or --tag flag")
-	} else if len(args) == 0 && r.All && (len(r.Names) > 0 || len(r.Tags) > 0) {
-		return errors.New("cannot specify --all and --name or --tag flag")
-	} else if len(args) == 0 && !r.All && len(r.Names) > 0 && len(r.Tags) > 0 {
-		return errors.New("cannot specify --name and --tag flag")
-	}
-
-	if len(r.Names) > 0 {
-		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if err != nil {
-			return errors.Wrap(err, "list clusters")
+	selection := cmdutil.Selection{Args: args, Names: r.Names, Tags: r.Tags, All: r.All}
+	ids, err := selection.Resolve("Cluster", func(id string) (bool, error) {
+		item, err := r.KotsAPI.GetCluster(id)
+		if errors.Is(err, platformclient.ErrNotFound) {
+			return false, nil
 		}
-		for _, cluster := range clusters {
-			for _, name := range r.Names {
-				if cluster.Name == name {
-					err := removeCuster(r, cluster.ID)
-					if err != nil {
-						return errors.Wrap(err, "remove cluster")
-					}
-				}
+		if err != nil {
+			return false, err
+		}
+		if item == nil || item.ID != id {
+			return false, errors.Errorf("unexpected Cluster returned for %q", id)
+		}
+		return true, nil
+	}, func() ([]cmdutil.Target, error) {
+		items, err := r.KotsAPI.ListClusters(false, nil, nil)
+		if err != nil {
+			return nil, err
+		}
+		targets := make([]cmdutil.Target, 0, len(items))
+		for _, item := range items {
+			if item == nil {
+				return nil, errors.New("missing Cluster in response")
 			}
+			targets = append(targets, cmdutil.Target{ID: item.ID, Name: item.Name, Tags: item.Tags})
 		}
+		return targets, nil
+	})
+	if err != nil {
+		return err
 	}
-
-	if len(r.Tags) > 0 {
-		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if err != nil {
-			return errors.Wrap(err, "list clusters")
-		}
-		tags, err := cmdutil.ParseTags(r.Tags)
-		if err != nil {
-			return errors.Wrap(err, "parse tags")
-		}
-
-		for _, cluster := range clusters {
-			if len(cluster.Tags) > 0 {
-				for _, tag := range tags {
-					for _, clusterTag := range cluster.Tags {
-						if clusterTag.Key == tag.Key && clusterTag.Value == tag.Value {
-							err := removeCuster(r, cluster.ID)
-							if err != nil {
-								return errors.Wrap(err, "remove cluster")
-							}
-						}
-					}
-				}
-			}
+	for _, id := range ids {
+		if err := removeCluster(r, id); err != nil {
+			return err
 		}
 	}
-
-	if r.All {
-		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if err != nil {
-			return errors.Wrap(err, "list clusters")
-		}
-		for _, cluster := range clusters {
-			err := removeCuster(r, cluster.ID)
-			if err != nil {
-				return errors.Wrap(err, "remove cluster")
-			}
-		}
-	}
-
-	for _, arg := range args {
-		_, err := r.KotsAPI.GetCluster(arg)
-		if err == nil {
-			err := removeCuster(r, arg)
-			if err != nil {
-				return errors.Wrap(err, "remove cluster")
-			}
-			continue
-		}
-
-		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if err != nil {
-			return errors.Wrap(err, "list clusters")
-		}
-
-		found := false
-		for _, cluster := range clusters {
-			if cluster.Name == arg {
-				found = true
-				err := removeCuster(r, cluster.ID)
-				if err != nil {
-					return errors.Wrap(err, "remove cluster")
-				}
-			}
-		}
-
-		if !found {
-			return errors.Errorf("Cluster with name or ID '%s' not found", arg)
-		}
-	}
-
 	return nil
 }
 
-func removeCuster(r *rmOptions, clusterID string) error {
+func removeCluster(r *rmOptions, clusterID string) error {
 	if r.DryRun {
 		fmt.Fprintf(r.Stdout, "would remove cluster %s\n", clusterID)
 		return nil
