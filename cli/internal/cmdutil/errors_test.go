@@ -1,8 +1,14 @@
 package cmdutil
 
 import (
+	"bytes"
 	"errors"
+	"fmt"
 	"testing"
+
+	"github.com/replicatedhq/replicated/pkg/api"
+	"github.com/spf13/cobra"
+	"github.com/stretchr/testify/require"
 )
 
 func TestExitCode(t *testing.T) {
@@ -28,4 +34,26 @@ func TestExitCode(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestMatrixError(t *testing.T) {
+	for _, denied := range []api.ForbiddenError{
+		{Code: "permission_denied", Message: "Operation denied"},
+		{Message: "access to resource is denied"},
+	} {
+		err := fmt.Errorf("wrapped: %w", denied)
+		require.ErrorIs(t, MatrixError(err), api.ErrForbidden)
+		require.EqualError(t, MatrixError(err), err.Error())
+	}
+	require.ErrorIs(t, MatrixError(api.ErrForbidden), ErrCompatibilityMatrixTermsNotAccepted)
+	require.ErrorIs(t, MatrixError(api.ErrNotFound), api.ErrNotFound)
+}
+
+func TestWrappedDiagnostics(t *testing.T) {
+	var out bytes.Buffer
+	cmd := &cobra.Command{}
+	cmd.SetErr(&out)
+	PrintIfError(cmd, fmt.Errorf("request: %w", api.APIError{Method: "GET", StatusCode: 502, Message: "unavailable"}))
+	require.Contains(t, out.String(), "ERROR: 502")
+	require.Contains(t, out.String(), "unavailable")
 }

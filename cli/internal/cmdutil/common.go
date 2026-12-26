@@ -44,20 +44,26 @@ func PrintIfError(cmd *cobra.Command, err error) {
 
 	cmd.SilenceUsage = true
 
-	switch err := errors.Cause(err).(type) {
-	case api.APIError:
+	var apiErr api.APIError
+	var clusterErr ClusterTimeoutError
+	var vmErr VMTimeoutError
+	switch {
+	case errors.As(err, &apiErr):
+		err := apiErr
 		fmt.Fprintf(cmd.ErrOrStderr(), "ERROR: %d\n", err.StatusCode)
 		fmt.Fprintf(cmd.ErrOrStderr(), "METHOD: %s\n", err.Method)
 		fmt.Fprintf(cmd.ErrOrStderr(), "ENDPOINT: %s\n", err.Endpoint)
 		fmt.Fprintln(cmd.ErrOrStderr(), err.Message) // note that this can have multiple lines
-	case ClusterTimeoutError:
+	case errors.As(err, &clusterErr):
+		err := clusterErr
 		fmt.Fprintf(cmd.ErrOrStderr(), "Error: Wait timeout exceeded for cluster %s\n", err.Cluster.ID)
 		fmt.Fprintf(cmd.ErrOrStderr(), "  Current Status: %s\n", err.Cluster.Status)
 		if err.Cluster.LastSchedulingStatus != "" {
 			fmt.Fprintf(cmd.ErrOrStderr(), "  Last Scheduling Status: %s\n", err.Cluster.LastSchedulingStatus)
 		}
 		fmt.Fprintf(cmd.ErrOrStderr(), "  Wait Duration: %s\n", err.Duration)
-	case VMTimeoutError:
+	case errors.As(err, &vmErr):
+		err := vmErr
 		fmt.Fprintf(cmd.ErrOrStderr(), "Error: Wait timeout exceeded for %d VM(s)\n", len(err.VMs))
 		for _, vm := range err.VMs {
 			if vm.Status != types.VMStatusRunning {

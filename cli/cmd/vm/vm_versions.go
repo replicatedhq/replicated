@@ -42,11 +42,8 @@ replicated vm versions --output json`,
 
 func (r *versionsOptions) listVMVersions(_ *cobra.Command, args []string) error {
 	vmVersions, err := r.API.ListVMVersions()
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "list vm versions")
 	}

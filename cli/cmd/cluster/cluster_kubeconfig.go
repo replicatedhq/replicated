@@ -9,7 +9,6 @@ import (
 	"strings"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
@@ -85,11 +84,8 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 		}
 	} else if r.Name != "" {
 		clusters, err := r.API.ListClusters(false, nil, nil)
-		if errors.Cause(err) == api.ErrForbidden {
-			if cmdutil.IsRBACDeniedError(err) {
-				return errors.New(err.Error())
-			}
-			return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+		if errors.Is(err, api.ErrForbidden) {
+			return cmdutil.MatrixError(err)
 		} else if err != nil {
 			return errors.Wrap(err, "list clusters")
 		}
@@ -106,11 +102,8 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 	}
 
 	kubeconfig, err := r.API.GetClusterKubeconfig(clusterID)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "get cluster kubeconfig")
 	}

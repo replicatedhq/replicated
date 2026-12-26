@@ -73,6 +73,7 @@ func (e APIError) Error() string {
 }
 
 type ForbiddenError struct {
+	Code    string
 	Message string
 	Body    []byte
 }
@@ -82,6 +83,17 @@ func (e ForbiddenError) Error() string {
 		return e.Message
 	}
 	return ErrForbidden.Error()
+}
+
+// AccessDenied identifies RBAC responses. Older API versions only send
+// a text message, so keep their compatibility check at the transport boundary.
+func (e ForbiddenError) AccessDenied() bool {
+	switch strings.ToLower(strings.TrimSpace(e.Code)) {
+	case "rbac_denied", "access_denied", "permission_denied":
+		return true
+	}
+	message := strings.ToLower(strings.TrimSpace(e.Message))
+	return strings.HasPrefix(message, "access to ") && strings.HasSuffix(message, " is denied")
 }
 
 func (e ForbiddenError) Cause() error {
@@ -248,8 +260,9 @@ func parseForbiddenError(body []byte) error {
 	}
 
 	var fr forbiddenResponse
-	if err := json.Unmarshal(body, &fr); err == nil && strings.TrimSpace(fr.Error.Message) != "" {
+	if err := json.Unmarshal(body, &fr); err == nil && (strings.TrimSpace(fr.Error.Code) != "" || strings.TrimSpace(fr.Error.Message) != "") {
 		return ForbiddenError{
+			Code:    fr.Error.Code,
 			Message: fr.Error.Message,
 			Body:    body,
 		}

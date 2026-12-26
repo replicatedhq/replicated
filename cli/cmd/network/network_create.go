@@ -6,9 +6,7 @@ import (
 	"time"
 
 	"github.com/replicatedhq/replicated/internal/poll"
-
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -65,7 +63,7 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 	var waitTimeout error
 	if err != nil {
 		// waitForNetwork returns cmdutil.ErrWaitDurationExceeded (not the VM sentinel).
-		if errors.Cause(err) == cmdutil.ErrWaitDurationExceeded {
+		if errors.Is(err, cmdutil.ErrWaitDurationExceeded) {
 			// Still print the partially ready network below, then exit 124.
 			waitTimeout = err
 		} else {
@@ -91,8 +89,8 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 
 func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts api.CreateNetworkOpts) (*types.Network, error) {
 	network, ve, err := r.API.CreateNetwork(opts)
-	if errors.Cause(err) == api.ErrForbidden {
-		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {
 		return nil, errors.Wrap(err, "create network")
 	}

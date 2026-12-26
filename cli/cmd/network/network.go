@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
@@ -94,14 +93,13 @@ func (r *Commands) getNetworkIDFromArg(arg string) (string, error) {
 		return arg, nil
 	}
 
-	cause := errors.Cause(err)
-	if cause != api.ErrNotFound && cause != api.ErrForbidden {
+	if !errors.Is(err, api.ErrNotFound) && !errors.Is(err, api.ErrForbidden) {
 		return "", errors.Wrap(err, "get network")
 	}
 
 	networks, err := r.API.ListNetworks(false, nil, nil)
-	if errors.Cause(err) == api.ErrForbidden {
-		return "", cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return "", cmdutil.MatrixError(err)
 	} else if err != nil {
 		return "", errors.Wrap(err, "list networks")
 	}

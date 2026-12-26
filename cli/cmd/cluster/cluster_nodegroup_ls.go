@@ -42,11 +42,8 @@ func (r *Commands) listNodeGroups(cmd *cobra.Command, args []string) error {
 	clusterID := args[0]
 
 	cluster, err := r.API.GetCluster(clusterID)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "get cluster")
 	}

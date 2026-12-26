@@ -5,8 +5,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-
-	"github.com/pkg/errors"
+	"errors"
 )
 
 type RemoveNetworkRequest struct {
@@ -31,7 +30,8 @@ func (c *Client) RemoveNetwork(id string) error {
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
-		if apiErr, ok := errors.Cause(err).(APIError); ok {
+		var apiErr APIError
+		if errors.As(err, &apiErr) {
 			if apiErr.StatusCode == http.StatusBadRequest {
 				errResp := &RemoveNetworkErrorResponse{}
 				if jsonErr := json.Unmarshal(apiErr.Body, errResp); jsonErr != nil {

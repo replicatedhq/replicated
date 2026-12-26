@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
@@ -65,11 +64,8 @@ func (r *updateRbacPolicyOptions) updateVMRBACPolicy(cmd *cobra.Command, args []
 	}
 
 	if err := r.API.UpdateVMRBACPolicy(targetID, policyID); err != nil {
-		if errors.Cause(err) == api.ErrForbidden {
-			if cmdutil.IsRBACDeniedError(err) {
-				return errors.New(err.Error())
-			}
-			return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+		if errors.Is(err, api.ErrForbidden) {
+			return cmdutil.MatrixError(err)
 		}
 		return errors.Wrap(err, "update vm rbac policy")
 	}

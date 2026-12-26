@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
@@ -64,8 +63,8 @@ func (r *lsOptions) listNetworks(cmd *cobra.Command, args []string) error {
 	}
 
 	networks, err := r.API.ListNetworks(r.ShowTerminated, startTime, endTime)
-	if errors.Cause(err) == api.ErrForbidden {
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "list networks")
 	}

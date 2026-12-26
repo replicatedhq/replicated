@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -81,11 +80,8 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 
 func (r *upgradeOptions) upgradeAndWaitForCluster(ctx context.Context, clusterID string, opts api.UpgradeClusterOpts) (*types.Cluster, error) {
 	cl, ve, err := r.API.UpgradeCluster(clusterID, opts)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return nil, errors.New(err.Error())
-		}
-		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {
 		return nil, errors.Wrap(err, "upgrade cluster")
 	}

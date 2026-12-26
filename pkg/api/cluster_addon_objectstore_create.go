@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"errors"
 
-	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -45,7 +45,8 @@ func (c *Client) doCreateClusterAddonObjectStoreRequest(clusterID string, req Cr
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
-		if apiErr, ok := errors.Cause(err).(APIError); ok {
+		var apiErr APIError
+		if errors.As(err, &apiErr) {
 			if apiErr.StatusCode == http.StatusBadRequest {
 				errResp := &CreateClusterAddonErrorResponse{}
 				if jsonErr := json.Unmarshal(apiErr.Body, errResp); jsonErr != nil {

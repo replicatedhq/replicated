@@ -6,9 +6,7 @@ import (
 	"time"
 
 	"github.com/replicatedhq/replicated/internal/poll"
-
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -157,7 +155,8 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 	vms, err := r.createAndWaitForVM(cmd.Context(), opts)
 	var waitTimeout error
 	if err != nil {
-		if _, ok := errors.Cause(err).(cmdutil.VMTimeoutError); ok {
+		var timeout cmdutil.VMTimeoutError
+		if errors.As(err, &timeout) {
 			// Still print the partially ready VMs below, then exit 124.
 			cmdutil.PrintIfError(cmd, err)
 			waitTimeout = err
@@ -194,11 +193,8 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 
 func (r *createOptions) createAndWaitForVM(ctx context.Context, opts api.CreateVMOpts) ([]*types.VM, error) {
 	vms, ve, err := r.API.CreateVM(opts)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return nil, errors.New(err.Error())
-		}
-		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {
 		return nil, errors.Wrap(err, "create vm")
 	}

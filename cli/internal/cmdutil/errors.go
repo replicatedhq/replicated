@@ -2,9 +2,9 @@ package cmdutil
 
 import (
 	"fmt"
-	"strings"
+	"errors"
 
-	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/pkg/api"
 )
 
 // ExitError is a command failure that should terminate the process with a
@@ -54,7 +54,15 @@ func ExitCode(err error) int {
 	return 1
 }
 
-func IsRBACDeniedError(err error) bool {
-	message := strings.TrimSpace(strings.ToLower(err.Error()))
-	return strings.Contains(message, "access to ") && strings.HasSuffix(message, " is denied")
+// MatrixError keeps the server diagnostic for access denials and presents
+// the Matrix terms guidance for the legacy unclassified forbidden response.
+func MatrixError(err error) error {
+	if !errors.Is(err, api.ErrForbidden) {
+		return err
+	}
+	var denied api.ForbiddenError
+	if errors.As(err, &denied) && denied.AccessDenied() {
+		return err
+	}
+	return ErrCompatibilityMatrixTermsNotAccepted
 }
