@@ -4,26 +4,23 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"path/filepath"
 	"strings"
 	"time"
 
+	artifacts "github.com/replicatedhq/replicated/cli/internal/release"
+
+	"github.com/replicatedhq/replicated/cli/internal/lint"
+
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/bmatcuk/doublestar/v4"
 	"github.com/google/uuid"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/tools"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
-	"helm.sh/helm/v3/pkg/action"
-	"helm.sh/helm/v3/pkg/cli"
-	"helm.sh/helm/v3/pkg/downloader"
-	"helm.sh/helm/v3/pkg/getter"
-	"helm.sh/helm/v3/pkg/registry"
 )
 
 const (
@@ -272,8 +269,8 @@ Prepared to create release with defaults:
 
 	// Check if --lint argument has been passed in by the enduser
 	if r.Lint {
-		lint := lintOptions{Commands: r.Commands, YAMLDir: r.YAMLDir, Chart: r.Chart, FailOn: r.FailOn}
-		err = lint.releaseLint(cmd, args)
+		opts := lint.Options{YAMLDir: r.YAMLDir, Chart: r.Chart, FailOn: r.FailOn}
+		err = r.lintRelease(cmd.Context(), opts)
 		if err != nil {
 			return errors.Wrap(err, "lint yaml")
 		}
@@ -475,79 +472,6 @@ func (r *createOptions) validateReleaseCreateParams() error {
 	return nil
 }
 
-// packageChart updates dependencies and saves the archive beside Chart.yaml.
-func packageChart(chartPath string) (string, error) {
-	dir, err := filepath.Abs(chartPath)
-	if err != nil {
-		return "", errors.Wrapf(err, "resolve absolute path for chart %s", chartPath)
-	}
-
-	settings := cli.New()
-	// Keep dependency progress out of the release output, including JSON.
-	registryClient, err := registry.NewClient(
-		registry.ClientOptDebug(settings.Debug),
-		registry.ClientOptEnableCache(true),
-		registry.ClientOptWriter(io.Discard),
-		registry.ClientOptCredentialsFile(settings.RegistryConfig),
-	)
-	if err != nil {
-		return "", errors.Wrap(err, "initialize Helm registry client")
-	}
-	manager := downloader.Manager{
-		Out:              io.Discard,
-		ChartPath:        dir,
-		Getters:          getter.All(settings),
-		RegistryClient:   registryClient,
-		RepositoryConfig: settings.RepositoryConfig,
-		RepositoryCache:  settings.RepositoryCache,
-		Debug:            settings.Debug,
-	}
-	if err := manager.Update(); err != nil {
-		return "", errors.Wrapf(err, "update chart dependencies in %s", chartPath)
-	}
-
-	packager := action.NewPackage()
-	packager.Destination = dir
-	return packager.Run(dir, nil)
-}
-
-// collectManifests resolves glob patterns and returns a list of manifest file paths
-func collectManifests(patterns []string) ([]string, error) {
-	var manifestPaths []string
-	seenPaths := make(map[string]bool)
-
-	for _, pattern := range patterns {
-		// Resolve glob pattern
-		matches, err := doublestar.FilepathGlob(pattern)
-		if err != nil {
-			return nil, errors.Wrapf(err, "invalid glob pattern %s", pattern)
-		}
-
-		for _, match := range matches {
-			// Skip directories, only include files
-			info, err := os.Stat(match)
-			if err != nil {
-				continue
-			}
-			if info.IsDir() {
-				continue
-			}
-
-			// Deduplicate
-			absPath, err := filepath.Abs(match)
-			if err != nil {
-				continue
-			}
-			if !seenPaths[absPath] {
-				seenPaths[absPath] = true
-				manifestPaths = append(manifestPaths, absPath)
-			}
-		}
-	}
-
-	return manifestPaths, nil
-}
-
 // createReleaseFromConfig creates a release from .replicated config file
 // Returns the staging directory path for cleanup and the release YAML string.
 // If r.OutputDir is set, that directory is used (and
@@ -572,7 +496,7 @@ func (r *createOptions) createReleaseFromConfig(config *tools.Config, log *logge
 	log.ActionWithSpinner("Packaging charts")
 	var packagedCharts []string
 	for _, chart := range config.Charts {
-		tgzPath, err := packageChart(chart.Path)
+		tgzPath, err := artifacts.PackageChart(chart.Path)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return stagingDir, "", errors.Wrapf(err, "package chart %s", chart.Path)
@@ -597,7 +521,7 @@ func (r *createOptions) createReleaseFromConfig(config *tools.Config, log *logge
 	// Collect and copy manifest files
 	if len(config.Manifests) > 0 {
 		log.ActionWithSpinner("Collecting manifest files")
-		manifestPaths, err := collectManifests(config.Manifests)
+		manifestPaths, err := artifacts.CollectManifests(config.Manifests)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return stagingDir, "", errors.Wrap(err, "collect manifests")

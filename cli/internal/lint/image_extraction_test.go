@@ -1,4 +1,4 @@
-package release
+package lint
 
 import (
 	"context"
@@ -6,8 +6,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/replicatedhq/replicated/pkg/lint2"
 	"github.com/replicatedhq/replicated/pkg/tools"
@@ -23,7 +21,7 @@ func getAbsTestDataPath(t *testing.T, relPath string) string {
 		t.Fatalf("failed to get working directory: %v", err)
 	}
 
-	// Build path relative to project root (three levels up from cli/cmd/release)
+	// Build path relative to project root (three levels up from cli/internal/lint)
 	projectRoot := filepath.Join(cwd, "..", "..", "..")
 	absPath := filepath.Join(projectRoot, relPath)
 
@@ -47,7 +45,7 @@ func TestExtractImagesFromConfig_ChartWithRequiredValues_WithMatchingHelmChartMa
 		Manifests: []string{manifestGlob},
 	}
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{})}
+	r := &Options{}
 	ctx := context.Background()
 
 	// Extract charts with metadata
@@ -131,7 +129,7 @@ func TestExtractImagesFromConfig_NonMatchingHelmChart_FailsToRender(t *testing.T
 		Manifests: []string{manifestGlob},
 	}
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{})}
+	r := &Options{}
 	ctx := context.Background()
 
 	// Extract charts with metadata
@@ -176,7 +174,7 @@ func TestExtractImagesFromConfig_MultipleCharts_MixedScenario(t *testing.T) {
 		Manifests: []string{manifestGlob},
 	}
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{})}
+	r := &Options{}
 	ctx := context.Background()
 
 	// Extract charts with metadata
@@ -288,7 +286,7 @@ func TestExtractImagesFromConfig_EmptyBuilder_FailsToRender(t *testing.T) {
 		Manifests: []string{manifestGlob},
 	}
 
-	r := &lintOptions{Commands: New(&cmdutil.Dependencies{})}
+	r := &Options{}
 	ctx := context.Background()
 
 	// Extract charts with metadata

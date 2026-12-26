@@ -1,30 +1,22 @@
-package release
+package lint
 
 import (
 	"context"
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 
-	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/imageextract"
 	"github.com/replicatedhq/replicated/pkg/lint2"
 	"github.com/replicatedhq/replicated/pkg/tools"
-	"github.com/spf13/cobra"
 )
-
-// InitLint is removed - the standalone "replicated lint" command has been removed.
-// The linting functionality is now available via "replicated release lint" with the
-// release-validation-v2 feature flag. The runLint function below is still used
-// internally by the release lint command.
 
 // resolveToolVersion extracts and resolves a tool version from config.
 // If the version is "latest" or empty, it resolves to an actual version using the resolver.
 // Falls back to the provided default version if resolution fails.
-func resolveToolVersion(ctx context.Context, config *tools.Config, resolver *tools.Resolver, toolName, defaultVersion string) string {
+func resolveToolVersion(ctx context.Context, config *tools.Config, resolver func(context.Context, string) (string, error), toolName, defaultVersion string) string {
 	// Get version from config
 	version := "latest"
 	if config.ReplLint.Tools != nil {
@@ -35,7 +27,7 @@ func resolveToolVersion(ctx context.Context, config *tools.Config, resolver *too
 
 	// Resolve "latest" to actual version
 	if version == "latest" || version == "" {
-		if resolved, err := resolver.ResolveLatestVersion(ctx, toolName); err == nil {
+		if resolved, err := resolver(ctx, toolName); err == nil {
 			return resolved
 		}
 		return defaultVersion // Fallback
@@ -106,7 +98,11 @@ func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbo
 	return result, nil
 }
 
-func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
+func (r *Options) RunLocal(ctx context.Context) error {
+	return r.runLocal(ctx, tools.NewResolver().ResolveLatestVersion)
+}
+
+func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, string) (string, error)) error {
 	// Validate output format
 	if r.OutputFormat != "table" && r.OutputFormat != "json" {
 		return errors.Errorf("invalid output: %s. Supported output formats: json, table", r.OutputFormat)
@@ -124,10 +120,9 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 	output := &JSONLintOutput{}
 
 	// Resolve all tool versions (including "latest" to actual versions)
-	resolver := tools.NewResolver()
-	helmVersion := resolveToolVersion(cmd.Context(), config, resolver, tools.ToolHelm, tools.DefaultHelmVersion)
-	preflightVersion := resolveToolVersion(cmd.Context(), config, resolver, tools.ToolPreflight, tools.DefaultPreflightVersion)
-	supportBundleVersion := resolveToolVersion(cmd.Context(), config, resolver, tools.ToolSupportBundle, tools.DefaultSupportBundleVersion)
+	helmVersion := resolveToolVersion(ctx, config, resolver, tools.ToolHelm, tools.DefaultHelmVersion)
+	preflightVersion := resolveToolVersion(ctx, config, resolver, tools.ToolPreflight, tools.DefaultPreflightVersion)
+	supportBundleVersion := resolveToolVersion(ctx, config, resolver, tools.ToolSupportBundle, tools.DefaultSupportBundleVersion)
 
 	// Populate metadata with all resolved versions
 	configPath := findConfigFilePath(".")
@@ -211,7 +206,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 	}
 
 	// Display tool versions if verbose mode is enabled
-	if r.Verbose {
+	if r.Verbose && r.OutputFormat == "table" {
 		fmt.Fprintln(r.Writer, "Tool versions:")
 
 		// Display already resolved versions
@@ -224,7 +219,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 	}
 
 	// Extract all paths and metadata once (consolidates extraction logic across linters)
-	extracted, err := extractAllPathsAndMetadata(cmd.Context(), config, r.Verbose, helmVersion, preflightVersion, supportBundleVersion)
+	extracted, err := extractAllPathsAndMetadata(ctx, config, r.Verbose, helmVersion, preflightVersion, supportBundleVersion)
 	if err != nil {
 		return errors.Wrap(err, "failed to extract paths and metadata")
 	}
@@ -262,7 +257,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 
 	// Extract and display images if verbose mode is enabled
 	if r.Verbose && len(extracted.ChartsWithMetadata) > 0 {
-		imageResults, err := r.extractImagesFromCharts(cmd.Context(), extracted.ChartsWithMetadata, extracted.HelmChartManifests)
+		imageResults, err := r.extractImagesFromCharts(ctx, extracted.ChartsWithMetadata, extracted.HelmChartManifests)
 		if err != nil {
 			// Log warning but don't fail the lint command
 			if r.OutputFormat == "table" {
@@ -292,7 +287,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 				fmt.Fprintf(r.Writer, "No Helm charts configured (skipping Helm linting)\n\n")
 			}
 		} else {
-			helmResults, err := r.lintHelmCharts(cmd, extracted.ChartPaths, extracted.HelmVersion)
+			helmResults, err := r.lintHelmCharts(ctx, extracted.ChartPaths, extracted.HelmVersion)
 			if err != nil {
 				return err
 			}
@@ -313,7 +308,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 				fmt.Fprintf(r.Writer, "No preflight specs configured (skipping preflight linting)\n\n")
 			}
 		} else {
-			preflightResults, err := r.lintPreflightSpecs(cmd, extracted.Preflights, extracted.HelmChartManifests, extracted.PreflightVersion)
+			preflightResults, err := r.lintPreflightSpecs(ctx, extracted.Preflights, extracted.HelmChartManifests, extracted.PreflightVersion)
 			if err != nil {
 				return err
 			}
@@ -328,7 +323,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 
 	// Lint Support Bundle specs if enabled
 	if config.ReplLint.Linters.SupportBundle.IsEnabled() {
-		sbResults, err := r.lintSupportBundleSpecs(cmd, extracted.SupportBundles, extracted.SBVersion)
+		sbResults, err := r.lintSupportBundleSpecs(ctx, extracted.SupportBundles, extracted.SBVersion)
 		if err != nil {
 			return err
 		}
@@ -367,7 +362,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 			}
 		}
 
-		ecResults, err := r.lintEmbeddedClusterManifests(cmd, ecPaths, ecVersion, binaryPath, config.ReplLint.Linters.EmbeddedCluster.GetDisableChecks())
+		ecResults, err := r.lintEmbeddedClusterManifests(ctx, ecPaths, ecVersion, binaryPath, config.ReplLint.Linters.EmbeddedCluster.GetDisableChecks())
 		if err != nil {
 			return err
 		}
@@ -403,7 +398,7 @@ func (r *lintOptions) runLint(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *lintOptions) lintHelmCharts(cmd *cobra.Command, chartPaths []string, helmVersion string) (*HelmLintResults, error) {
+func (r *Options) lintHelmCharts(ctx context.Context, chartPaths []string, helmVersion string) (*HelmLintResults, error) {
 	results := &HelmLintResults{
 		Enabled: true,
 		Charts:  make([]ChartLintResult, 0, len(chartPaths)),
@@ -411,7 +406,7 @@ func (r *lintOptions) lintHelmCharts(cmd *cobra.Command, chartPaths []string, he
 
 	// Lint all charts and collect results
 	for _, chartPath := range chartPaths {
-		lint2Result, err := lint2.LintChart(cmd.Context(), chartPath, helmVersion)
+		lint2Result, err := lint2.LintChart(ctx, chartPath, helmVersion)
 		if err != nil {
 			return nil, errors.Wrapf(err, "failed to lint chart: %s", chartPath)
 		}
@@ -441,7 +436,7 @@ func (r *lintOptions) lintHelmCharts(cmd *cobra.Command, chartPaths []string, he
 	return results, nil
 }
 
-func (r *lintOptions) lintPreflightSpecs(cmd *cobra.Command, preflights []lint2.PreflightWithValues, helmChartManifests map[string]*lint2.HelmChartManifest, preflightVersion string) (*PreflightLintResults, error) {
+func (r *Options) lintPreflightSpecs(ctx context.Context, preflights []lint2.PreflightWithValues, helmChartManifests map[string]*lint2.HelmChartManifest, preflightVersion string) (*PreflightLintResults, error) {
 	results := &PreflightLintResults{
 		Enabled: true,
 		Specs:   make([]PreflightLintResult, 0, len(preflights)),
@@ -450,7 +445,7 @@ func (r *lintOptions) lintPreflightSpecs(cmd *cobra.Command, preflights []lint2.
 	// Lint all preflight specs and collect results
 	for _, pf := range preflights {
 		lint2Result, err := lint2.LintPreflight(
-			cmd.Context(),
+			ctx,
 			pf.SpecPath,
 			pf.ValuesPath,
 			pf.ChartName,
@@ -487,7 +482,7 @@ func (r *lintOptions) lintPreflightSpecs(cmd *cobra.Command, preflights []lint2.
 	return results, nil
 }
 
-func (r *lintOptions) lintSupportBundleSpecs(cmd *cobra.Command, sbPaths []string, sbVersion string) (*SupportBundleLintResults, error) {
+func (r *Options) lintSupportBundleSpecs(ctx context.Context, sbPaths []string, sbVersion string) (*SupportBundleLintResults, error) {
 	results := &SupportBundleLintResults{
 		Enabled: true,
 		Specs:   make([]SupportBundleLintResult, 0, len(sbPaths)),
@@ -500,7 +495,7 @@ func (r *lintOptions) lintSupportBundleSpecs(cmd *cobra.Command, sbPaths []strin
 
 	// Lint all support bundle specs and collect results
 	for _, specPath := range sbPaths {
-		lint2Result, err := lint2.LintSupportBundle(cmd.Context(), specPath, sbVersion)
+		lint2Result, err := lint2.LintSupportBundle(ctx, specPath, sbVersion)
 		if err != nil {
 			return nil, errors.Wrapf(err, "failed to lint support bundle spec: %s", specPath)
 		}
@@ -532,103 +527,9 @@ func (r *lintOptions) lintSupportBundleSpecs(cmd *cobra.Command, sbPaths []strin
 
 // Removed unused generic display helpers in favor of specific display functions
 
-// initConfigForLint is a simplified version of init flow specifically for lint command
-func (r *lintOptions) initConfigForLint(cmd *cobra.Command) error {
-	fmt.Fprintf(r.Writer, "Let's set up a basic linting configuration.\n\n")
-
-	// Auto-detect resources
-	detected, err := tools.AutoDetectResources(".")
-	if err != nil {
-		return errors.Wrap(err, "auto-detecting resources")
-	}
-
-	config := &tools.Config{}
-
-	// Show what was detected
-	if len(detected.Charts) > 0 {
-		fmt.Fprintf(r.Writer, "Found %d Helm chart(s):\n", len(detected.Charts))
-		for _, chart := range detected.Charts {
-			fmt.Fprintf(r.Writer, "  - %s\n", chart)
-		}
-		fmt.Fprintf(r.Writer, "\n")
-
-		// Add to config
-		for _, chartPath := range detected.Charts {
-			if !strings.HasPrefix(chartPath, ".") {
-				chartPath = "./" + chartPath
-			}
-			config.Charts = append(config.Charts, tools.ChartConfig{
-				Path: chartPath,
-			})
-		}
-	}
-
-	if len(detected.Preflights) > 0 {
-		fmt.Fprintf(r.Writer, "Found %d preflight spec(s):\n", len(detected.Preflights))
-		for _, preflight := range detected.Preflights {
-			fmt.Fprintf(r.Writer, "  - %s\n", preflight)
-		}
-		fmt.Fprintf(r.Writer, "\n")
-
-		// Add to config
-		for _, preflightPath := range detected.Preflights {
-			if !strings.HasPrefix(preflightPath, ".") {
-				preflightPath = "./" + preflightPath
-			}
-			config.Preflights = append(config.Preflights, tools.PreflightConfig{
-				Path: preflightPath,
-			})
-		}
-	}
-
-	if len(config.Charts) == 0 && len(config.Preflights) == 0 {
-		fmt.Fprintf(r.Writer, "No Helm charts or preflight specs detected.\n")
-
-		// Prompt for chart path
-		chartPrompt := promptui.Prompt{
-			Label:   "Chart path (leave empty to skip)",
-			Default: "",
-		}
-		chartPath, err := r.RunPrompt(chartPrompt)
-		if err != nil {
-			return errors.Wrap(err, "prompt for chart path")
-		}
-		if chartPath != "" {
-			config.Charts = append(config.Charts, tools.ChartConfig{Path: chartPath})
-		}
-
-		// Prompt for preflight path
-		preflightPrompt := promptui.Prompt{
-			Label:   "Preflight spec path (leave empty to skip)",
-			Default: "",
-		}
-		preflightPath, err := r.RunPrompt(preflightPrompt)
-		if err != nil {
-			return errors.Wrap(err, "prompt for preflight path")
-		}
-		if preflightPath != "" {
-			config.Preflights = append(config.Preflights, tools.PreflightConfig{Path: preflightPath})
-		}
-	}
-
-	// Apply defaults
-	parser := tools.NewConfigParser()
-	parser.ApplyDefaults(config)
-
-	// Write config file
-	configPath := filepath.Join(".", ".replicated")
-	if err := tools.WriteConfigFile(config, configPath); err != nil {
-		return errors.Wrap(err, "writing config file")
-	}
-
-	fmt.Fprintf(r.Writer, "Created %s\n", configPath)
-
-	return nil
-}
-
 // extractImagesFromConfig extracts images from charts and returns structured results.
 // Accepts already-extracted ChartsWithMetadata and HelmChartManifests to avoid redundant extraction.
-func (r *lintOptions) extractImagesFromCharts(ctx context.Context, charts []lint2.ChartWithMetadata, helmChartManifests map[string]*lint2.HelmChartManifest) (*ImageExtractResults, error) {
+func (r *Options) extractImagesFromCharts(ctx context.Context, charts []lint2.ChartWithMetadata, helmChartManifests map[string]*lint2.HelmChartManifest) (*ImageExtractResults, error) {
 	extractor := imageextract.NewExtractor()
 
 	if len(charts) == 0 {
@@ -696,7 +597,7 @@ func (r *lintOptions) extractImagesFromCharts(ctx context.Context, charts []lint
 }
 
 // displayImages displays image extraction results
-func (r *lintOptions) displayImages(results *ImageExtractResults) {
+func (r *Options) displayImages(results *ImageExtractResults) {
 	if results == nil {
 		return
 	}
@@ -741,7 +642,7 @@ func accumulateSummary(summary *LintSummary, results []LintableResult) {
 }
 
 // calculateOverallSummary calculates the overall summary from all results
-func (r *lintOptions) calculateOverallSummary(output *JSONLintOutput) LintSummary {
+func (r *Options) calculateOverallSummary(output *JSONLintOutput) LintSummary {
 	summary := LintSummary{}
 
 	// Accumulate from Helm results
@@ -787,7 +688,7 @@ func (r *lintOptions) calculateOverallSummary(output *JSONLintOutput) LintSummar
 
 // displayLintResults is a generic function to display lint results for any lintable resource.
 // This eliminates duplication across chart, preflight, and support bundle display functions.
-func (r *lintOptions) displayLintResults(
+func (r *Options) displayLintResults(
 	sectionTitle string,
 	itemName string, // e.g., "chart", "preflight spec", "support bundle spec"
 	pluralName string, // e.g., "charts", "preflight specs", "support bundle specs"
@@ -865,7 +766,7 @@ func (r *lintOptions) displayLintResults(
 }
 
 // lintEmbeddedClusterManifests runs the EC CLI lint tool against the provided paths.
-func (r *lintOptions) lintEmbeddedClusterManifests(cmd *cobra.Command, paths []string, ecVersion string, ecBinaryPath string, disableChecks []string) (*EmbeddedClusterLintResults, error) {
+func (r *Options) lintEmbeddedClusterManifests(ctx context.Context, paths []string, ecVersion string, ecBinaryPath string, disableChecks []string) (*EmbeddedClusterLintResults, error) {
 	results := &EmbeddedClusterLintResults{
 		Enabled: true,
 		Specs:   []EmbeddedClusterLintResult{},
@@ -874,13 +775,13 @@ func (r *lintOptions) lintEmbeddedClusterManifests(cmd *cobra.Command, paths []s
 	if ecBinaryPath == "" {
 		resolver := tools.NewResolver()
 		var err error
-		ecBinaryPath, err = resolver.Resolve(cmd.Context(), tools.ToolEmbeddedCluster, ecVersion)
+		ecBinaryPath, err = resolver.Resolve(ctx, tools.ToolEmbeddedCluster, ecVersion)
 		if err != nil {
 			return nil, errors.Wrap(err, "resolving embedded-cluster binary")
 		}
 	}
 
-	lint2Result, err := lint2.LintEmbeddedCluster(cmd.Context(), paths, ecBinaryPath, disableChecks)
+	lint2Result, err := lint2.LintEmbeddedCluster(ctx, paths, ecBinaryPath, disableChecks)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to run ec lint")
 	}
