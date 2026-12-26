@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"errors"
+	"os"
 	"testing"
 
 	"github.com/manifoldco/promptui"
@@ -25,15 +26,28 @@ func TestEnsureInteractiveInCI(t *testing.T) {
 	}
 }
 
-func TestEnsureInteractiveEmptyCI(t *testing.T) {
-	// Clear CI for this test process; if stdin is not a TTY (common in test
-	// runners), ensureInteractive should still report non-interactive.
-	t.Setenv("CI", "")
+func TestEnsureInteractiveWithoutCI(t *testing.T) {
+	info, err := os.Stdin.Stat()
+	interactive := err == nil && info.Mode()&os.ModeCharDevice != 0
 
-	err := (&Dependencies{}).EnsureInteractive()
-	// Either interactive (local terminal) or non-interactive (piped CI runner).
-	// Just ensure it does not panic and returns a typed error when failing.
-	if err != nil && !errors.Is(err, errNonInteractive) {
-		t.Fatalf("unexpected error: %v", err)
+	for _, state := range []string{"empty", "unset"} {
+		t.Run(state, func(t *testing.T) {
+			// Register restoration of the original environment before either case.
+			t.Setenv("CI", "")
+			if state == "unset" {
+				if err := os.Unsetenv("CI"); err != nil {
+					t.Fatal(err)
+				}
+			}
+
+			err := (&Dependencies{}).EnsureInteractive()
+			if interactive {
+				if err != nil {
+					t.Fatalf("expected interactive stdin, got %v", err)
+				}
+			} else if !errors.Is(err, errNonInteractive) {
+				t.Fatalf("expected errNonInteractive, got %v", err)
+			}
+		})
 	}
 }
