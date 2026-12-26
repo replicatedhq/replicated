@@ -5,23 +5,65 @@ import (
 	"os"
 	"strings"
 
+	"github.com/replicatedhq/replicated/cli/cmd/imagepolicy"
+	replicatedcache "github.com/replicatedhq/replicated/pkg/cache"
+
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/client"
 	"github.com/replicatedhq/replicated/pkg/credentials"
-	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/replicatedhq/replicated/pkg/version"
 	"github.com/spf13/cobra"
 )
 
-func (r *Commands) setupAPIs(cmd *cobra.Command, args []string) error {
+// prepare only runs for the selected command. Local commands, help and
+// documentation do not open the cache or load credentials.
+func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err error) {
 	deps := r.Dependencies
+	if cmd.SilenceErrors {
+		defer func() { cmdutil.PrintIfError(cmd, err) }()
+	}
 	deps.ResolveOutputFormat(cmd)
 	switch deps.OutputFormat {
 	case "table", "json", "wide":
 	default:
 		return errors.Errorf("unsupported --output %q (use table, json or wide)", deps.OutputFormat)
+	}
+	if need == cmdutil.WithLint {
+		if os.Getenv("REPLICATED_RELEASE_VALIDATION_V2") == "1" && !cmd.Flags().Changed("file") && !cmd.Flags().Changed("dir") && !cmd.Flags().Changed("chart") {
+			return nil
+		}
+		need = cmdutil.WithApp
+	}
+	if need != cmdutil.WithAPI && deps.Cache == nil {
+		deps.Cache, err = replicatedcache.InitCache()
+		if err != nil {
+			return errors.Wrap(err, "initialize cache")
+		}
+	}
+	if need == cmdutil.WithCache {
+		return nil
+	}
+	if err := r.setupAPIs(); err != nil {
+		return err
+	}
+	switch need {
+	case cmdutil.WithPolicyApp:
+		return imagepolicy.New(deps).ResolveImageAccessPolicyApp(cmd, deps.ResolveAppSlugOrID(deps.AppSelector))
+	case cmdutil.WithApp:
+		return r.setupApp(cmd)
+	case cmdutil.WithAPI, cmdutil.WithCachedAPI:
+		return nil
+	default:
+		return errors.Errorf("unknown command requirement %q", need)
+	}
+}
+
+func (r *Commands) setupAPIs() error {
+	deps := r.Dependencies
+	if deps.KotsAPI != nil {
+		return nil
 	}
 	if deps.Token == "" {
 		// Try to load profile from --profile flag, then default profile
@@ -113,76 +155,26 @@ func (r *Commands) setupAPIs(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *Commands) setupApp(cmd *cobra.Command, args []string) (err error) {
+func (r *Commands) setupApp(cmd *cobra.Command) error {
 	deps := r.Dependencies
-	deps.ResolveOutputFormat(cmd)
-	if cmd.SilenceErrors { // when SilenceErrors is set, command wants to use custom error printer
-		defer func() {
-			cmdutil.PrintIfError(cmd, err)
-		}()
+	deps.AppSelector = deps.ResolveAppSlugOrID(deps.AppSelector)
+	if deps.AppSelector == "" {
+		return nil
 	}
-
-	// release lint with REPLICATED_RELEASE_VALIDATION_V2=1 (local lint) reads
-	// .replicated independently for lint config and doesn't need app context.
-	// Skip .replicated app resolution only in that specific case to avoid
-	// unnecessary API calls when the app slug in .replicated doesn't exist.
-	isV2Lint := cmd.Name() == "lint" && cmd.Parent() != nil && cmd.Parent().Name() == "release" &&
-		os.Getenv("REPLICATED_RELEASE_VALIDATION_V2") == "1" &&
-		!cmd.Flags().Changed("file") && !cmd.Flags().Changed("dir") && !cmd.Flags().Changed("chart")
-
-	// v2 lint runs locally and intentionally works without API credentials.
-	if !isV2Lint {
-		if err = r.setupAPIs(cmd, args); err != nil {
-			return errors.Wrap(err, "set up APIs")
-		}
+	// Slugs can identify different apps on different origins. Only reuse IDs.
+	app, err := deps.Cache.GetAppByID(deps.AppSelector)
+	if err != nil {
+		return errors.Wrap(err, "get app from cache")
 	}
-	if isV2Lint {
-		if deps.AppSelector == "" {
-			deps.AppSelector = os.Getenv("REPLICATED_APP")
-		}
-		if deps.AppSelector == "" && deps.Cache.DefaultApp != "" {
-			deps.AppSelector = deps.Cache.DefaultApp
-		}
-	} else {
-		deps.AppSelector = deps.ResolveAppSlugOrID(deps.AppSelector)
-	}
-
-	// attempt to load the app from cache
-	if deps.AppSelector != "" {
-		var app *types.App
-		var err error
-		if isV2Lint {
-			// Local v2 lint intentionally works without an API. It is the only
-			// path allowed to resolve an app slug from the origin-agnostic cache.
-			app, err = deps.Cache.GetApp(deps.AppSelector)
-		} else {
-			// IDs are globally unique enough to cache. Slugs are not: the same
-			// slug can identify different apps when switching API origins.
-			app, err = deps.Cache.GetAppByID(deps.AppSelector)
-		}
-		if err != nil {
-			return errors.Wrap(err, "get app from cache")
-		}
-
-		if app != nil {
-			deps.AppID = app.ID
-			deps.AppSlug = app.Slug
-		}
-	}
-
-	if !isV2Lint && deps.AppSelector != "" && (deps.AppID == "" || deps.AppSlug == "") {
-		app, err := deps.KotsAPI.GetApp(cmd.Context(), deps.AppSelector, true)
+	if app == nil {
+		app, err = deps.KotsAPI.GetApp(cmd.Context(), deps.AppSelector, true)
 		if err != nil {
 			return errors.Wrap(err, "get app")
 		}
-
 		if err := deps.Cache.SetApp(app); err != nil {
 			return errors.Wrap(err, "set app in cache")
 		}
-
-		deps.AppID = app.ID
-		deps.AppSlug = app.Slug
 	}
-
+	deps.AppID, deps.AppSlug = app.ID, app.Slug
 	return nil
 }

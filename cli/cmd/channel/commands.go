@@ -31,5 +31,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitChannelDisableSemanticVersioning(channelCmd)
 	r.InitChannelReleaseDemote(channelCmd)
 	r.InitChannelReleaseUnDemote(channelCmd)
+	cmdutil.Require(channelCmd, cmdutil.WithApp)
 	return channelCmd
 }

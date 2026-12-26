@@ -21,5 +21,7 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitAppRm(appCmd)
 	appHostnameCmd := r.InitAppHostnameCommand(appCmd)
 	r.InitAppHostnameListCommand(appHostnameCmd)
+	cmdutil.Require(appHostnameCmd, cmdutil.WithCachedAPI)
+	cmdutil.Require(appCmd, cmdutil.WithAPI)
 	return appCmd
 }
