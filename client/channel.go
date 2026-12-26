@@ -36,6 +36,9 @@ type GetOrCreateChannelOptions struct {
 }
 
 func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*types.Channel, error) {
+	if opts.NameOrID == "" {
+		return nil, errors.New("channel selector is required")
+	}
 	gqlNotFoundErr := fmt.Sprintf("channel %s not found", opts.NameOrID)
 	// The backing api endpoint technically only accepts a channel id, and names will always 404.
 	// We rely on this to fall through to the list channels call when passed as a name. Additionally,,
@@ -49,7 +52,8 @@ func (c *Client) GetOrCreateChannelByName(opts GetOrCreateChannelOptions) (*type
 		return nil, errors.Wrap(err, "get channel")
 	}
 
-	allChannels, err := c.ListChannels(opts.AppID, opts.NameOrID)
+	// The server filters by display name only. Resolve slug collisions locally.
+	allChannels, err := c.ListChannels(opts.AppID, "")
 	if err != nil {
 		return nil, err
 	}
@@ -82,7 +86,10 @@ func (c *Client) GetChannelByName(appID string, name string) (*types.Channel, er
 func (c *Client) findChannel(channels []*types.Channel, nameOrID string) (*types.Channel, int, error) {
 	matchingChannels := make([]*types.Channel, 0)
 	for _, channel := range channels {
-		if channel.ID == nameOrID || channel.Name == nameOrID {
+		if channel.ID == nameOrID {
+			return channel, 1, nil
+		}
+		if channel.Name == nameOrID || channel.Slug == nameOrID {
 			matchingChannels = append(matchingChannels, channel)
 		}
 	}
@@ -97,7 +104,7 @@ func (c *Client) findChannel(channels []*types.Channel, nameOrID string) (*types
 }
 
 func (c *Client) UpdateSemanticVersioningForChannel(appID string, chanID string, enableSemver bool) error {
-	channel, err := c.KotsClient.GetChannel(appID, chanID, "")
+	channel, err := c.GetChannelByName(appID, chanID)
 	if err != nil {
 		return err
 	}

@@ -235,11 +235,14 @@ func (r *runners) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (e
 		updateOpts.Email = &opts.Email
 	}
 
+	currentCustomer, err := r.resolveCustomer(opts.CustomerID, false)
+	if err != nil {
+		return err
+	}
+	if currentCustomer.ID == "" {
+		return errors.New("resolved customer has no ID")
+	}
 	if cmd.Flags().Changed("channel") {
-		currentCustomer, err := r.api.GetCustomerByID(opts.CustomerID)
-		if err != nil {
-			return errors.Wrap(err, "get customer")
-		}
 
 		getOrCreateChannelOptions := client.GetOrCreateChannelOptions{
 			AppID:          r.appID,
@@ -264,7 +267,7 @@ func (r *runners) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (e
 		}
 	}
 
-	customer, err := r.api.UpdateCustomer(opts.CustomerID, updateOpts)
+	customer, err := r.api.UpdateCustomer(currentCustomer.ID, updateOpts)
 	if err != nil {
 		return errors.Wrap(err, "update customer")
 	}

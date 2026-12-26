@@ -207,6 +207,13 @@ func setupChannelTestServer(t *testing.T, channels []map[string]interface{}, rel
 		w.Write(body)
 	})
 
+	r.Methods(http.MethodPatch).Path("/v3/app/app-123/channel/chan-1").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+		var patch types.PatchChannelRequest
+		assert.NoError(t, json.NewDecoder(req.Body).Decode(&patch))
+		capturedQuery.Store("semverRequired", patch.SemverRequired)
+		w.Write([]byte(`{}`))
+	})
+
 	// Catch-all to surface unexpected calls in test output.
 	r.PathPrefix("/").HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		t.Errorf("unexpected %s %s?%s", req.Method, req.URL.Path, req.URL.RawQuery)
@@ -214,4 +221,29 @@ func setupChannelTestServer(t *testing.T, channels []map[string]interface{}, rel
 	})
 
 	return httptest.NewServer(r)
+}
+
+func TestChannelSemanticVersioningResolvesSelector(t *testing.T) {
+	for _, tc := range []struct {
+		verb, selector string
+		enabled        bool
+	}{
+		{"enable-semantic-versioning", "Stable", true},
+		{"disable-semantic-versioning", "stable", false},
+	} {
+		t.Run(tc.verb, func(t *testing.T) {
+			var captured sync.Map
+			server := setupChannelTestServer(t, []map[string]interface{}{
+				{"id": "chan-1", "name": "Stable", "channelSlug": "stable"},
+			}, nil, &captured)
+			defer server.Close()
+			cmd := getCommand([]string{"channel", tc.verb, tc.selector}, server)
+			cmd.Env = append(cmd.Env, "REPLICATED_APP=test-app", "HOME="+t.TempDir())
+			out, err := cmd.CombinedOutput()
+			require.NoError(t, err, "%s", out)
+			value, ok := captured.Load("semverRequired")
+			require.True(t, ok)
+			require.Equal(t, &tc.enabled, value)
+		})
+	}
 }

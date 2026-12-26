@@ -18,7 +18,7 @@ type deleteAppOpts struct {
 func (r *runners) InitAppRm(parent *cobra.Command) *cobra.Command {
 	opts := deleteAppOpts{}
 	cmd := &cobra.Command{
-		Use:     "rm NAME",
+		Use:     "rm APP",
 		Aliases: []string{"delete"},
 		Short:   "Delete an application",
 		Long: `Delete an application from your Replicated account.
@@ -37,7 +37,7 @@ replicated app delete "Another App" --force
 replicated app delete "Custom App" --output json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if len(args) != 1 {
-				return errors.New("missing app slug or id")
+				return errors.New("provide one app name, slug or ID")
 			}
 			return r.deleteApp(cmd.Context(), cmd, args[0], opts)
 		},

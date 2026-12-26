@@ -37,17 +37,34 @@ func (c *VendorV3Client) ListApps(ctx context.Context, excludeChannels bool) ([]
 	return results, nil
 }
 
-func (c *VendorV3Client) GetApp(ctx context.Context, appIDOrSlug string, excludeChannels bool) (*types.App, error) {
+func (c *VendorV3Client) GetApp(ctx context.Context, selector string, excludeChannels bool) (*types.App, error) {
 	apps, err := c.ListApps(ctx, excludeChannels)
 	if err != nil {
 		return nil, err
 	}
 
-	for _, app := range apps {
-		if app.App.ID == appIDOrSlug || app.App.Slug == appIDOrSlug {
-			return app.App, nil
+	if selector == "" {
+		return nil, errors.New("app selector is required")
+	}
+	var match *types.App
+	ambiguous := false
+	for _, entry := range apps {
+		app := entry.App
+		if app.ID == selector {
+			return app, nil
+		}
+		if app.Slug == selector || app.Name == selector {
+			if match != nil && match.ID != app.ID {
+				ambiguous = true
+			}
+			match = app
 		}
 	}
-
-	return nil, errors.New("App not found: " + appIDOrSlug)
+	if ambiguous {
+		return nil, errors.Errorf("app %q is ambiguous, use an app ID", selector)
+	}
+	if match == nil {
+		return nil, errors.New("App not found: " + selector)
+	}
+	return match, nil
 }

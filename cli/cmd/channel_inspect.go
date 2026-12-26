@@ -10,7 +10,7 @@ import (
 
 func (r *runners) InitChannelInspect(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:   "inspect CHANNEL_ID",
+		Use:   "inspect CHANNEL",
 		Short: "Show full details for a channel",
 		Long:  "Show full details for a channel",
 	}
@@ -25,7 +25,7 @@ func (r *runners) channelInspect(_ *cobra.Command, args []string) error {
 	}
 
 	if len(args) != 1 {
-		return errors.New("channel name or ID is required")
+		return errors.New("channel name, slug or ID is required")
 	}
 
 	channelNameOrID := args[0]

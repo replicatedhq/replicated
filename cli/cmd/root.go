@@ -64,7 +64,7 @@ func GetRootCmd() *cobra.Command {
 		Short: "Manage your Commercial Software Distribution Lifecycle using Replicated",
 		Long:  `The 'replicated' CLI allows Replicated customers (vendors) to manage their Commercial Software Distribution Lifecycle (CSDL) using the Replicated API.`,
 	}
-	rootCmd.PersistentFlags().StringVar(&appSlugOrID, "app", "", "The app slug or app id to use in all calls")
+	rootCmd.PersistentFlags().StringVar(&appSlugOrID, "app", "", "The app name, slug or ID to use in all calls")
 	rootCmd.PersistentFlags().StringVar(&apiToken, "token", "", "The API token to use to access your app in the Vendor API")
 	rootCmd.PersistentFlags().StringVar(&profileNameFlag, "profile", "", "The authentication profile to use for this command")
 	rootCmd.PersistentFlags().BoolVar(&debugFlag, "debug", false, "Enable debug output")
