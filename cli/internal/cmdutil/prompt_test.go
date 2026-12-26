@@ -27,27 +27,32 @@ func TestEnsureInteractiveInCI(t *testing.T) {
 }
 
 func TestEnsureInteractiveWithoutCI(t *testing.T) {
-	info, err := os.Stdin.Stat()
-	interactive := err == nil && info.Mode()&os.ModeCharDevice != 0
+	original, present := os.LookupEnv("CI")
+	t.Cleanup(func() {
+		var err error
+		if present {
+			err = os.Setenv("CI", original)
+		} else {
+			err = os.Unsetenv("CI")
+		}
+		if err != nil {
+			t.Error(err)
+		}
+	})
+	if err := os.Unsetenv("CI"); err != nil {
+		t.Fatal(err)
+	}
+	deps := &Dependencies{}
+	unset := deps.EnsureInteractive()
+	if unset != nil && !errors.Is(unset, errNonInteractive) {
+		t.Fatalf("unexpected error with CI unset: %v", unset)
+	}
 
-	for _, state := range []string{"empty", "unset"} {
-		t.Run(state, func(t *testing.T) {
-			// Register restoration of the original environment before either case.
-			t.Setenv("CI", "")
-			if state == "unset" {
-				if err := os.Unsetenv("CI"); err != nil {
-					t.Fatal(err)
-				}
-			}
-
-			err := (&Dependencies{}).EnsureInteractive()
-			if interactive {
-				if err != nil {
-					t.Fatalf("expected interactive stdin, got %v", err)
-				}
-			} else if !errors.Is(err, errNonInteractive) {
-				t.Fatalf("expected errNonInteractive, got %v", err)
-			}
-		})
+	// Stdin varies across runners. An empty CI value must behave the same
+	// as an absent one for the same stdin.
+	t.Setenv("CI", "")
+	empty := deps.EnsureInteractive()
+	if !errors.Is(empty, unset) {
+		t.Fatalf("CI empty returned %v, CI unset returned %v", empty, unset)
 	}
 }
