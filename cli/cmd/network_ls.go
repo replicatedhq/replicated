@@ -21,6 +21,7 @@ func (r *runners) InitNetworkList(parent *cobra.Command) *cobra.Command {
 		RunE:    r.listNetworks,
 	}
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "name, id")
 
 	cmd.Flags().BoolVar(&r.args.lsNetworkShowTerminated, "show-terminated", false, "when set, only show terminated networks")
 	cmd.Flags().BoolVar(&r.args.lsNetworkShowReports, "show-reports", false, "when set, only show networks that have reports")
@@ -31,7 +32,7 @@ func (r *runners) InitNetworkList(parent *cobra.Command) *cobra.Command {
 	return cmd
 }
 
-func (r *runners) listNetworks(_ *cobra.Command, args []string) error {
+func (r *runners) listNetworks(cmd *cobra.Command, args []string) error {
 	const longForm = "2006-01-02T15:04:05Z"
 	var startTime, endTime *time.Time
 	if r.args.lsNetworkStartTime != "" {
@@ -67,6 +68,7 @@ func (r *runners) listNetworks(_ *cobra.Command, args []string) error {
 		networks = filteredNetworks
 	}
 
+	networks = listRows(readListOptions(cmd), networks, func(x *types.Network) listKey { return listKey{name: x.Name, id: x.ID} })
 	header := true
 	if r.args.lsNetworkWatch {
 

@@ -3,6 +3,7 @@ package cmd
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
 
@@ -18,6 +19,7 @@ func (r *runners) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 	}
 
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "id, version")
 	cmd.Flags().StringVar(&r.args.instanceListCustomer, "customer", "", "Customer Name or ID")
 	cmd.Flags().StringArrayVar(&r.args.instanceListTags, "tag", []string{}, "Tags to use to filter instances (key=value format, can be specified multiple times). Only one tag needs to match (an OR operation)")
 
@@ -51,6 +53,7 @@ func (r *runners) listInstances(cmd *cobra.Command, _ []string) (err error) {
 		instances = findInstancesByTags(tags, customer.Instances)
 	}
 
+	instances = listRows(readListOptions(cmd), instances, func(x types.Instance) listKey { return listKey{id: x.InstanceID, version: x.LatestVersion()} })
 	if err := print.Instances(r.outputFormat, r.w, instances); err != nil {
 		return errors.Wrap(err, "print instances")
 	}

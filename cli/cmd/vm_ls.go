@@ -38,6 +38,7 @@ replicated vm ls --watch`,
 		RunE: r.listVMs,
 	}
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "name, id")
 
 	cmd.Flags().BoolVar(&r.args.lsVMShowTerminated, "show-terminated", false, "when set, only show terminated vms")
 	cmd.Flags().StringVar(&r.args.lsVMStartTime, "start-time", "", "start time for the query (Format: 2006-01-02T15:04:05Z)")
@@ -47,7 +48,7 @@ replicated vm ls --watch`,
 	return cmd
 }
 
-func (r *runners) listVMs(_ *cobra.Command, args []string) error {
+func (r *runners) listVMs(cmd *cobra.Command, args []string) error {
 	const longForm = "2006-01-02T15:04:05Z"
 	var startTime, endTime *time.Time
 	if r.args.lsVMStartTime != "" {
@@ -75,6 +76,7 @@ func (r *runners) listVMs(_ *cobra.Command, args []string) error {
 		return errors.Wrap(err, "list vms")
 	}
 
+	vms = listRows(readListOptions(cmd), vms, func(x *types.VM) listKey { return listKey{name: x.Name, id: x.ID} })
 	header := true
 	if r.args.lsVMWatch {
 

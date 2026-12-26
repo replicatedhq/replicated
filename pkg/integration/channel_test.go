@@ -60,6 +60,21 @@ func TestChannelReleases(t *testing.T) {
 			wantContain: []string{"1.0.0", "active"},
 		},
 		{
+			name:     "filter and sort before taking the requested page",
+			cliArgs:  []string{"channel", "releases", "chan-1", "--filter", "1.", "--sort", "version", "--page", "1", "--page-size", "1", "--output", "json"},
+			channels: []map[string]interface{}{{"id": "chan-1", "name": "Stable"}},
+			releases: []map[string]interface{}{
+				{"semver": "1.10.0"}, {"semver": "0.2.0"}, {"semver": "1.9.0"},
+			},
+			wantFormat: FormatJSON,
+			assertJSON: func(t *testing.T, raw []byte) {
+				var got []*types.ChannelRelease
+				require.NoError(t, json.Unmarshal(raw, &got))
+				require.Len(t, got, 1)
+				assert.Equal(t, "1.10.0", got[0].Semver)
+			},
+		},
+		{
 			name:    "--page without --page-size errors",
 			cliArgs: []string{"channel", "releases", "chan-1", "--page", "2"},
 			channels: []map[string]interface{}{

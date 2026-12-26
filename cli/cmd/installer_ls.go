@@ -3,6 +3,7 @@ package cmd
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
 
@@ -15,11 +16,12 @@ func (r *runners) InitInstallerList(parent *cobra.Command) {
 	}
 
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "sequence, id")
 
 	cmd.RunE = r.installerList
 }
 
-func (r *runners) installerList(_ *cobra.Command, _ []string) error {
+func (r *runners) installerList(cmd *cobra.Command, _ []string) error {
 	if !r.hasApp() {
 		return errors.New("no app specified")
 	}
@@ -29,5 +31,6 @@ func (r *runners) installerList(_ *cobra.Command, _ []string) error {
 		return err
 	}
 
+	installers = listRows(readListOptions(cmd), installers, func(x types.InstallerSpec) listKey { return listKey{sequence: x.Sequence, id: x.KurlInstallerID} })
 	return print.Installers(r.outputFormat, r.w, installers)
 }

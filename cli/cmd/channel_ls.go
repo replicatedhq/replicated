@@ -3,6 +3,7 @@ package cmd
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
 
@@ -15,6 +16,7 @@ func (r *runners) InitChannelList(parent *cobra.Command) {
 	}
 
 	parent.AddCommand(cmd)
+	addListOptions(cmd, "name, id, slug")
 
 	cmd.RunE = r.channelList
 }
@@ -29,5 +31,6 @@ func (r *runners) channelList(cmd *cobra.Command, args []string) error {
 		return err
 	}
 
+	channels = listRows(readListOptions(cmd), channels, func(x *types.Channel) listKey { return listKey{name: x.Name, id: x.ID, slug: x.Slug} })
 	return print.Channels(r.outputFormat, r.w, channels)
 }
