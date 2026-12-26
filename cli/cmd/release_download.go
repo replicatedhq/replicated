@@ -24,26 +24,30 @@ func (r *runners) InitReleaseDownload(parent *cobra.Command) {
 
   - Downloads release as a .tgz file if no RELEASE_SEQUENCE specified
   - Can specify --channel to download the current release from that channel
-  - Auto-generates filename as app-slug.tgz if --dest not provided
+  - Auto-generates filename as app-slug.tgz if no destination is provided
 
 If no app is specified via --app flag, the app slug will be loaded from the .replicated config file.`,
 		Example: `# Download latest release as autoci.tgz
 replicated release download
 
 # Download specific sequence
-replicated release download 42 --dest my-release.tgz
+replicated release download 42 --output-file my-release.tgz
 
 # Download current release from Unstable channel
 replicated release download --channel Unstable
 
 # Download a specific release to a directory
-replicated release download 1 --dest ./manifests`,
+replicated release download 1 --output-dir ./manifests`,
 		Args: cobra.MaximumNArgs(1),
 	}
 	parent.AddCommand(cmd)
 
 	cmd.RunE = r.releaseDownload
 	cmd.Flags().StringVarP(&r.args.releaseDownloadDest, "dest", "d", "", "File or directory to which release should be downloaded. Auto-generated if not specified.")
+	cmd.Flags().MarkHidden("dest")
+	cmd.Flags().String("output-file", "", "Write a gzip archive to this file or - for stdout")
+	cmd.Flags().String("output-dir", "", "Extract manifests to this directory")
+	cmd.MarkFlagsMutuallyExclusive("output-file", "output-dir", "dest")
 	cmd.Flags().StringVarP(&r.args.releaseDownloadChannel, "channel", "c", "", "Download the current release from this channel (case sensitive)")
 }
 
@@ -115,7 +119,18 @@ func (r *runners) releaseDownload(command *cobra.Command, args []string) error {
 	dest := r.args.releaseDownloadDest
 	saveAsFile := false
 
-	if dest == "" {
+	if command.Flags().Changed("output-file") {
+		dest, _ = command.Flags().GetString("output-file")
+		if dest == "" {
+			return errors.New("--output-file requires a path or -")
+		}
+		saveAsFile = true
+	} else if command.Flags().Changed("output-dir") {
+		dest, _ = command.Flags().GetString("output-dir")
+		if dest == "" || dest == "-" {
+			return errors.New("--output-dir requires a directory")
+		}
+	} else if dest == "" {
 		// Auto-generate filename for .tgz
 		dest = r.generateDownloadFilename()
 		saveAsFile = true
@@ -210,6 +225,9 @@ func (r *runners) downloadReleaseArchive(seq int64, dest string) error {
 	}
 
 	// Create tar.gz from the temp directory
+	if dest == "-" {
+		return writeArchive(tempDir, r.stdout)
+	}
 	return tarDirectory(tempDir, dest)
 }
 
@@ -220,18 +238,23 @@ func tarDirectory(srcDir, destFile string) error {
 	if err != nil {
 		return errors.Wrapf(err, "create output file %s", destFile)
 	}
-	defer outFile.Close()
+	writeErr := writeArchive(srcDir, outFile)
+	closeErr := outFile.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	return closeErr
+}
+func writeArchive(srcDir string, outFile io.Writer) error {
 
 	// Create gzip writer
 	gzipWriter := gzip.NewWriter(outFile)
-	defer gzipWriter.Close()
 
 	// Create tar writer
 	tarWriter := tar.NewWriter(gzipWriter)
-	defer tarWriter.Close()
 
 	// Walk the source directory
-	return filepath.Walk(srcDir, func(path string, info os.FileInfo, err error) error {
+	walkErr := filepath.Walk(srcDir, func(path string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
@@ -274,4 +297,13 @@ func tarDirectory(srcDir, destFile string) error {
 
 		return nil
 	})
+	tarErr := tarWriter.Close()
+	gzipErr := gzipWriter.Close()
+	if walkErr != nil {
+		return walkErr
+	}
+	if tarErr != nil {
+		return tarErr
+	}
+	return gzipErr
 }

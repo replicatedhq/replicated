@@ -375,6 +375,11 @@ func Execute(rootCmd *cobra.Command, stdin io.Reader, stdout io.Writer, stderr i
 			version.SetDebugMode(true)
 		}
 		runCmds.resolveOutputFormat(cmd)
+		switch runCmds.outputFormat {
+		case "table", "json", "wide":
+		default:
+			return errors.Errorf("unsupported --output %q (use table, json or wide)", runCmds.outputFormat)
+		}
 		if apiToken == "" {
 			// Try to load profile from --profile flag, then default profile
 			var profileName string
