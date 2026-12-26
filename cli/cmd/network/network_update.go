@@ -86,8 +86,8 @@ func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
 
 	// Update the network
 	network, err := r.API.UpdateNetwork(r.ID, opts)
-	if errors.Cause(err) == api.ErrForbidden {
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	}
 	if err != nil {
 		return errors.Wrap(err, "update network")
@@ -105,8 +105,8 @@ func (r *updateOptions) ensureUpdateNetworkIDArg(args []string) error {
 		r.ID = networkID
 	} else if r.Name != "" {
 		networks, err := r.API.ListNetworks(false, nil, nil)
-		if errors.Cause(err) == api.ErrForbidden {
-			return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+		if errors.Is(err, api.ErrForbidden) {
+			return cmdutil.MatrixError(err)
 		} else if err != nil {
 			return errors.Wrap(err, "list networks")
 		}

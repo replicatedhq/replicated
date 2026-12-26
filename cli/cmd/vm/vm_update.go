@@ -45,8 +45,8 @@ func (r *Commands) ensureUpdateVMIDArg(cmd *cobra.Command, args []string) (strin
 		return r.getVMIDFromArg(args[0])
 	} else if name != "" {
 		vms, err := r.API.ListVMs(false, nil, nil)
-		if errors.Cause(err) == api.ErrForbidden {
-			return "", cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+		if errors.Is(err, api.ErrForbidden) {
+			return "", cmdutil.MatrixError(err)
 		} else if err != nil {
 			return "", errors.Wrap(err, "list vms")
 		}

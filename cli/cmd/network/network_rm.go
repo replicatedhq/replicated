@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
@@ -139,8 +138,8 @@ func removeNetwork(r *rmOptions, networkID string) error {
 		return nil
 	}
 	err := r.API.RemoveNetwork(networkID)
-	if errors.Cause(err) == api.ErrForbidden {
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "remove network")
 	} else {

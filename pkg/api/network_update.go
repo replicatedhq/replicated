@@ -5,8 +5,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
+	"errors"
 
-	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -45,7 +45,8 @@ func (c *Client) doUpdateNetworkRequest(networkID string, req UpdateNetworkReque
 	endpoint := fmt.Sprintf("/v3/network/%s/update", networkID)
 	err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
-		if apiErr, ok := errors.Cause(err).(APIError); ok {
+		var apiErr APIError
+		if errors.As(err, &apiErr) {
 			if apiErr.StatusCode == http.StatusBadRequest {
 				errResp := &UpdateNetworkErrorResponse{}
 				if jsonErr := json.Unmarshal(apiErr.Body, errResp); jsonErr != nil {

@@ -4,7 +4,6 @@ import (
 	"strconv"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -97,11 +96,8 @@ func (r *updateNodegroupOptions) updateClusterNodegroup(cmd *cobra.Command, args
 	}
 
 	cl, ve, err := r.API.UpdateClusterNodegroup(targetID, nodeGroupID, opts)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "update cluster nodegroup")
 	}

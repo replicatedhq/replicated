@@ -7,8 +7,8 @@ import (
 	"fmt"
 	"net/http"
 	"time"
+	"errors"
 
-	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -38,10 +38,11 @@ func (c *Client) ReportReleaseCompatibility(appID string, sequence int64, distri
 	path := fmt.Sprintf("/v3/app/%s/release/%v/compatibility", appID, sequence)
 	err := c.DoJSON(context.TODO(), "POST", path, http.StatusCreated, request, nil)
 	if err != nil {
-		if err, ok := errors.Cause(err).(APIError); ok && err.StatusCode == http.StatusBadRequest {
+		var apiErr APIError
+		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusBadRequest {
 			// parse the error response body
 			respBody := &ReportReleaseCompatibilityErrorResponseBody{}
-			if err := json.NewDecoder(bytes.NewReader(err.Body)).Decode(respBody); err != nil {
+			if err := json.NewDecoder(bytes.NewReader(apiErr.Body)).Decode(respBody); err != nil {
 				return nil, fmt.Errorf("Error decoding error response body: %w", err)
 			}
 			if respBody.Error.ValidationError != nil {

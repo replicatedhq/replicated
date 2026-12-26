@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -67,7 +66,7 @@ func (r *Commands) policyCreate(name, description, definitionFile string) error 
 
 	policy, err := r.API.CreatePolicy(name, description, definition)
 	if err != nil {
-		if errors.Cause(err) == api.ErrForbidden {
+		if errors.Is(err, api.ErrForbidden) {
 			return errors.New("creating policies requires an enterprise plan")
 		}
 		return errors.Wrap(err, "create policy")

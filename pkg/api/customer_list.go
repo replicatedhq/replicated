@@ -58,7 +58,7 @@ func (c *Client) ListCustomers(appID string, includeTest bool) ([]types.Customer
 
 func (c *Client) GetCustomerByNameOrId(appID string, nameOrId string) (*types.Customer, error) {
 	customer, err := c.GetCustomerByID(nameOrId)
-	if err != nil && errors.Cause(err) != ErrNotFound {
+	if err != nil && !errors.Is(err, ErrNotFound) {
 		return nil, errors.Wrap(err, "get customer by id")
 	}
 

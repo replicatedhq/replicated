@@ -4,7 +4,6 @@ import (
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
@@ -50,7 +49,7 @@ func (r *Commands) policyRm(cmd *cobra.Command, nameOrID string) error {
 		return r.PreviewChange("delete policy", policy.ID)
 	}
 	if err := r.API.DeletePolicy(policy.ID); err != nil {
-		if errors.Cause(err) == api.ErrForbidden {
+		if errors.Is(err, api.ErrForbidden) {
 			return errors.New("removing policies requires an enterprise plan")
 		}
 		return errors.Wrap(err, "remove policy")

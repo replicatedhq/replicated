@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -82,8 +81,8 @@ func (r *reportOptions) getNetworkReport(cmd *cobra.Command, args []string) erro
 
 func (r *reportOptions) getNetworkReportEvents() error {
 	report, err := r.API.GetNetworkReport(r.ID)
-	if errors.Cause(err) == api.ErrForbidden {
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "get network report")
 	}
@@ -149,9 +148,9 @@ func (r *reportOptions) getNetworkReportSummary(ctx context.Context) error {
 	}
 
 	summary, err := r.API.GetNetworkReportSummary(ctx, r.ID)
-	if errors.Cause(err) == api.ErrForbidden {
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
-	} else if errors.Cause(err) == api.ErrNotFound {
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
+	} else if errors.Is(err, api.ErrNotFound) {
 		return fmt.Errorf("network report summary not found for network %s, network must be terminated and events must have been processed", r.ID)
 	} else if err != nil {
 		return errors.Wrap(err, "get network report summary")

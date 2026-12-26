@@ -13,7 +13,7 @@ func (r *Dependencies) ResolveCustomer(nameOrID string, archived bool) (*types.C
 	if err == nil {
 		return c, nil
 	}
-	if errors.Cause(err) != api.ErrNotFound {
+	if !errors.Is(err, api.ErrNotFound) {
 		return nil, errors.Wrapf(err, "find customer %q", nameOrID)
 	}
 

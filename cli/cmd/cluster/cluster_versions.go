@@ -39,11 +39,8 @@ replicated cluster versions --output json`,
 
 func (r *versionsOptions) listClusterVersions(_ *cobra.Command, args []string) error {
 	cv, err := r.API.ListClusterVersions()
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "list cluster versions")
 	}

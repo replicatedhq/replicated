@@ -11,7 +11,6 @@ import (
 	"syscall"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/creack/pty"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -78,11 +77,8 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 		}
 	} else if r.Name != "" {
 		clusters, err := r.API.ListClusters(false, nil, nil)
-		if errors.Cause(err) == api.ErrForbidden {
-			if cmdutil.IsRBACDeniedError(err) {
-				return errors.New(err.Error())
-			}
-			return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+		if errors.Is(err, api.ErrForbidden) {
+			return cmdutil.MatrixError(err)
 		} else if err != nil {
 			return errors.Wrap(err, "list clusters")
 		}
@@ -99,11 +95,8 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 	}
 
 	cluster, err := r.API.GetCluster(clusterID)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "get cluster")
 	}
@@ -113,11 +106,8 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 	}
 
 	kubeconfig, err := r.API.GetClusterKubeconfig(clusterID)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "get cluster kubeconfig")
 	}

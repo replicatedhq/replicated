@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
@@ -79,11 +78,8 @@ func (r *lsOptions) listVMs(cmd *cobra.Command, args []string) error {
 	}
 
 	vms, err := r.API.ListVMs(r.ShowTerminated, startTime, endTime)
-	if errors.Cause(err) == api.ErrForbidden {
-		if cmdutil.IsRBACDeniedError(err) {
-			return errors.New(err.Error())
-		}
-		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
+	if errors.Is(err, api.ErrForbidden) {
+		return cmdutil.MatrixError(err)
 	} else if err != nil {
 		return errors.Wrap(err, "list vms")
 	}
