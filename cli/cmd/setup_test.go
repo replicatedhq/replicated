@@ -4,6 +4,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -17,6 +18,7 @@ func TestLocalSetupAvoidsCacheAndCredentials(t *testing.T) {
 	t.Setenv("USERPROFILE", home)
 	t.Setenv("REPLICATED_RELEASE_VALIDATION_V2", "1")
 	t.Setenv("REPLICATED_OUTPUT", "json")
+	t.Setenv("REPLICATED_APP", "uncached-app")
 	dir := filepath.Join(home, ".replicated", "cache")
 	require.NoError(t, os.MkdirAll(dir, 0700))
 	require.NoError(t, os.WriteFile(filepath.Join(dir, "replicated.cache"), []byte("{"), 0600))
@@ -52,4 +54,43 @@ func TestSetupRunsOnceAndPreservesValidation(t *testing.T) {
 	parent.SetArgs([]string{"leaf"})
 	require.NoError(t, parent.Execute())
 	require.Equal(t, []string{"prepare", "validate"}, calls)
+}
+
+func TestResourceRequirements(t *testing.T) {
+	root, err := NewRootCommand(nil, io.Discard, io.Discard)
+	require.NoError(t, err)
+	for need, paths := range map[cmdutil.Requirement][]string{
+		cmdutil.WithAPI:       {"api", "app", "cluster", "config", "model", "network", "notification", "policy", "registry", "vm"},
+		cmdutil.WithApp:       {"channel", "cluster prepare", "customer", "enterprise-portal", "installer", "instance", "release"},
+		cmdutil.WithCachedAPI: {"default", "app hostname"},
+		cmdutil.WithCache:     {"enterprise-portal preview"},
+		cmdutil.WithLint:      {"release lint"},
+	} {
+		for _, path := range paths {
+			t.Run(path, func(t *testing.T) {
+				c, rest, err := root.Find(strings.Fields(path))
+				require.NoError(t, err)
+				require.Empty(t, rest)
+				require.Equal(t, string(need), c.Annotations["replicated.io/requires"])
+			})
+		}
+	}
+}
+
+func TestClusterAndPreviewSetup(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
+	t.Setenv("REPLICATED_OUTPUT", "table")
+	deps := &cmdutil.Dependencies{Stderr: io.Discard}
+	root := New(deps).Root()
+	deps.Token = "test"
+	preview, _, err := root.Find([]string{"enterprise-portal", "preview"})
+	require.NoError(t, err)
+	require.NoError(t, preview.PreRunE(preview, nil))
+	require.NotNil(t, deps.Cache)
+	require.Nil(t, deps.KotsAPI)
+	list, _, err := root.Find([]string{"cluster", "ls"})
+	require.NoError(t, err)
+	require.NotNil(t, list.PreRunE)
+	require.NoError(t, list.PreRunE(list, nil))
+	require.NotNil(t, deps.KotsAPI)
 }

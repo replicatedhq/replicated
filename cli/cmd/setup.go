@@ -31,6 +31,7 @@ func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err er
 		return errors.Errorf("unsupported --output %q (use table, json or wide)", deps.OutputFormat)
 	}
 	if need == cmdutil.WithLint {
+		// Explicit local lint reads manifests directly. RunLocal consumes no app or cache.
 		if os.Getenv("REPLICATED_RELEASE_VALIDATION_V2") == "1" && !cmd.Flags().Changed("file") && !cmd.Flags().Changed("dir") && !cmd.Flags().Changed("chart") {
 			return nil
 		}

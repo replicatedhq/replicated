@@ -38,6 +38,7 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	clusterUpdateCmd := r.InitClusterUpdateCommand(clusterCmd)
 	r.InitClusterUpdateTTL(clusterUpdateCmd)
 	r.InitClusterUpdateNodegroup(clusterUpdateCmd)
+	cmdutil.Require(clusterCmd, cmdutil.WithAPI)
 	cmdutil.Require(clusterPrepareCmd, cmdutil.WithApp)
 	return clusterCmd
 }
