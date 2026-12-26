@@ -20,5 +20,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitAPIPost(apiCmd)
 	r.InitAPIPut(apiCmd)
 	r.InitAPIPatch(apiCmd)
+	cmdutil.Require(apiCmd, cmdutil.WithAPI)
 	return apiCmd
 }

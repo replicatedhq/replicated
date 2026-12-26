@@ -18,5 +18,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	installerCmd := r.InitInstallerCommand(rootCmd)
 	r.InitInstallerCreate(installerCmd)
 	r.InitInstallerList(installerCmd)
+	cmdutil.Require(installerCmd, cmdutil.WithApp)
 	return installerCmd
 }

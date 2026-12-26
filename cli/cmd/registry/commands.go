@@ -28,5 +28,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitRegistryAddGHCR(registryAddCmd)
 	r.InitRegistryAddQuay(registryAddCmd)
 	r.InitRegistryAddOther(registryAddCmd)
+	cmdutil.Require(registryCmd, cmdutil.WithAPI)
 	return registryCmd
 }

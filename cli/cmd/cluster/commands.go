@@ -14,7 +14,7 @@ func New(deps *cmdutil.Dependencies) *Commands {
 }
 
 // Register attaches the cluster commands to the root.
-func (r *Commands) Register(rootCmd *cobra.Command) (*cobra.Command, *cobra.Command) {
+func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	clusterCmd := r.InitClusterCommand(rootCmd)
 	r.InitClusterCreate(clusterCmd)
 	r.InitClusterUpgrade(clusterCmd)
@@ -38,5 +38,7 @@ func (r *Commands) Register(rootCmd *cobra.Command) (*cobra.Command, *cobra.Comm
 	clusterUpdateCmd := r.InitClusterUpdateCommand(clusterCmd)
 	r.InitClusterUpdateTTL(clusterUpdateCmd)
 	r.InitClusterUpdateNodegroup(clusterUpdateCmd)
-	return clusterCmd, clusterPrepareCmd
+	cmdutil.Require(clusterCmd, cmdutil.WithAPI)
+	cmdutil.Require(clusterPrepareCmd, cmdutil.WithApp)
+	return clusterCmd
 }

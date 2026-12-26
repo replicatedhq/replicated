@@ -17,5 +17,6 @@ func New(deps *cmdutil.Dependencies) *Commands {
 func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	configCmd := r.InitConfigCommand(rootCmd)
 	r.InitInitCommand(configCmd)
+	cmdutil.Require(configCmd, cmdutil.WithAPI)
 	return configCmd
 }

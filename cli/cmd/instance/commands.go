@@ -19,5 +19,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitInstanceLSCommand(instanceCmd)
 	r.InitInstanceInspectCommand(instanceCmd)
 	r.InitInstanceTagCommand(instanceCmd)
+	cmdutil.Require(instanceCmd, cmdutil.WithApp)
 	return instanceCmd
 }

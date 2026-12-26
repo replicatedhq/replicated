@@ -20,5 +20,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitDefaultSetCommand(defaultCmd)
 	r.InitDefaultClearCommand(defaultCmd)
 	r.InitDefaultClearAllCommand(defaultCmd)
+	cmdutil.Require(defaultCmd, cmdutil.WithCachedAPI)
 	return defaultCmd
 }

@@ -21,5 +21,6 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	r.InitPolicyCreate(policyCmd)
 	r.InitPolicyUpdate(policyCmd)
 	r.InitPolicyRm(policyCmd)
+	cmdutil.Require(policyCmd, cmdutil.WithAPI)
 	return policyCmd
 }
