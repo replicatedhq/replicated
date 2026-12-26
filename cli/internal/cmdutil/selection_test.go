@@ -2,9 +2,10 @@ package cmdutil
 
 import (
 	"errors"
+	"testing"
+
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/require"
-	"testing"
 )
 
 func TestSelection(t *testing.T) {
@@ -16,6 +17,8 @@ func TestSelection(t *testing.T) {
 		{Selection{Args: []string{"a"}}, []string{"a"}},
 		{Selection{Names: []string{"test", "test"}}, []string{"a", "b"}},
 		{Selection{Tags: []string{"env=x", "os=y"}}, []string{"b"}},
+		{Selection{Tags: []string{"env=other", "os=y"}}, []string{"b"}},
+		{Selection{Tags: []string{"env=y", "os=x"}}, []string{}},
 		{Selection{All: true}, []string{"a", "b", "c"}},
 		{Selection{Args: []string{"a", "missing"}}, nil},
 		{Selection{All: true, Args: []string{"a"}}, nil},

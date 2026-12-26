@@ -47,7 +47,7 @@ func (s Selection) Resolve(kind string, lookup func(string) (bool, error), list 
 			return nil, fmt.Errorf("empty tag key")
 		}
 	}
-	var ids []string
+	ids := []string{}
 	seen := map[string]bool{}
 	add := func(id string) error {
 		if !validTargetID(id) {
@@ -108,7 +108,7 @@ func (s Selection) Resolve(kind string, lookup func(string) (bool, error), list 
 		return nil, err
 	}
 	for _, t := range targets {
-		if s.All || slices.Contains(s.Names, t.Name) || slices.ContainsFunc(tags, func(tag types.Tag) bool { return slices.Contains(t.Tags, tag) }) {
+		if s.All || slices.Contains(s.Names, t.Name) || matchesAnyTag(t.Tags, tags) {
 			if err := add(t.ID); err != nil {
 				return nil, err
 			}
@@ -119,4 +119,15 @@ func (s Selection) Resolve(kind string, lookup func(string) (bool, error), list 
 
 func validTargetID(id string) bool {
 	return strings.TrimSpace(id) != "" && id != "." && id != ".." && !strings.ContainsAny(id, "/%?#\\\r\n")
+}
+
+func matchesAnyTag(actual, requested []types.Tag) bool {
+	for _, want := range requested {
+		for _, tag := range actual {
+			if tag.Key == want.Key && tag.Value == want.Value {
+				return true
+			}
+		}
+	}
+	return false
 }
