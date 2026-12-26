@@ -151,7 +151,7 @@ func TestWaitForVMsChecksFreshStatus(t *testing.T) {
 		fmt.Fprint(w, `{"vm":{"id":"vm","status":"error"}}`)
 	}))
 	defer server.Close()
-	client := &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "token")}
+	client := kotsclient.New(server.URL, "token")
 	_, err := waitForVMs(t.Context(), client, []*types.VM{{ID: "vm", Status: types.VMStatusQueued}}, time.Second)
 	require.ErrorContains(t, err, "failed to provision")
 }
