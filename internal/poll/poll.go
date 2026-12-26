@@ -19,7 +19,7 @@ func Until(parent context.Context, timeout, interval time.Duration, check func(c
 			return context.Cause(ctx)
 		}
 		done, err := check(ctx)
-		if ctx.Err() != nil {
+		if ctx.Err() != nil && errors.Is(err, ctx.Err()) {
 			return context.Cause(ctx)
 		}
 		if err != nil || done {

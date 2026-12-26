@@ -27,3 +27,21 @@ func TestUntil(t *testing.T) {
 		require.ErrorIs(t, Until(t.Context(), time.Minute, time.Second, func(context.Context) (bool, error) { return false, failed }), failed)
 	})
 }
+
+func TestResultAtDeadline(t *testing.T) {
+	synctest.Test(t, func(t *testing.T) {
+		failed := errors.New("failed")
+		for _, tc := range []struct {
+			done         bool
+			result, want error
+		}{
+			{true, nil, nil}, {false, failed, failed}, {false, context.DeadlineExceeded, ErrTimeout}, {false, nil, ErrTimeout},
+		} {
+			err := Until(t.Context(), time.Second, time.Second, func(ctx context.Context) (bool, error) {
+				<-ctx.Done()
+				return tc.done, tc.result
+			})
+			require.ErrorIs(t, err, tc.want)
+		}
+	})
+}

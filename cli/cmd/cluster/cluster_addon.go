@@ -38,8 +38,11 @@ replicated cluster addon ls CLUSTER_ID_OR_NAME --output json`,
 	return cmd
 }
 
-func waitForAddon(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, clusterID, id string, duration time.Duration) (*types.ClusterAddon, error) {
-	var latest *types.ClusterAddon
+func waitForAddon(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, clusterID string, latest *types.ClusterAddon, duration time.Duration) (*types.ClusterAddon, error) {
+	if latest == nil {
+		return nil, errors.New("missing created addon")
+	}
+	id := latest.ID
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
 		current, err := kotsRestClient.GetClusterAddonContext(ctx, clusterID, id)
 		if err != nil {
@@ -54,7 +57,7 @@ func waitForAddon(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client
 		}
 		return current.Status == types.ClusterAddonStatusRunning, nil
 	})
-	if errors.Is(err, poll.ErrTimeout) && latest != nil {
+	if errors.Is(err, poll.ErrTimeout) {
 		return latest, cmdutil.ErrWaitDurationExceeded
 	}
 	if err != nil {
