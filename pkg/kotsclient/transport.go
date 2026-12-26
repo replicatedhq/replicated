@@ -92,6 +92,14 @@ func (e ForbiddenError) Unwrap() error {
 	return ErrForbidden
 }
 
+// VendorV3Client communicates with the Replicated vendor API.
+type VendorV3Client struct {
+	LinterOrigin string
+	DebugWriter  io.Writer
+	apiKey       string
+	apiOrigin    string
+}
+
 // New returns a client for a vendor API origin.
 func New(origin, apiKey string) *VendorV3Client {
 	return &VendorV3Client{apiKey: apiKey, apiOrigin: origin}

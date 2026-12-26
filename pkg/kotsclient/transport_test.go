@@ -228,3 +228,23 @@ func TestVendorRequestsUseConfiguredOriginAndAuthorization(t *testing.T) {
 	_, err = client.GetVM("xyz")
 	require.NoError(t, err)
 }
+
+func TestRegistryRequestsKeepCredentialsScopedToOrigin(t *testing.T) {
+	newClient := func(token string) *VendorV3Client {
+		server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+			if req.URL.Path != "/vendor/v3/external_registries" || req.Header.Get("Authorization") != token {
+				t.Error("registry request used the wrong origin or credentials")
+				http.Error(w, "unexpected request", http.StatusForbidden)
+				return
+			}
+			fmt.Fprint(w, `{"external_registries":[]}`)
+		}))
+		t.Cleanup(server.Close)
+		return New(server.URL+"/vendor", token)
+	}
+	a, b := newClient("first"), newClient("second")
+	for _, client := range []*VendorV3Client{a, b, a} {
+		_, err := client.ListRegistries()
+		require.NoError(t, err)
+	}
+}
