@@ -51,7 +51,7 @@ func (r *runners) InitAppImageAccessPolicyCommand(parent *cobra.Command) *cobra.
 			return r.setAppImageAccessPolicy(cmd, filename)
 		},
 	}
-	set.Flags().StringVar(&filename, "file", "", "Path to a JSON policy file, or - to read from stdin")
+	set.Flags().StringVarP(&filename, "file", "f", "", "Path to a JSON policy file, or - to read from stdin")
 	_ = set.MarkFlagRequired("file")
 	group.AddCommand(set)
 	return group
@@ -81,7 +81,7 @@ func (r *runners) InitCustomerImageAccessPolicyCommand(parent *cobra.Command) *c
 			return r.setCustomerImageAccessPolicy(cmd, args[0], filename)
 		},
 	}
-	set.Flags().StringVar(&filename, "file", "", "Path to a JSON policy file, or - to read from stdin")
+	set.Flags().StringVarP(&filename, "file", "f", "", "Path to a JSON policy file, or - to read from stdin")
 	_ = set.MarkFlagRequired("file")
 	group.AddCommand(set)
 	group.AddCommand(&cobra.Command{

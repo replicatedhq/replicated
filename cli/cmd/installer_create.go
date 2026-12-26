@@ -20,9 +20,10 @@ func (r *runners) InitInstallerCreate(parent *cobra.Command) {
 	}
 
 	parent.AddCommand(cmd)
+	inputAliases(cmd)
 
-	cmd.Flags().StringVar(&r.args.createInstallerYaml, "yaml", "", "The YAML config for this installer. Use '-' to read from stdin. Cannot be used with the --yaml-file flag.")
-	cmd.Flags().StringVar(&r.args.createInstallerYamlFile, "yaml-file", "", "The file name with YAML config for this installer. Cannot be used with the --yaml flag.")
+	cmd.Flags().StringVar(&r.args.createInstallerYaml, "yaml", "", "The YAML config for this installer. Use '-' to read from stdin. Cannot be used with the --file flag.")
+	cmd.Flags().StringVarP(&r.args.createInstallerYamlFile, "file", "f", "", "Input file or - for stdin")
 	cmd.Flags().StringVar(&r.args.createInstallerPromote, "promote", "", "Channel name (case sensitive) or id to promote this installer to")
 	cmd.Flags().BoolVar(&r.args.createInstallerPromoteEnsureChannel, "ensure-channel", false, "When used with --promote <channel>, will create the channel if it doesn't exist")
 	cmd.Flags().BoolVar(&r.args.createInstallerAutoDefaults, "auto", false, "generate default values for use in CI")
@@ -72,7 +73,7 @@ func (r *runners) installerCreate(_ *cobra.Command, _ []string) error {
 		fmt.Fprintf(r.w, `
 Prepared to create release with defaults:
 
-    yaml-file       %q
+    file       %q
     promote         %q
     ensure-channel  %t
 
@@ -91,16 +92,16 @@ Prepared to create release with defaults:
 
 	if r.args.createInstallerYaml == "" &&
 		r.args.createInstallerYamlFile == "" {
-		return errors.New("one of --yaml or --yaml-file is required")
+		return errors.New("one of --yaml or --file is required")
 	}
 
 	if r.args.createInstallerYaml != "" && r.args.createInstallerYamlFile != "" {
-		return errors.New("only one of --yaml or --yaml-file may be specified")
+		return errors.New("only one of --yaml or --file may be specified")
 	}
 
 	if (strings.HasSuffix(r.args.createInstallerYaml, ".yaml") || strings.HasSuffix(r.args.createInstallerYaml, ".yml")) &&
 		len(strings.Split(r.args.createInstallerYaml, " ")) == 1 {
-		return errors.New("use the --yaml-file flag when passing a yaml filename")
+		return errors.New("use the --file flag when passing a yaml filename")
 	}
 
 	// can't ensure a channel if you didn't pass one
@@ -117,7 +118,7 @@ Prepared to create release with defaults:
 	}
 
 	if r.args.createInstallerYamlFile != "" {
-		bytes, err := ioutil.ReadFile(r.args.createInstallerYamlFile)
+		bytes, err := r.readInput(r.args.createInstallerYamlFile)
 		if err != nil {
 			return errors.Wrap(err, "read file yaml")
 		}

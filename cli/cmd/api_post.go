@@ -25,6 +25,7 @@ replicated api post /v3/app -b '{"name":"My App"}'`,
 
 	cmd.Flags().StringVarP(&r.args.apiPostBody, "body", "b", "", "JSON body to send with the request")
 
+	r.addBodyFile(cmd, &r.args.apiPostBody)
 	return cmd
 }
 

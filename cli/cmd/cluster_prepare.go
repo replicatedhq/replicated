@@ -54,7 +54,7 @@ Alternatively, if you prefer deploying KOTS applications, you can specify YAML m
 You can also pass entitlement values to configure the cluster's customer entitlements.
 
 Note:
-- The '--chart' flag cannot be used with '--yaml', '--yaml-file', or '--yaml-dir'.
+- The '--chart' flag cannot be used with '--yaml', '--file', or '--dir'.
 - If deploying a Helm chart, use the '--set' flags to pass chart values. When deploying a KOTS application, the '--shared-password' flag is required.`,
 		Example: `replicated cluster prepare --distribution eks --version 1.27 --instance-type c6.xlarge --node-count 3 --chart ./your-chart.tgz --values ./values.yaml --set chart-key=value --set chart-key2=value2`,
 		RunE:    r.prepareCluster,
@@ -65,6 +65,7 @@ Note:
 	}
 
 	parent.AddCommand(cmd)
+	inputAliases(cmd)
 
 	cmd.Flags().StringVar(&r.args.prepareClusterName, "name", "", "Cluster name")
 	cmd.Flags().StringVar(&r.args.prepareClusterKubernetesDistribution, "distribution", "", "Kubernetes distribution of the cluster to provision")
@@ -81,9 +82,9 @@ Note:
 	cmd.Flags().StringSliceVar(&r.args.prepareClusterEntitlements, "entitlements", []string{}, "The entitlements to set on the customer. Can be specified multiple times.")
 
 	// for premium plans (kots etc)
-	cmd.Flags().StringVar(&r.args.prepareClusterYaml, "yaml", "", "The YAML config for this release. Use '-' to read from stdin. Cannot be used with the --yaml-file flag.")
-	cmd.Flags().StringVar(&r.args.prepareClusterYamlFile, "yaml-file", "", "The YAML config for this release. Cannot be used with the --yaml flag.")
-	cmd.Flags().StringVar(&r.args.prepareClusterYamlDir, "yaml-dir", "", "The directory containing multiple yamls for a KOTS release. Cannot be used with the --yaml flag.")
+	cmd.Flags().StringVar(&r.args.prepareClusterYaml, "yaml", "", "The YAML config for this release. Use '-' to read from stdin. Cannot be used with the --file flag.")
+	cmd.Flags().StringVarP(&r.args.prepareClusterYamlFile, "file", "f", "", "Input file or - for stdin")
+	cmd.Flags().StringVar(&r.args.prepareClusterYamlDir, "dir", "", "The directory containing multiple yamls for a KOTS release. Cannot be used with the --yaml flag.")
 	cmd.Flags().StringVar(&r.args.prepareClusterKotsConfigValuesFile, "config-values-file", "", "Path to a manifest containing config values (must be apiVersion: kots.io/v1beta1, kind: ConfigValues).")
 	cmd.Flags().StringVar(&r.args.prepareClusterKotsSharedPassword, "shared-password", "", "Shared password for the KOTS admin console.")
 
@@ -112,19 +113,19 @@ func addValueOptionsFlags(f *pflag.FlagSet, v *values.Options) {
 
 func validateClusterPrepareFlags(args runnerArgs) error {
 	if args.prepareClusterChart == "" && args.prepareClusterYaml == "" && args.prepareClusterYamlFile == "" && args.prepareClusterYamlDir == "" {
-		return errors.New("The --chart, --yaml, --yaml-file, or --yaml-dir flag is required")
+		return errors.New("The --chart, --yaml, --file, or --dir flag is required")
 	}
 
 	if args.prepareClusterChart != "" && (args.prepareClusterYaml != "" || args.prepareClusterYamlFile != "" || args.prepareClusterYamlDir != "") {
-		return errors.New("The --chart flag cannot be used with the --yaml, --yaml-file, or --yaml-dir flag")
+		return errors.New("The --chart flag cannot be used with the --yaml, --file, or --dir flag")
 	}
 
 	if args.prepareClusterYaml != "" && (args.prepareClusterYamlFile != "" || args.prepareClusterYamlDir != "") {
-		return errors.New("The --yaml flag cannot be used with the --yaml-file or --yaml-dir flag")
+		return errors.New("The --yaml flag cannot be used with the --file or --dir flag")
 	}
 
 	if args.prepareClusterYamlFile != "" && args.prepareClusterYamlDir != "" {
-		return errors.New("The --yaml-file flag cannot be used with the --yaml-dir flag")
+		return errors.New("The --file flag cannot be used with the --dir flag")
 	}
 
 	if args.prepareClusterChart != "" {
@@ -292,7 +293,7 @@ func prepareRelease(r *runners, log *logger.Logger) (*types.ReleaseInfo, error) 
 	}
 
 	if r.args.prepareClusterYamlFile != "" {
-		bytes, err := os.ReadFile(r.args.prepareClusterYamlFile)
+		bytes, err := r.readInput(r.args.prepareClusterYamlFile)
 		if err != nil {
 			return nil, errors.Wrap(err, "read release yaml file")
 		}

@@ -24,6 +24,7 @@ prefix). Supported versions are /v1, /v2, and /v3. Do not include the host.`,
 
 	cmd.Flags().StringVarP(&r.args.apiPutBody, "body", "b", "", "JSON body to send with the request")
 
+	r.addBodyFile(cmd, &r.args.apiPutBody)
 	return cmd
 }
 

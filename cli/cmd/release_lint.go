@@ -33,25 +33,24 @@ func (r *runners) InitReleaseLint(parent *cobra.Command) {
 		SilenceUsage: true,
 	}
 	parent.AddCommand(cmd)
+	inputAliases(cmd)
 
-	// Old flags (for remote API lint - when flag=0 or --yaml-dir/--chart provided)
-	cmd.Flags().StringVar(&r.args.lintReleaseYamlDir, "yaml-dir", "", "Directory containing release manifests.")
-	cmd.Flags().StringVar(&r.args.lintReleaseChart, "chart", "", "Helm chart to lint from. Cannot be used with --yaml-dir.")
+	// Old flags (for remote API lint - when flag=0 or --dir/--chart provided)
+	cmd.Flags().StringVar(&r.args.lintReleaseYamlDir, "dir", "", "Directory containing release manifests.")
+	cmd.Flags().StringVar(&r.args.lintReleaseChart, "chart", "", "Helm chart to lint from. Cannot be used with --dir.")
 	cmd.Flags().StringVar(&r.args.lintReleaseFailOn, "fail-on", "error", "The minimum severity to cause the command to exit with a non-zero exit code. Supported values are [info, warn, error, none].")
 
 	// New flags (for local lint - when flag=1)
 	cmd.Flags().BoolVarP(&r.args.lintVerbose, "verbose", "v", false, "Show detailed output including extracted container images (local lint only)")
 
-	cmd.Flags().MarkHidden("chart")
-
-	cmd.RunE = r.releaseLint
+	r.addManifestFile(cmd, &r.args.lintReleaseYamlDir, r.releaseLint)
 }
 
 // releaseLint uses the replicatedhq/kots-lint service. This currently uses
 // the hosted version (lint.replicated.com). There are not changes and no auth required or sent.
 // This could be vendored in and run locally (respecting the size of the polcy files)
 func (r *runners) releaseLint(cmd *cobra.Command, args []string) error {
-	// If user provided old-style flags (--yaml-dir or --chart), use old remote API behavior
+	// If user provided old-style flags (--dir or --chart), use old remote API behavior
 	if r.args.lintReleaseYamlDir != "" || r.args.lintReleaseChart != "" {
 		return r.releaseLintV1(cmd, args)
 	}
