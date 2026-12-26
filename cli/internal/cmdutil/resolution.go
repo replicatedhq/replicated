@@ -3,11 +3,11 @@ package cmdutil
 import (
 	"os"
 
-	"github.com/replicatedhq/replicated/pkg/tools"
+	"github.com/replicatedhq/replicated/internal/project"
 )
 
 func resolveAppFromConfig() string {
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	config, err := parser.FindAndParseConfig(".")
 	if err != nil {
 		return ""

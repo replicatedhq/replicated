@@ -6,10 +6,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/replicatedhq/replicated/internal/project"
+	"github.com/replicatedhq/replicated/internal/terminal"
+
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/lint2"
-	"github.com/replicatedhq/replicated/pkg/tools"
+	"github.com/replicatedhq/replicated/internal/linters"
 	"github.com/spf13/cobra"
 )
 
@@ -48,13 +50,13 @@ replicated config init --skip-detection`,
 
 func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetection bool) error {
 	// Check if we're in a non-interactive environment
-	if !nonInteractive && tools.IsNonInteractive(r.Stdin) {
+	if !nonInteractive && terminal.IsNonInteractive(r.Stdin) {
 		nonInteractive = true
 		fmt.Fprintf(r.Writer, "Detected non-interactive environment, using defaults\n\n")
 	}
 
 	// Check if config already exists
-	exists, existingPath, err := tools.ConfigExists(".")
+	exists, existingPath, err := project.ConfigExists(".")
 	if err != nil {
 		return errors.Wrap(err, "checking for existing config")
 	}
@@ -90,7 +92,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 	}
 
 	// Create new config
-	config := &tools.Config{}
+	config := &project.Config{}
 
 	// If API is available (profile flag used), offer to select from apps
 	var selectedAppSlug string
@@ -109,10 +111,10 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 	}
 
 	// Auto-detect resources unless skipped
-	var detected *tools.DetectedResources
+	var detected *project.DetectedResources
 	if !skipDetection {
 		fmt.Fprintf(r.Writer, "Scanning project for resources...\n")
-		detected, err = tools.AutoDetectResources(".")
+		detected, err = project.AutoDetectResources(".")
 		if err != nil {
 			return errors.Wrap(err, "auto-detecting resources")
 		}
@@ -196,7 +198,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 					if !strings.HasPrefix(chartPath, ".") {
 						chartPath = "./" + chartPath
 					}
-					config.Charts = append(config.Charts, tools.ChartConfig{
+					config.Charts = append(config.Charts, project.ChartConfig{
 						Path: chartPath,
 					})
 				}
@@ -346,7 +348,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 						preflightPath = "./" + preflightPath
 					}
 
-					preflight := tools.PreflightConfig{
+					preflight := project.PreflightConfig{
 						Path:         preflightPath,
 						ChartName:    selectedChartName,
 						ChartVersion: selectedChartVersion,
@@ -414,7 +416,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 				if !strings.HasPrefix(chartPath, ".") {
 					chartPath = "./" + chartPath
 				}
-				config.Charts = append(config.Charts, tools.ChartConfig{
+				config.Charts = append(config.Charts, project.ChartConfig{
 					Path: chartPath,
 				})
 			}
@@ -423,7 +425,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 			var autoChartName, autoChartVersion string
 			if len(config.Charts) > 0 {
 				// Get metadata from first chart
-				metadata, err := lint2.GetChartMetadata(config.Charts[0].Path)
+				metadata, err := linters.GetChartMetadata(config.Charts[0].Path)
 				if err == nil {
 					autoChartName = metadata.Name
 					autoChartVersion = metadata.Version
@@ -436,7 +438,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 					preflightPath = "./" + preflightPath
 				}
 
-				preflight := tools.PreflightConfig{
+				preflight := project.PreflightConfig{
 					Path:         preflightPath,
 					ChartName:    autoChartName,    // Auto-assigned from first chart
 					ChartVersion: autoChartVersion, // Auto-assigned from first chart
@@ -459,14 +461,14 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 	}
 
 	// Apply defaults
-	parser := tools.NewConfigParser()
+	parser := project.NewConfigParser()
 	parser.ApplyDefaults(config)
 
 	// If no lint config was set but we have resources, add default
 	if config.ReplLint == nil && (len(config.Charts) > 0 || len(config.Preflights) > 0) {
-		config.ReplLint = &tools.ReplLintConfig{
+		config.ReplLint = &project.ReplLintConfig{
 			Version: 1,
-			Linters: tools.LintersConfig{},
+			Linters: project.LintersConfig{},
 			Tools:   make(map[string]string),
 		}
 		parser.ApplyDefaults(config)
@@ -474,7 +476,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 
 	// Write config file
 	configPath := filepath.Join(".", ".replicated")
-	if err := tools.WriteConfigFile(config, configPath); err != nil {
+	if err := project.WriteConfigFile(config, configPath); err != nil {
 		return errors.Wrap(err, "writing config file")
 	}
 
@@ -519,8 +521,8 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 	return nil
 }
 
-func (r *Commands) promptForChartPaths() ([]tools.ChartConfig, error) {
-	var charts []tools.ChartConfig
+func (r *Commands) promptForChartPaths() ([]project.ChartConfig, error) {
+	var charts []project.ChartConfig
 
 	for {
 		pathPrompt := promptui.Prompt{
@@ -538,7 +540,7 @@ func (r *Commands) promptForChartPaths() ([]tools.ChartConfig, error) {
 			break
 		}
 
-		chart := tools.ChartConfig{Path: path}
+		chart := project.ChartConfig{Path: path}
 
 		// Ask if they want to specify versions (optional)
 		addVersions := promptui.Select{
@@ -604,7 +606,7 @@ func (r *Commands) promptForChartPaths() ([]tools.ChartConfig, error) {
 // promptForChart prompts the user to select a chart for preflight configuration.
 // Returns chart name and version to be stored in the config.
 // Displays charts as "name:version (from path)" for clarity.
-func (r *Commands) promptForChart(charts []tools.ChartConfig) (string, string, error) {
+func (r *Commands) promptForChart(charts []project.ChartConfig) (string, string, error) {
 	if len(charts) == 0 {
 		return "", "", errors.New("no charts available to select from")
 	}
@@ -620,7 +622,7 @@ func (r *Commands) promptForChart(charts []tools.ChartConfig) (string, string, e
 	var options []chartOption
 	for _, chart := range charts {
 		// Get chart metadata to extract name and version
-		metadata, err := lint2.GetChartMetadata(chart.Path)
+		metadata, err := linters.GetChartMetadata(chart.Path)
 		if err != nil {
 			// Skip charts we can't read
 			continue
@@ -660,8 +662,8 @@ func (r *Commands) promptForChart(charts []tools.ChartConfig) (string, string, e
 	return selected.name, selected.version, nil
 }
 
-func (r *Commands) promptForPreflightPathsWithCharts(charts []tools.ChartConfig, detectedValuesFiles []string) ([]tools.PreflightConfig, error) {
-	var preflights []tools.PreflightConfig
+func (r *Commands) promptForPreflightPathsWithCharts(charts []project.ChartConfig, detectedValuesFiles []string) ([]project.PreflightConfig, error) {
+	var preflights []project.PreflightConfig
 	var sharedChartName, sharedChartVersion string
 	var checkedForChart bool
 
@@ -681,7 +683,7 @@ func (r *Commands) promptForPreflightPathsWithCharts(charts []tools.ChartConfig,
 			break
 		}
 
-		preflight := tools.PreflightConfig{Path: path}
+		preflight := project.PreflightConfig{Path: path}
 
 		// If we haven't prompted for chart yet and charts are available, prompt now
 		if !checkedForChart && len(charts) > 0 {
@@ -761,10 +763,10 @@ func (r *Commands) promptForManifests() ([]string, error) {
 	return manifests, nil
 }
 
-func (r *Commands) promptForLintConfig(hasCharts, hasPreflights bool) (*tools.ReplLintConfig, error) {
-	config := &tools.ReplLintConfig{
+func (r *Commands) promptForLintConfig(hasCharts, hasPreflights bool) (*project.ReplLintConfig, error) {
+	config := &project.ReplLintConfig{
 		Version: 1,
-		Linters: tools.LintersConfig{},
+		Linters: project.LintersConfig{},
 		Tools:   make(map[string]string),
 	}
 

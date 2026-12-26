@@ -5,11 +5,12 @@ import (
 	"io"
 	"strings"
 
+	"github.com/replicatedhq/replicated/internal/terminal"
+
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/tools"
 	"github.com/spf13/cobra"
 )
 
@@ -39,7 +40,7 @@ func contains(vals []string, val string) bool {
 func (r *Commands) readPasswordFromStdIn(label string) (string, error) {
 	// --password-stdin / --token-stdin with a pipe: read the secret from stdin
 	// instead of opening an interactive prompt that would hang in CI.
-	if tools.IsNonInteractive(r.Stdin) {
+	if terminal.IsNonInteractive(r.Stdin) {
 		data, err := io.ReadAll(r.Stdin)
 		if err != nil {
 			return "", errors.Wrap(err, "read password from stdin")
