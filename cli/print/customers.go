@@ -1,7 +1,6 @@
 package print
 
 import (
-	"encoding/json"
 	"text/tabwriter"
 	"text/template"
 
@@ -43,8 +42,7 @@ func CustomersWithInstances(outputFormat string, w *tabwriter.Writer, customers 
 			return err
 		}
 	} else if outputFormat == "json" {
-		cAsByte, _ := json.MarshalIndent(customers, "", "  ")
-		if _, err := w.Write(cAsByte); err != nil {
+		if err := JSON(w, customers); err != nil {
 			return err
 		}
 	}

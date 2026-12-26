@@ -35,11 +35,7 @@ func NetworkEvents(w *tabwriter.Writer, events []*types.NetworkEventData) error 
 }
 
 func NetworkReportSummary(w *tabwriter.Writer, summary *types.NetworkReportSummary) error {
-	summaryBytes, err := json.MarshalIndent(summary, "", "  ")
-	if err != nil {
-		return fmt.Errorf("failed to marshal report summary to json: %v", err)
-	}
-	if _, err := fmt.Fprintln(w, string(summaryBytes)); err != nil {
+	if err := JSON(w, summary); err != nil {
 		return err
 	}
 	return w.Flush()

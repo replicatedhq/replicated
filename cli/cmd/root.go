@@ -3,7 +3,6 @@ package cmd
 import (
 	"io"
 	"os"
-	"strings"
 	"text/tabwriter"
 
 	"github.com/replicatedhq/replicated/cli/cmd/api"
@@ -77,7 +76,7 @@ Use "{{.CommandPath}} [command] --help" for more information about a command.{{e
 // resolution are deferred to the pre-run hooks of commands that need them.
 func NewRootCommand(stdin io.Reader, stdout, stderr io.Writer) (*cobra.Command, error) {
 	if stdin == nil {
-		stdin = strings.NewReader("")
+		stdin = os.Stdin
 	}
 	if stdout == nil {
 		stdout = io.Discard

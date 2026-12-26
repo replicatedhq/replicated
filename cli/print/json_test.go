@@ -17,3 +17,8 @@ func TestPortOutput(t *testing.T) {
 	require.Contains(t, out.String(), "PORT")
 	require.Error(t, JSON(&out, make(chan int)))
 }
+func TestJSONWireFormat(t *testing.T) {
+	var out bytes.Buffer
+	require.NoError(t, JSON(&out, []string{"<&>"}))
+	require.Equal(t, "[\n  \"\\u003c\\u0026\\u003e\"\n]\n", out.String())
+}
