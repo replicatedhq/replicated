@@ -3,10 +3,12 @@ package vm
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/replicatedhq/replicated/pkg/types"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"testing"
+	"time"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -56,7 +58,7 @@ func TestCreateAndWaitForVM_ForbiddenErrors(t *testing.T) {
 				KotsAPI: &kotsclient.VendorV3Client{HTTPClient: *httpClient},
 			})}
 
-			_, err := runner.createAndWaitForVM(kotsclient.CreateVMOpts{
+			_, err := runner.createAndWaitForVM(t.Context(), kotsclient.CreateVMOpts{
 				Name:         "test-vm",
 				Distribution: "ubuntu",
 				Version:      "22.04",
@@ -124,7 +126,7 @@ func TestCreateVM_OverlayFSRequestBody(t *testing.T) {
 				KotsAPI: &kotsclient.VendorV3Client{HTTPClient: *httpClient},
 			})}
 
-			_, err := runner.createAndWaitForVM(kotsclient.CreateVMOpts{
+			_, err := runner.createAndWaitForVM(t.Context(), kotsclient.CreateVMOpts{
 				Name:         "test-vm",
 				Distribution: "ubuntu",
 				Version:      "24.04",
@@ -143,4 +145,14 @@ func TestCreateVM_OverlayFSRequestBody(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestWaitForVMsChecksFreshStatus(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"vm":{"id":"vm","status":"error"}}`)
+	}))
+	defer server.Close()
+	client := &kotsclient.VendorV3Client{HTTPClient: *platformclient.NewHTTPClient(server.URL, "token")}
+	_, err := waitForVMs(t.Context(), client, []*types.VM{{ID: "vm", Status: types.VMStatusQueued}}, time.Second)
+	require.ErrorContains(t, err, "failed to provision")
 }

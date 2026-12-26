@@ -1,7 +1,10 @@
 package cluster
 
 import (
+	"context"
 	"time"
+
+	"github.com/replicatedhq/replicated/internal/poll"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -35,25 +38,27 @@ replicated cluster addon ls CLUSTER_ID_OR_NAME --output json`,
 	return cmd
 }
 
-func waitForAddon(kotsRestClient *kotsclient.VendorV3Client, clusterID, id string, duration time.Duration) (*types.ClusterAddon, error) {
-	start := time.Now()
-	for {
-		addon, err := kotsRestClient.GetClusterAddon(clusterID, id)
+func waitForAddon(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, clusterID, id string, duration time.Duration) (*types.ClusterAddon, error) {
+	var latest *types.ClusterAddon
+	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
+		current, err := kotsRestClient.GetClusterAddonContext(ctx, clusterID, id)
 		if err != nil {
-			return nil, errors.Wrap(err, "get cluster addon")
+			return false, errors.Wrap(err, "get cluster addon")
 		}
-
-		if addon.Status == types.ClusterAddonStatusRunning {
-			return addon, nil
+		if current == nil {
+			return false, errors.New("missing cluster addon in response")
 		}
-		if addon.Status == types.ClusterAddonStatusError {
-			return nil, errors.New("cluster addon failed to provision")
+		latest = current
+		if current.Status == types.ClusterAddonStatusError {
+			return false, errors.New("cluster addon failed to provision")
 		}
-		if time.Now().After(start.Add(duration)) {
-			// In case of timeout, return the cluster and a WaitDurationExceeded error
-			return addon, cmdutil.ErrWaitDurationExceeded
-		}
-
-		time.Sleep(time.Second * 5)
+		return current.Status == types.ClusterAddonStatusRunning, nil
+	})
+	if errors.Is(err, poll.ErrTimeout) && latest != nil {
+		return latest, cmdutil.ErrWaitDurationExceeded
 	}
+	if err != nil {
+		return nil, err
+	}
+	return latest, nil
 }

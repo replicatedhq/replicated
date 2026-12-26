@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"fmt"
 	"time"
 
@@ -43,13 +44,13 @@ replicated cluster addon create object-store CLUSTER_ID_OR_NAME --bucket-prefix 
 # Create an object store bucket with a custom prefix and wait for 10 minutes
 replicated cluster addon create object-store CLUSTER_ID_OR_NAME --bucket-prefix custom-prefix --wait 10m`,
 		Args: cobra.ExactArgs(1),
-		RunE: func(_ *cobra.Command, cmdArgs []string) error {
+		RunE: func(cmd *cobra.Command, cmdArgs []string) error {
 			clusterID, err := r.getClusterIDFromArg(cmdArgs[0])
 			if err != nil {
 				return errors.Wrap(err, "get cluster id from arg")
 			}
 			r.ClusterID = clusterID
-			return r.clusterAddonCreateObjectStoreCreateRun()
+			return r.clusterAddonCreateObjectStoreCreateRun(cmd.Context())
 		},
 		ValidArgsFunction: r.completeClusterIDsAndNames,
 	}
@@ -74,14 +75,14 @@ func (r *objectStoreOptions) clusterAddonCreateObjectStoreFlags(cmd *cobra.Comma
 	return nil
 }
 
-func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun() error {
+func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun(ctx context.Context) error {
 	opts := kotsclient.CreateClusterAddonObjectStoreOpts{
 		ClusterID: r.ClusterID,
 		Bucket:    r.Bucket,
 		DryRun:    r.DryRun,
 	}
 
-	addon, err := r.createAndWaitForClusterAddonCreateObjectStore(opts, r.Duration)
+	addon, err := r.createAndWaitForClusterAddonCreateObjectStore(ctx, opts, r.Duration)
 	var waitTimeout error
 	if err != nil {
 		if errors.Cause(err) == cmdutil.ErrWaitDurationExceeded {
@@ -107,7 +108,7 @@ func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun() error {
 	return nil
 }
 
-func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(opts kotsclient.CreateClusterAddonObjectStoreOpts, waitDuration time.Duration) (*types.ClusterAddon, error) {
+func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(ctx context.Context, opts kotsclient.CreateClusterAddonObjectStoreOpts, waitDuration time.Duration) (*types.ClusterAddon, error) {
 	addon, err := r.KotsAPI.CreateClusterAddonObjectStore(opts)
 	if errors.Cause(err) == platformclient.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
@@ -124,7 +125,7 @@ func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(opts 
 
 	// if the wait flag was provided, we poll the api until the addon is ready, or a timeout
 	if waitDuration > 0 {
-		return waitForAddon(r.KotsAPI, opts.ClusterID, addon.ID, waitDuration)
+		return waitForAddon(ctx, r.KotsAPI, opts.ClusterID, addon.ID, waitDuration)
 	}
 
 	return addon, nil
