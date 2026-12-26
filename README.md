@@ -62,14 +62,14 @@ command would be simply `replicated channel ls`.
 ### CI Example
 Creating a new release for every tagged build is a common use of the replicated command.
 
-Assume the app's yaml config is checked in at replicated.yaml and you have configured TravisCI or CircleCI with your REPLICATED_APP and REPLICATED_API_TOKEN environment variables.
+Assume the app's YAML manifests are checked into the ./manifests directory and you have configured TravisCI or CircleCI with your REPLICATED_APP and REPLICATED_API_TOKEN environment variables.
 
 Then add  a release.sh script to your project something like this:
 
 ```bash
 #!/bin/bash
 
-# Create a new release from replicated.yaml and promote the Unstable channel to use it.
+# Create a new release from ./manifests and promote the Unstable channel to use it.
 # Aborts if version tag is empty.
 
 set -e
@@ -87,7 +87,7 @@ fi
 curl -sSL "$INSTALL_SCRIPT" > install.sh
 sudo bash ./install.sh
 
-cat replicated.yaml | replicated release create --yaml - --promote Unstable --version "$VERSION"
+replicated release create --yaml-dir ./manifests --promote-to "$CHANNEL" --version "$VERSION"
 # Channel ee9d99e87b4a5acc2863f68cb2a0c390 successfully set to release 15
 ```
 
