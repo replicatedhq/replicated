@@ -16,7 +16,7 @@ import (
 // resolveToolVersion extracts and resolves a tool version from config.
 // If the version is "latest" or empty, it resolves to an actual version using the resolver.
 // Falls back to the provided default version if resolution fails.
-func resolveToolVersion(ctx context.Context, config *tools.Config, resolver *tools.Resolver, toolName, defaultVersion string) string {
+func resolveToolVersion(ctx context.Context, config *tools.Config, resolver func(context.Context, string) (string, error), toolName, defaultVersion string) string {
 	// Get version from config
 	version := "latest"
 	if config.ReplLint.Tools != nil {
@@ -27,7 +27,7 @@ func resolveToolVersion(ctx context.Context, config *tools.Config, resolver *too
 
 	// Resolve "latest" to actual version
 	if version == "latest" || version == "" {
-		if resolved, err := resolver.ResolveLatestVersion(ctx, toolName); err == nil {
+		if resolved, err := resolver(ctx, toolName); err == nil {
 			return resolved
 		}
 		return defaultVersion // Fallback
@@ -99,6 +99,10 @@ func extractAllPathsAndMetadata(ctx context.Context, config *tools.Config, verbo
 }
 
 func (r *Options) RunLocal(ctx context.Context) error {
+	return r.runLocal(ctx, tools.NewResolver().ResolveLatestVersion)
+}
+
+func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, string) (string, error)) error {
 	// Validate output format
 	if r.OutputFormat != "table" && r.OutputFormat != "json" {
 		return errors.Errorf("invalid output: %s. Supported output formats: json, table", r.OutputFormat)
@@ -116,7 +120,6 @@ func (r *Options) RunLocal(ctx context.Context) error {
 	output := &JSONLintOutput{}
 
 	// Resolve all tool versions (including "latest" to actual versions)
-	resolver := tools.NewResolver()
 	helmVersion := resolveToolVersion(ctx, config, resolver, tools.ToolHelm, tools.DefaultHelmVersion)
 	preflightVersion := resolveToolVersion(ctx, config, resolver, tools.ToolPreflight, tools.DefaultPreflightVersion)
 	supportBundleVersion := resolveToolVersion(ctx, config, resolver, tools.ToolSupportBundle, tools.DefaultSupportBundleVersion)

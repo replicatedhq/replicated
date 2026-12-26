@@ -422,83 +422,37 @@ repl-lint:
 
 // TestJSONOutputWithLatestVersions tests that "latest" in config resolves to actual versions
 func TestJSONOutputWithLatestVersions(t *testing.T) {
-	// This test may require network access to resolve "latest"
-	if testing.Short() {
-		t.Skip("Skipping test that requires network access in short mode")
-	}
-
-	// Create a temporary directory with a test chart
-	tmpDir := t.TempDir()
-	chartDir := filepath.Join(tmpDir, "test-chart")
-	if err := os.MkdirAll(chartDir, 0755); err != nil {
-		t.Fatal(err)
-	}
-
-	// Create minimal Chart.yaml
-	chartYaml := filepath.Join(chartDir, "Chart.yaml")
-	chartContent := `apiVersion: v2
-name: test-chart
-version: 1.0.0
-`
-	if err := os.WriteFile(chartYaml, []byte(chartContent), 0644); err != nil {
-		t.Fatal(err)
-	}
-
-	// Create .replicated config with "latest" for all tools
-	configPath := filepath.Join(tmpDir, ".replicated")
-	configContent := `charts:
-  - path: ` + chartDir + `
-repl-lint:
+	t.Chdir(t.TempDir())
+	const cfg = `repl-lint:
   version: 1
-  linters:
-    helm: {}
-    preflight: {}
-    support-bundle: {}
   tools:
     helm: "latest"
     preflight: "latest"
     support-bundle: "latest"
 `
-	if err := os.WriteFile(configPath, []byte(configContent), 0644); err != nil {
+	if err := os.WriteFile(".replicated", []byte(cfg), 0600); err != nil {
 		t.Fatal(err)
 	}
-
-	// Change to temp directory for test
-	oldWd, err := os.Getwd()
+	var buf bytes.Buffer
+	r := Options{Writer: tabwriter.NewWriter(&buf, 0, 8, 4, ' ', 0), OutputFormat: "json"}
+	versions := map[string]string{tools.ToolHelm: "3.17.8", tools.ToolPreflight: "0.119.9", tools.ToolSupportBundle: "0.120.8"}
+	err := r.runLocal(t.Context(), func(ctx context.Context, tool string) (string, error) {
+		version, ok := versions[tool]
+		if !ok {
+			t.Fatalf("unexpected version lookup %s", tool)
+		}
+		return version, nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer os.Chdir(oldWd)
-	if err := os.Chdir(tmpDir); err != nil {
+	var output JSONLintOutput
+	if err := json.Unmarshal(buf.Bytes(), &output); err != nil {
 		t.Fatal(err)
 	}
-
-	// Create output buffer
-	buf := new(bytes.Buffer)
-	w := tabwriter.NewWriter(buf, 0, 8, 4, ' ', 0)
-
-	r := &Options{
-		Writer:       w,
-		OutputFormat: "json",
-
-		Verbose: false,
+	if output.Metadata.HelmVersion != "3.17.8" || output.Metadata.PreflightVersion != "0.119.9" || output.Metadata.SupportBundleVersion != "0.120.8" {
+		t.Fatalf("unexpected metadata: %+v", output.Metadata)
 	}
-
-	// Run the lint command
-	_ = r.RunLocal(context.Background()) // Ignore error, we care about the output
-
-	w.Flush()
-	jsonOutput := buf.String()
-
-	// Parse the JSON output
-	var output JSONLintOutput
-	if err := json.Unmarshal([]byte(jsonOutput), &output); err != nil {
-		if jsonOutput == "" {
-			t.Skip("No JSON output produced (likely network issue resolving latest versions)")
-		}
-		t.Fatalf("Failed to parse JSON output: %v", err)
-	}
-
 	// Check that versions are resolved (not "latest")
 	if output.Metadata.HelmVersion == "latest" {
 		t.Error("HelmVersion should be resolved to actual version, not 'latest'")
