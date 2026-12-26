@@ -26,7 +26,7 @@ func (r *Commands) InitModelPush(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *Commands) pushModel(cmd *cobra.Command, args []string) error {
-	endpoint, err := r.KotsAPI.GetModelsEndpoint()
+	endpoint, err := r.API.GetModelsEndpoint()
 	if err != nil {
 		return err
 	}

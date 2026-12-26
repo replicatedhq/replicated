@@ -10,7 +10,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/client"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
@@ -99,7 +99,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	}
 
 	// try to turn chanID into an actual id if it was a channel name
-	opts := client.GetOrCreateChannelOptions{
+	opts := api.GetOrCreateChannelOptions{
 		AppID:          r.AppID,
 		NameOrID:       channelName,
 		CreateIfAbsent: false,
@@ -196,7 +196,7 @@ func (r *Commands) waitForAirgapBuilds(promoteResp *types.PromoteReleaseResponse
 		var failures []string
 		var warnings []string
 		for _, build := range promoteResp.AirgapBuilds {
-			status, err := r.KotsAPI.GetAirgapBuildStatus(r.AppID, build.ChannelID, build.ChannelSequence)
+			status, err := r.API.GetAirgapBuildStatus(r.AppID, build.ChannelID, build.ChannelSequence)
 			if err != nil {
 				// Log the error but continue polling other channels — one channel's
 				// transient API failure shouldn't mask the status of the rest.

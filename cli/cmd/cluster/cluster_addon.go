@@ -9,7 +9,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -38,13 +38,13 @@ replicated cluster addon ls CLUSTER_ID_OR_NAME --output json`,
 	return cmd
 }
 
-func waitForAddon(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, clusterID string, latest *types.ClusterAddon, duration time.Duration) (*types.ClusterAddon, error) {
+func waitForAddon(ctx context.Context, client *api.Client, clusterID string, latest *types.ClusterAddon, duration time.Duration) (*types.ClusterAddon, error) {
 	if latest == nil {
 		return nil, errors.New("missing created addon")
 	}
 	id := latest.ID
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
-		current, err := kotsRestClient.GetClusterAddonContext(ctx, clusterID, id)
+		current, err := client.GetClusterAddonContext(ctx, clusterID, id)
 		if err != nil {
 			return false, errors.Wrap(err, "get cluster addon")
 		}

@@ -4,7 +4,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -41,8 +41,8 @@ replicated vm versions --output json`,
 }
 
 func (r *versionsOptions) listVMVersions(_ *cobra.Command, args []string) error {
-	vmVersions, err := r.KotsAPI.ListVMVersions()
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	vmVersions, err := r.API.ListVMVersions()
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

@@ -68,12 +68,12 @@ func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error
 	}
 
 	if r.AddonID != "" {
-		err := r.KotsAPI.DeleteClusterAddon(clusterID, r.AddonID)
+		err := r.API.DeleteClusterAddon(clusterID, r.AddonID)
 		if err != nil {
 			return err
 		}
 
-		ports, err := r.KotsAPI.ListClusterPorts(clusterID)
+		ports, err := r.API.ListClusterPorts(clusterID)
 		if err != nil {
 			return err
 		}
@@ -85,7 +85,7 @@ func (r *portRmOptions) clusterPortRemove(_ *cobra.Command, args []string) error
 		return errors.New("at least one protocol must be specified")
 	}
 
-	ports, err := r.KotsAPI.RemoveClusterPort(clusterID, r.Port, r.Protocols)
+	ports, err := r.API.RemoveClusterPort(clusterID, r.Port, r.Protocols)
 	if err != nil {
 		return err
 	}

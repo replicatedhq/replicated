@@ -23,7 +23,7 @@ func (r *Commands) InitChannelUpdate(parent *cobra.Command) {
 			if err != nil {
 				return err
 			}
-			if err := r.API.KotsClient.UpdateSemanticVersioning(r.AppID, channel, enabled); err != nil {
+			if err := r.API.UpdateSemanticVersioning(r.AppID, channel, enabled); err != nil {
 				return err
 			}
 			if r.OutputFormat == "json" {

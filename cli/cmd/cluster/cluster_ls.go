@@ -9,7 +9,7 @@ import (
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -82,8 +82,8 @@ func (r *lsOptions) listClusters(cmd *cobra.Command, args []string) error {
 		endTime = &et
 	}
 
-	clusters, err := r.KotsAPI.ListClusters(r.ShowTerminated, startTime, endTime)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	clusters, err := r.API.ListClusters(r.ShowTerminated, startTime, endTime)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}
@@ -112,7 +112,7 @@ func (r *lsOptions) listClusters(cmd *cobra.Command, args []string) error {
 
 		// Runs until ctrl C is recognized
 		for range time.Tick(2 * time.Second) {
-			newClusters, err := r.KotsAPI.ListClusters(r.ShowTerminated, startTime, endTime)
+			newClusters, err := r.API.ListClusters(r.ShowTerminated, startTime, endTime)
 			if err != nil {
 				if err == promptui.ErrInterrupt {
 					return errors.New("interrupted")

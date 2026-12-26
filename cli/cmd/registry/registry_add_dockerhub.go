@@ -5,7 +5,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -77,7 +77,7 @@ func (r *addDockerhubOptions) registryAddDockerHub(cmd *cobra.Command, args []st
 
 	addRegistryRequest.SkipValidation, _ = cmd.Flags().GetBool("skip-validation")
 
-	registry, err := r.KotsAPI.AddKOTSRegistry(addRegistryRequest)
+	registry, err := r.API.AddKOTSRegistry(addRegistryRequest)
 	if err != nil {
 		return errors.Wrap(err, "add registry")
 	}
@@ -89,8 +89,8 @@ func (r *addDockerhubOptions) registryAddDockerHub(cmd *cobra.Command, args []st
 	return print.Registries(r.OutputFormat, r.Writer, registries)
 }
 
-func (r *addDockerhubOptions) validateRegistryAddDockerHub() (kotsclient.AddKOTSRegistryRequest, []error) {
-	req := kotsclient.AddKOTSRegistryRequest{
+func (r *addDockerhubOptions) validateRegistryAddDockerHub() (api.AddKOTSRegistryRequest, []error) {
+	req := api.AddKOTSRegistryRequest{
 		Provider: "dockerhub",
 		Endpoint: "index.docker.io",
 	}

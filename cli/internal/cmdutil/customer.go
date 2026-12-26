@@ -2,7 +2,7 @@ package cmdutil
 
 import (
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
@@ -13,7 +13,7 @@ func (r *Dependencies) ResolveCustomer(nameOrID string, archived bool) (*types.C
 	if err == nil {
 		return c, nil
 	}
-	if errors.Cause(err) != kotsclient.ErrNotFound {
+	if errors.Cause(err) != api.ErrNotFound {
 		return nil, errors.Wrapf(err, "find customer %q", nameOrID)
 	}
 
@@ -28,7 +28,7 @@ func (r *Dependencies) ResolveCustomer(nameOrID string, archived bool) (*types.C
 	}
 	if err != nil {
 		// ErrCustomerNotFound already names the customer.
-		var notFound kotsclient.ErrCustomerNotFound
+		var notFound api.ErrCustomerNotFound
 		if errors.As(err, &notFound) {
 			return nil, err
 		}

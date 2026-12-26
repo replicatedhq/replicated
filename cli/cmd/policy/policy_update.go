@@ -7,7 +7,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -54,7 +54,7 @@ func (r *Commands) policyUpdate(cmd *cobra.Command, nameOrID, newName, descripti
 		return errors.New("at least one of --name, --description, or --file must be specified")
 	}
 
-	existing, err := r.KotsAPI.GetPolicyByNameOrID(nameOrID)
+	existing, err := r.API.GetPolicyByNameOrID(nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
 	}
@@ -81,9 +81,9 @@ func (r *Commands) policyUpdate(cmd *cobra.Command, nameOrID, newName, descripti
 		}
 	}
 
-	policy, err := r.KotsAPI.UpdatePolicy(existing.ID, name, desc, definition)
+	policy, err := r.API.UpdatePolicy(existing.ID, name, desc, definition)
 	if err != nil {
-		if errors.Cause(err) == kotsclient.ErrForbidden {
+		if errors.Cause(err) == api.ErrForbidden {
 			return errors.New("updating policies requires an enterprise plan")
 		}
 		return errors.Wrap(err, "update policy")

@@ -40,7 +40,7 @@ replicated cluster addon ls CLUSTER_ID_OR_NAME --output wide`,
 }
 
 func (r *Commands) addonClusterLsRun(clusterID string) error {
-	addons, err := r.KotsAPI.ListClusterAddons(clusterID)
+	addons, err := r.API.ListClusterAddons(clusterID)
 	if err != nil {
 		return err
 	}

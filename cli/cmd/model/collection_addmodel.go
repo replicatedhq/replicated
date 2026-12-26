@@ -34,7 +34,7 @@ func (c *Commands) InitCollectionAddModel(parent *cobra.Command) *cobra.Command 
 }
 
 func (r *collectionAddmodelOptions) addModelToCollection(_ *cobra.Command, args []string) error {
-	err := r.KotsAPI.UpdateModelsInCollection(r.CollectionID, []string{r.Name}, nil)
+	err := r.API.UpdateModelsInCollection(r.CollectionID, []string{r.Name}, nil)
 	if err != nil {
 		return errors.Wrap(err, "list model collections")
 	}

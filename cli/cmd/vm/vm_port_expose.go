@@ -57,7 +57,7 @@ func (r *portExposeOptions) vmPortExpose(_ *cobra.Command, args []string) error 
 		return errors.New("at least one protocol must be specified")
 	}
 
-	port, err := r.KotsAPI.ExposeVMPort(
+	port, err := r.API.ExposeVMPort(
 		vmID,
 		r.Port, r.Protocols,
 	)

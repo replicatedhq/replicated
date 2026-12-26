@@ -51,7 +51,7 @@ func (r *Commands) clusterAddonRmFlags(cmd *cobra.Command, args *clusterAddonRmA
 }
 
 func (r *Commands) clusterAddonRmRun(args clusterAddonRmArgs) error {
-	err := r.KotsAPI.DeleteClusterAddon(args.clusterID, args.id)
+	err := r.API.DeleteClusterAddon(args.clusterID, args.id)
 	if err != nil {
 		return err
 	}

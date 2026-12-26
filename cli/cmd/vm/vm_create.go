@@ -11,7 +11,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/replicatedhq/replicated/pkg/util"
@@ -130,14 +130,14 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 
 	var rbacPolicyID string
 	if r.RBACPolicyName != "" {
-		p, err := r.KotsAPI.GetPolicyByName(r.RBACPolicyName)
+		p, err := r.API.GetPolicyByName(r.RBACPolicyName)
 		if err != nil {
 			return errors.Wrap(err, "get rbac policy")
 		}
 		rbacPolicyID = p.ID
 	}
 
-	opts := kotsclient.CreateVMOpts{
+	opts := api.CreateVMOpts{
 		Name:          r.Name,
 		Distribution:  r.Distribution,
 		Version:       r.Version,
@@ -192,9 +192,9 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *createOptions) createAndWaitForVM(ctx context.Context, opts kotsclient.CreateVMOpts) ([]*types.VM, error) {
-	vms, ve, err := r.KotsAPI.CreateVM(opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+func (r *createOptions) createAndWaitForVM(ctx context.Context, opts api.CreateVMOpts) ([]*types.VM, error) {
+	vms, ve, err := r.API.CreateVM(opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}
@@ -220,13 +220,13 @@ func (r *createOptions) createAndWaitForVM(ctx context.Context, opts kotsclient.
 
 	// if the wait flag was provided, we poll the api until the vm is ready, or a timeout
 	if r.WaitDuration > 0 {
-		return waitForVMs(ctx, r.KotsAPI, vms, r.WaitDuration)
+		return waitForVMs(ctx, r.API, vms, r.WaitDuration)
 	}
 
 	return vms, nil
 }
 
-func waitForVMs(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, vms []*types.VM, duration time.Duration) ([]*types.VM, error) {
+func waitForVMs(ctx context.Context, client *api.Client, vms []*types.VM, duration time.Duration) ([]*types.VM, error) {
 	latest := append([]*types.VM(nil), vms...)
 	if len(latest) == 0 {
 		return nil, errors.New("no VMs to wait for")
@@ -242,7 +242,7 @@ func waitForVMs(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, 
 			if ctx.Err() != nil {
 				return false, ctx.Err()
 			}
-			v, err := kotsRestClient.GetVMContext(ctx, vm.ID)
+			v, err := client.GetVMContext(ctx, vm.ID)
 			if err != nil {
 				return false, errors.Wrap(err, "get vm")
 			}

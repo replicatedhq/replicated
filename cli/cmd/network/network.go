@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -35,7 +35,7 @@ func (r *Commands) completeNetworkNames(cmd *cobra.Command, args []string, toCom
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
-	networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError
 	}
@@ -55,7 +55,7 @@ func (r *Commands) completeNetworkIDs(cmd *cobra.Command, args []string, toCompl
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
-	networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError
 	}
@@ -73,7 +73,7 @@ func (r *Commands) completeNetworkIDsAndNames(cmd *cobra.Command, args []string,
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
 
-	networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
+	networks, err := r.API.ListNetworks(false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveError
 	}
@@ -89,18 +89,18 @@ func (r *Commands) completeNetworkIDsAndNames(cmd *cobra.Command, args []string,
 }
 
 func (r *Commands) getNetworkIDFromArg(arg string) (string, error) {
-	_, err := r.KotsAPI.GetNetwork(arg)
+	_, err := r.API.GetNetwork(arg)
 	if err == nil {
 		return arg, nil
 	}
 
 	cause := errors.Cause(err)
-	if cause != kotsclient.ErrNotFound && cause != kotsclient.ErrForbidden {
+	if cause != api.ErrNotFound && cause != api.ErrForbidden {
 		return "", errors.Wrap(err, "get network")
 	}
 
-	networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	networks, err := r.API.ListNetworks(false, nil, nil)
+	if errors.Cause(err) == api.ErrForbidden {
 		return "", cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return "", errors.Wrap(err, "list networks")

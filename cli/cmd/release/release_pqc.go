@@ -13,7 +13,7 @@ import (
 
 	"github.com/doomerlabs/doomer/pkg/sourcesnapshot"
 	"github.com/replicatedhq/replicated/internal/doomerpqc"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -104,7 +104,7 @@ func (r *Commands) attachReleaseCBOM(cmd *cobra.Command, sequenceArg, service, f
 		cbom = file
 	}
 
-	digest, err := r.KotsAPI.AttachReleaseCBOM(cmd.Context(), r.AppID, sequence, service, cbom)
+	digest, err := r.API.AttachReleaseCBOM(cmd.Context(), r.AppID, sequence, service, cbom)
 	if err != nil {
 		return fmt.Errorf("attach CBOM to release %d: %w", sequence, err)
 	}
@@ -138,16 +138,16 @@ func (r *Commands) generateReleaseCBOM(cmd *cobra.Command, sequence int64, servi
 	if diff == "" {
 		return fmt.Errorf("no eligible Git diff for CBOM generation")
 	}
-	input := kotsclient.PQCCheckInput{Repository: repository, Commit: snapshot.Manifest.HeadRef, Diff: diff}
+	input := api.PQCCheckInput{Repository: repository, Commit: snapshot.Manifest.HeadRef, Diff: diff}
 	fmt.Fprintf(cmd.ErrOrStderr(), "Scanning committed Git changes in %s for %s through Vendor API and Doomer…\n", repository, service)
-	created, err := r.KotsAPI.CreateReleasePQCCheck(ctx, r.AppID, sequence, service, input)
+	created, err := r.API.CreateReleasePQCCheck(ctx, r.AppID, sequence, service, input)
 	if err != nil {
 		return fmt.Errorf("create PQC check for service %q: %w", service, err)
 	}
 	if created.CheckID == "" {
 		return fmt.Errorf("Vendor API response is missing the PQC check ID")
 	}
-	result, err := r.KotsAPI.GetReleasePQCCheck(ctx, r.AppID, sequence, service, created.CheckID)
+	result, err := r.API.GetReleasePQCCheck(ctx, r.AppID, sequence, service, created.CheckID)
 	if err != nil {
 		return fmt.Errorf("retrieve PQC check %s: %w", created.CheckID, err)
 	}

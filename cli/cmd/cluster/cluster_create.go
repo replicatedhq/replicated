@@ -13,7 +13,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
@@ -145,7 +145,7 @@ func (r *createOptions) createCluster(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "validate addon args")
 	}
 
-	opts := kotsclient.CreateClusterOpts{
+	opts := api.CreateClusterOpts{
 		Name:                   r.Name,
 		KubernetesDistribution: r.KubernetesDistribution,
 		KubernetesVersion:      r.KubernetesVersion,
@@ -237,9 +237,9 @@ func (r *createOptions) createAndWaitForAddons(ctx context.Context, clusterID st
 	return nil
 }
 
-func (r *Commands) createAndWaitForCluster(ctx context.Context, opts kotsclient.CreateClusterOpts, wait time.Duration) (*types.Cluster, error) {
-	cl, ve, err := r.KotsAPI.CreateCluster(opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+func (r *Commands) createAndWaitForCluster(ctx context.Context, opts api.CreateClusterOpts, wait time.Duration) (*types.Cluster, error) {
+	cl, ve, err := r.API.CreateCluster(opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}
@@ -263,7 +263,7 @@ func (r *Commands) createAndWaitForCluster(ctx context.Context, opts kotsclient.
 
 	// if the wait flag was provided, we poll the api until the cluster is ready, or a timeout
 	if wait > 0 {
-		return waitForCluster(ctx, r.KotsAPI, cl.ID, wait)
+		return waitForCluster(ctx, r.API, cl.ID, wait)
 	}
 
 	return cl, nil
@@ -273,10 +273,10 @@ func generateClusterName() string {
 	return namesgenerator.GetRandomName(0)
 }
 
-func waitForCluster(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, id string, duration time.Duration) (*types.Cluster, error) {
+func waitForCluster(ctx context.Context, client *api.Client, id string, duration time.Duration) (*types.Cluster, error) {
 	latest := &types.Cluster{ID: id}
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
-		current, err := kotsRestClient.GetClusterContext(ctx, id)
+		current, err := client.GetClusterContext(ctx, id)
 		if err != nil {
 			return false, errors.Wrap(err, "get cluster")
 		}
@@ -298,11 +298,11 @@ func waitForCluster(ctx context.Context, kotsRestClient *kotsclient.VendorV3Clie
 	return latest, nil
 }
 
-func parseClusterNodeGroups(nodeGroups []string) ([]kotsclient.NodeGroup, error) {
-	parsedNodeGroups := []kotsclient.NodeGroup{}
+func parseClusterNodeGroups(nodeGroups []string) ([]api.NodeGroup, error) {
+	parsedNodeGroups := []api.NodeGroup{}
 	for _, nodeGroup := range nodeGroups {
 		field := strings.Split(nodeGroup, ",")
-		ng := kotsclient.NodeGroup{}
+		ng := api.NodeGroup{}
 		for _, f := range field {
 			fieldParsed := strings.SplitN(f, "=", 2)
 			if len(fieldParsed) != 2 {

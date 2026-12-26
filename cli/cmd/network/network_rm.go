@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -70,7 +70,7 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	}
 
 	if len(r.Names) > 0 {
-		networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(false, nil, nil)
 		if err != nil {
 			return errors.Wrap(err, "list networks")
 		}
@@ -87,7 +87,7 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	}
 
 	if r.All {
-		networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(false, nil, nil)
 		if err != nil {
 			return errors.Wrap(err, "list networks")
 		}
@@ -100,7 +100,7 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	}
 
 	for _, arg := range args {
-		_, err := r.KotsAPI.GetNetwork(arg)
+		_, err := r.API.GetNetwork(arg)
 		if err == nil {
 			err := removeNetwork(r, arg)
 			if err != nil {
@@ -109,7 +109,7 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 			continue
 		}
 
-		networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(false, nil, nil)
 		if err != nil {
 			return errors.Wrap(err, "list networks")
 		}
@@ -138,8 +138,8 @@ func removeNetwork(r *rmOptions, networkID string) error {
 		fmt.Fprintf(r.Stdout, "would remove network %s\n", networkID)
 		return nil
 	}
-	err := r.KotsAPI.RemoveNetwork(networkID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	err := r.API.RemoveNetwork(networkID)
+	if errors.Cause(err) == api.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return errors.Wrap(err, "remove network")

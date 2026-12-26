@@ -3,7 +3,7 @@ package cluster
 import (
 	"testing"
 
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 )
 
 func Test_parseNodeGroups(t *testing.T) {
@@ -13,7 +13,7 @@ func Test_parseNodeGroups(t *testing.T) {
 	tests := []struct {
 		name    string
 		args    args
-		want    []kotsclient.NodeGroup
+		want    []api.NodeGroup
 		wantErr bool
 	}{
 		{
@@ -23,7 +23,7 @@ func Test_parseNodeGroups(t *testing.T) {
 					"name=ng1,instance-type=t2.medium,nodes=3,disk=20",
 				},
 			},
-			want: []kotsclient.NodeGroup{
+			want: []api.NodeGroup{
 				{
 					Name:         "ng1",
 					InstanceType: "t2.medium",
@@ -40,7 +40,7 @@ func Test_parseNodeGroups(t *testing.T) {
 					"name=ng1,instance-type=t2.medium,nodes=3",
 				},
 			},
-			want: []kotsclient.NodeGroup{
+			want: []api.NodeGroup{
 				{
 					Name:         "ng1",
 					InstanceType: "t2.medium",
@@ -56,7 +56,7 @@ func Test_parseNodeGroups(t *testing.T) {
 					"name=ng1,nodes=3",
 				},
 			},
-			want: []kotsclient.NodeGroup{
+			want: []api.NodeGroup{
 				{
 					Name:  "ng1",
 					Nodes: 3,
@@ -71,7 +71,7 @@ func Test_parseNodeGroups(t *testing.T) {
 					"nodes=3",
 				},
 			},
-			want: []kotsclient.NodeGroup{
+			want: []api.NodeGroup{
 				{
 					Nodes: 3,
 				},

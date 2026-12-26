@@ -57,7 +57,7 @@ func (r *Commands) enterprisePortalInvite(cmd *cobra.Command, appID string, cust
 	}
 
 	for _, emailAddress := range emailAddresses {
-		url, err := r.KotsAPI.SendEnterprisePortalInvite(appID, c.ID, emailAddress)
+		url, err := r.API.SendEnterprisePortalInvite(appID, c.ID, emailAddress)
 		if err != nil {
 			return err
 		}

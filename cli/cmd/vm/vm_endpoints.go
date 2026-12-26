@@ -7,7 +7,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -137,7 +137,7 @@ func (r *Commands) getVMEndpoint(vmID, endpointType, username string) error {
 		return err
 	}
 
-	vmFromAPI, err := r.KotsAPI.GetVM(vmID)
+	vmFromAPI, err := r.API.GetVM(vmID)
 	if err != nil {
 		return errors.Wrap(err, "get vm")
 	}
@@ -159,7 +159,7 @@ func (r *Commands) getVMEndpoint(vmID, endpointType, username string) error {
 
 	// Use provided username or fetch from GitHub
 	if username == "" {
-		githubUsername, err := r.KotsAPI.GetGitHubUsername()
+		githubUsername, err := r.API.GetGitHubUsername()
 		if err != nil {
 			return errors.Wrap(errors.New(`failed to obtain GitHub username from Vendor Portal
 Alternatively, you can use the --username flag to specify a custom username for the endpoint`), "get github username")
@@ -182,18 +182,18 @@ Alternatively, you can use the --username flag to specify a custom username for 
 
 // getVMIDFromArg resolves a VM ID or name to a VM ID
 func (r *Commands) getVMIDFromArg(arg string) (string, error) {
-	_, err := r.KotsAPI.GetVM(arg)
+	_, err := r.API.GetVM(arg)
 	if err == nil {
 		return arg, nil
 	}
 
 	cause := errors.Cause(err)
-	if cause != kotsclient.ErrNotFound && cause != kotsclient.ErrForbidden {
+	if cause != api.ErrNotFound && cause != api.ErrForbidden {
 		return "", errors.Wrap(err, "get vm")
 	}
 
-	vms, err := r.KotsAPI.ListVMs(false, nil, nil)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	vms, err := r.API.ListVMs(false, nil, nil)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return "", errors.New(err.Error())
 		}

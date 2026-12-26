@@ -7,7 +7,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -58,7 +58,7 @@ func (r *updateNodegroupOptions) updateClusterNodegroup(cmd *cobra.Command, args
 	// if we don't have a node group id, we need to get it
 	nodeGroupID := r.ID
 	if nodeGroupID == "" {
-		cl, err := r.KotsAPI.GetCluster(targetID)
+		cl, err := r.API.GetCluster(targetID)
 		if err != nil {
 			return errors.Wrap(err, "get cluster")
 		}
@@ -74,7 +74,7 @@ func (r *updateNodegroupOptions) updateClusterNodegroup(cmd *cobra.Command, args
 		return errors.New("nodegroup not found")
 	}
 
-	opts := kotsclient.UpdateClusterNodegroupOpts{
+	opts := api.UpdateClusterNodegroupOpts{
 		Count: int64(r.Count),
 	}
 
@@ -96,8 +96,8 @@ func (r *updateNodegroupOptions) updateClusterNodegroup(cmd *cobra.Command, args
 		opts.MaxCount = &parsed
 	}
 
-	cl, ve, err := r.KotsAPI.UpdateClusterNodegroup(targetID, nodeGroupID, opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	cl, ve, err := r.API.UpdateClusterNodegroup(targetID, nodeGroupID, opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

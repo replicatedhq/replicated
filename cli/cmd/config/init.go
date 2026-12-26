@@ -96,7 +96,7 @@ func (r *Commands) initConfig(cmd *cobra.Command, nonInteractive bool, skipDetec
 
 	// If API is available (profile flag used), offer to select from apps
 	var selectedAppSlug string
-	if r.KotsAPI != nil && !nonInteractive {
+	if r.API != nil && !nonInteractive {
 		appSlug, err := r.promptForAppSelection(cmd.Context())
 		if err != nil {
 			// If error fetching apps, just continue without it
@@ -829,7 +829,7 @@ func (r *Commands) promptForAppSelection(ctx context.Context) (string, error) {
 	fmt.Fprintf(r.Writer, "Fetching apps from your account...\n")
 	r.Writer.Flush()
 
-	kotsApps, err := r.KotsAPI.ListApps(ctx, false)
+	kotsApps, err := r.API.ListApps(ctx, false)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to list apps")
 	}

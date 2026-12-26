@@ -14,7 +14,7 @@ import (
 
 	"github.com/creack/pty"
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 	"golang.org/x/term"
@@ -77,8 +77,8 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 			return errors.Wrap(err, "get cluster id from arg")
 		}
 	} else if r.Name != "" {
-		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if errors.Cause(err) == kotsclient.ErrForbidden {
+		clusters, err := r.API.ListClusters(false, nil, nil)
+		if errors.Cause(err) == api.ErrForbidden {
 			if cmdutil.IsRBACDeniedError(err) {
 				return errors.New(err.Error())
 			}
@@ -98,8 +98,8 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 		return errors.New("must provide cluster id or name")
 	}
 
-	cluster, err := r.KotsAPI.GetCluster(clusterID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	cluster, err := r.API.GetCluster(clusterID)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}
@@ -112,8 +112,8 @@ func (r *shellOptions) shellCluster(_ *cobra.Command, args []string) error {
 		return errors.Errorf("cluster %s is not running, current status is %s", clusterID, cluster.Status)
 	}
 
-	kubeconfig, err := r.KotsAPI.GetClusterKubeconfig(clusterID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	kubeconfig, err := r.API.GetClusterKubeconfig(clusterID)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

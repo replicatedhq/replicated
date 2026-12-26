@@ -11,7 +11,7 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/replicatedhq/replicated/client"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/require"
 )
@@ -45,7 +45,7 @@ func TestCustomerUpdateChannelOnlyUsesPatchWithoutOptionalFields(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := client.NewClient(server.URL, "fake-api-key", "")
+	api := api.New(server.URL, "fake-api-key")
 	r := New(&cmdutil.Dependencies{
 		AppID: "app-id",
 
@@ -80,7 +80,7 @@ func TestCustomerUpdateNameOnlyDoesNotRequireChannel(t *testing.T) {
 	}))
 	defer server.Close()
 
-	api := client.NewClient(server.URL, "fake-api-key", "")
+	api := api.New(server.URL, "fake-api-key")
 	r := New(&cmdutil.Dependencies{
 		AppID: "app-id",
 
@@ -141,7 +141,7 @@ func TestCustomerUpdateExpiresAt(t *testing.T) {
 			r := New(&cmdutil.Dependencies{
 				AppID: "app-id",
 
-				API:          client.NewClient(server.URL, "fake-api-key", ""),
+				API:          api.New(server.URL, "fake-api-key"),
 				OutputFormat: "json",
 				Writer:       tabwriter.NewWriter(io.Discard, 0, 0, 0, ' ', 0),
 			})

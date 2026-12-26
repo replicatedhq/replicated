@@ -38,7 +38,7 @@ func (r *Commands) InitPolicyGet(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *Commands) policyGet(nameOrID, outputFile string) error {
-	policy, err := r.KotsAPI.GetPolicyByNameOrID(nameOrID)
+	policy, err := r.API.GetPolicyByNameOrID(nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
 	}

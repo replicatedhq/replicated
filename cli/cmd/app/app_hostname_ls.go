@@ -65,7 +65,7 @@ func (r *Commands) listAppHostnames(ctx context.Context) error {
 	if showSpinners {
 		log.ActionWithSpinner("Fetching app")
 	}
-	app, err := r.KotsAPI.GetApp(ctx, appSlugOrID, true)
+	app, err := r.API.GetApp(ctx, appSlugOrID, true)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()
@@ -80,7 +80,7 @@ func (r *Commands) listAppHostnames(ctx context.Context) error {
 	if showSpinners {
 		log.ActionWithSpinner("Fetching default hostnames")
 	}
-	defaultHostnames, err := r.KotsAPI.ListDefaultHostnames(app.ID)
+	defaultHostnames, err := r.API.ListDefaultHostnames(app.ID)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()
@@ -95,7 +95,7 @@ func (r *Commands) listAppHostnames(ctx context.Context) error {
 	if showSpinners {
 		log.ActionWithSpinner("Fetching custom hostnames")
 	}
-	customHostnames, err := r.KotsAPI.ListCustomHostnames(app.ID)
+	customHostnames, err := r.API.ListCustomHostnames(app.ID)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()

@@ -31,7 +31,7 @@ func (r *Commands) removeRegistry(cmd *cobra.Command, args []string) error {
 	}
 
 	if cmdutil.IsDryRun(cmd) {
-		items, err := r.KotsAPI.ListRegistries()
+		items, err := r.API.ListRegistries()
 		if err != nil {
 			return err
 		}
@@ -42,7 +42,7 @@ func (r *Commands) removeRegistry(cmd *cobra.Command, args []string) error {
 		}
 		return fmt.Errorf("registry %q not found", args[0])
 	}
-	if err := r.KotsAPI.RemoveRegistry(args[0]); err != nil {
+	if err := r.API.RemoveRegistry(args[0]); err != nil {
 		return err
 	}
 

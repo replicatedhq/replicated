@@ -9,7 +9,7 @@ import (
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -78,8 +78,8 @@ func (r *lsOptions) listVMs(cmd *cobra.Command, args []string) error {
 		endTime = &et
 	}
 
-	vms, err := r.KotsAPI.ListVMs(r.ShowTerminated, startTime, endTime)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	vms, err := r.API.ListVMs(r.ShowTerminated, startTime, endTime)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}
@@ -108,7 +108,7 @@ func (r *lsOptions) listVMs(cmd *cobra.Command, args []string) error {
 
 		// Runs until ctrl C is recognized
 		for range time.Tick(2 * time.Second) {
-			newVMs, err := r.KotsAPI.ListVMs(r.ShowTerminated, startTime, endTime)
+			newVMs, err := r.API.ListVMs(r.ShowTerminated, startTime, endTime)
 			if err != nil {
 				if err == promptui.ErrInterrupt {
 					return errors.New("interrupted")

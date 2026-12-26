@@ -51,7 +51,7 @@ replicated app create --name "Custom App" --output table`,
 
 func (r *Commands) createApp(ctx context.Context, cmd *cobra.Command, opts createAppOpts) error {
 
-	app, err := r.KotsAPI.CreateKOTSApp(ctx, opts.name)
+	app, err := r.API.CreateKOTSApp(ctx, opts.name)
 	if err != nil {
 		return errors.Wrap(err, "create app")
 	}

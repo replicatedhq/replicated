@@ -4,7 +4,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -74,7 +74,7 @@ func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
 	}
 
 	// Prepare update options
-	opts := kotsclient.UpdateNetworkOpts{}
+	opts := api.UpdateNetworkOpts{}
 
 	if r.Policy != "" {
 		opts.Policy = r.Policy
@@ -85,8 +85,8 @@ func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
 	}
 
 	// Update the network
-	network, err := r.KotsAPI.UpdateNetwork(r.ID, opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	network, err := r.API.UpdateNetwork(r.ID, opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	}
 	if err != nil {
@@ -104,8 +104,8 @@ func (r *updateOptions) ensureUpdateNetworkIDArg(args []string) error {
 		}
 		r.ID = networkID
 	} else if r.Name != "" {
-		networks, err := r.KotsAPI.ListNetworks(false, nil, nil)
-		if errors.Cause(err) == kotsclient.ErrForbidden {
+		networks, err := r.API.ListNetworks(false, nil, nil)
+		if errors.Cause(err) == api.ErrForbidden {
 			return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 		} else if err != nil {
 			return errors.Wrap(err, "list networks")

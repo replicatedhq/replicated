@@ -4,7 +4,7 @@ import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -50,11 +50,11 @@ func (r *updateTTLOptions) updateVMTTL(cmd *cobra.Command, args []string) error 
 		return errors.Wrap(err, "ensure vm id arg")
 	}
 
-	opts := kotsclient.UpdateVMTTLOpts{
+	opts := api.UpdateVMTTLOpts{
 		TTL: r.TTL,
 	}
-	vm, err := r.KotsAPI.UpdateVMTTL(targetID, opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	vm, err := r.API.UpdateVMTTL(targetID, opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

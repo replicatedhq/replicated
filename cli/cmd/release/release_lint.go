@@ -44,7 +44,7 @@ func (r *Commands) lintRelease(ctx context.Context, opts lint.Options) error {
 	if opts.YAMLDir == "" && opts.Chart == "" {
 		mode := os.Getenv("REPLICATED_RELEASE_VALIDATION_V2")
 		if mode == "" {
-			features, err := r.KotsAPI.GetFeatures(ctx)
+			features, err := r.API.GetFeatures(ctx)
 			if err == nil {
 				mode = features.GetFeatureValue("release-validation-v2")
 			}
@@ -56,5 +56,5 @@ func (r *Commands) lintRelease(ctx context.Context, opts lint.Options) error {
 	if !r.HasApp() {
 		return errors.New("no app specified")
 	}
-	return opts.RunRemote(r.KotsAPI)
+	return opts.RunRemote(r.API)
 }

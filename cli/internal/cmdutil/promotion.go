@@ -7,7 +7,7 @@ import (
 	"github.com/go-git/go-git/v5"
 	"github.com/go-git/go-git/v5/plumbing"
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/client"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -50,7 +50,7 @@ func (r *Dependencies) GitSHABranch() (sha string, branch string, dirty bool, er
 func (r *Dependencies) GetOrCreateChannelForPromotion(channelName string, createIfAbsent bool) (string, error) {
 	description := "" // todo: do we want a flag for the desired channel description
 
-	opts := client.GetOrCreateChannelOptions{
+	opts := api.GetOrCreateChannelOptions{
 		AppID:          r.AppID,
 		NameOrID:       channelName,
 		Description:    description,

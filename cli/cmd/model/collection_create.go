@@ -35,7 +35,7 @@ func (c *Commands) InitCollectionCreate(parent *cobra.Command) *cobra.Command {
 
 func (r *collectionCreateOptions) createCollection(cmd *cobra.Command, args []string) error {
 	fmt.Fprintf(cmd.ErrOrStderr(), "Creating collection %s\n", r.Name)
-	collection, err := r.KotsAPI.CreateCollection(r.Name)
+	collection, err := r.API.CreateCollection(r.Name)
 	if err != nil {
 		return err
 	}

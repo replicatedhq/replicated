@@ -65,7 +65,7 @@ func (r *compatibilityOptions) reportReleaseCompatibility(_ *cobra.Command, args
 		success = true
 	}
 
-	ve, err := r.KotsAPI.ReportReleaseCompatibility(r.AppID, seq, r.KubernetesDistribution, r.KubernetesVersion, success, r.Notes)
+	ve, err := r.API.ReportReleaseCompatibility(r.AppID, seq, r.KubernetesDistribution, r.KubernetesVersion, success, r.Notes)
 	if ve != nil && len(ve.Errors) > 0 {
 		if len(ve.SupportedDistributions) > 0 {
 			print.ClusterVersions("table", r.Writer, ve.SupportedDistributions)

@@ -8,7 +8,7 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/stretchr/testify/require"
 )
 
@@ -49,9 +49,9 @@ func TestListClusters_ForbiddenErrors(t *testing.T) {
 			}))
 			defer server.Close()
 
-			httpClient := kotsclient.New(server.URL, "fake-api-key")
+			httpClient := api.New(server.URL, "fake-api-key")
 			runner := &lsOptions{Commands: New(&cmdutil.Dependencies{
-				KotsAPI: httpClient,
+				API: httpClient,
 			})}
 
 			err := runner.listClusters(nil, nil)

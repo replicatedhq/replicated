@@ -3,7 +3,7 @@ package vm
 import (
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -44,8 +44,8 @@ func (r *Commands) ensureUpdateVMIDArg(cmd *cobra.Command, args []string) (strin
 	if len(args) > 0 {
 		return r.getVMIDFromArg(args[0])
 	} else if name != "" {
-		vms, err := r.KotsAPI.ListVMs(false, nil, nil)
-		if errors.Cause(err) == kotsclient.ErrForbidden {
+		vms, err := r.API.ListVMs(false, nil, nil)
+		if errors.Cause(err) == api.ErrForbidden {
 			return "", cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 		} else if err != nil {
 			return "", errors.Wrap(err, "list vms")
