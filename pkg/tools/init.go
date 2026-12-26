@@ -243,10 +243,14 @@ func WriteConfigFile(config *Config, path string) error {
 	return nil
 }
 
+func isCI() bool {
+	return os.Getenv("CI") != ""
+}
+
 // IsNonInteractive checks if we're running in a non-interactive environment
 func IsNonInteractive() bool {
 	// Check CI environment variables
-	if os.Getenv("CI") != "" {
+	if isCI() {
 		return true
 	}
 
