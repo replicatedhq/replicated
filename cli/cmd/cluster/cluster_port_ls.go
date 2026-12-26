@@ -36,7 +36,7 @@ func (r *Commands) clusterPortList(_ *cobra.Command, args []string) error {
 		return err
 	}
 
-	ports, err := r.KotsAPI.ListClusterPorts(clusterID)
+	ports, err := r.API.ListClusterPorts(clusterID)
 	if err != nil {
 		return err
 	}

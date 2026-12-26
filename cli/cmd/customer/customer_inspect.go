@@ -87,7 +87,7 @@ func (r *Commands) customerChannel(customer *types.Customer) (*types.KotsChannel
 	}
 	ch = &customer.Channels[0]
 
-	channel, err := r.KotsAPI.GetKotsChannelMetadata(r.AppID, ch.ID)
+	channel, err := r.API.GetKotsChannelMetadata(r.AppID, ch.ID)
 	if err != nil {
 		return nil, errors.Wrapf(err, "list channels for customer %q", customer.Name)
 	}
@@ -123,7 +123,7 @@ func (r *Commands) registryHostname(customer *types.Customer, ch *types.KotsChan
 
 func (r *Commands) getDefaultCustomRegistryHostName() (string, error) {
 
-	customHostnames, err := r.KotsAPI.ListCustomHostnames(r.AppID)
+	customHostnames, err := r.API.ListCustomHostnames(r.AppID)
 	if err != nil {
 		return "", err
 	}

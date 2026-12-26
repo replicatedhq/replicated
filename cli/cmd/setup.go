@@ -11,7 +11,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/client"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/credentials"
 	"github.com/replicatedhq/replicated/pkg/version"
 	"github.com/spf13/cobra"
@@ -63,7 +63,7 @@ func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err er
 
 func (r *Commands) setupAPIs() error {
 	deps := r.Dependencies
-	if deps.KotsAPI != nil {
+	if deps.API != nil {
 		return nil
 	}
 	if deps.Token == "" {
@@ -106,9 +106,6 @@ func (r *Commands) setupAPIs() error {
 				if origins.Linter != "" {
 					deps.LinterOrigin = origins.Linter
 				}
-				if origins.KurlSH != "" {
-					deps.KurlOrigin = origins.KurlSH
-				}
 
 				if deps.Debug {
 					if origins.UsingNamespace {
@@ -136,16 +133,10 @@ func (r *Commands) setupAPIs() error {
 		}
 	}
 
-	// allow override
-	if os.Getenv("KURL_SH_ORIGIN") != "" {
-		deps.KurlOrigin = os.Getenv("KURL_SH_ORIGIN")
-	}
-
-	deps.API = client.NewClient(deps.PlatformOrigin, deps.Token, deps.KurlOrigin)
-	deps.KotsAPI = deps.API.KotsClient
-	deps.KotsAPI.LinterOrigin = deps.LinterOrigin
+	deps.API = api.New(deps.PlatformOrigin, deps.Token)
+	deps.API.LinterOrigin = deps.LinterOrigin
 	if deps.Debug {
-		deps.KotsAPI.DebugWriter = deps.Stderr
+		deps.API.DebugWriter = deps.Stderr
 	}
 
 	// Print update info from cache, then start background update for next time
@@ -167,7 +158,7 @@ func (r *Commands) setupApp(cmd *cobra.Command) error {
 		return errors.Wrap(err, "get app from cache")
 	}
 	if app == nil {
-		app, err = deps.KotsAPI.GetApp(cmd.Context(), deps.AppSelector, true)
+		app, err = deps.API.GetApp(cmd.Context(), deps.AppSelector, true)
 		if err != nil {
 			return errors.Wrap(err, "get app")
 		}

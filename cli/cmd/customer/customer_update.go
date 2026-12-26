@@ -7,8 +7,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/client"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -178,7 +177,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 		return errors.New("--expires-in must be greater than zero")
 	}
 
-	updateOpts := kotsclient.UpdateCustomerOpts{
+	updateOpts := api.UpdateCustomerOpts{
 		LicenseType: opts.Type,
 	}
 
@@ -246,7 +245,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 	}
 	if cmd.Flags().Changed("channel") {
 
-		getOrCreateChannelOptions := client.GetOrCreateChannelOptions{
+		getOrCreateChannelOptions := api.GetOrCreateChannelOptions{
 			AppID:          r.AppID,
 			NameOrID:       opts.Channel,
 			Description:    "",
@@ -258,7 +257,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 			return errors.Wrap(err, "get channel")
 		}
 
-		updateOpts.AddChannels = []kotsclient.CustomerChannel{{
+		updateOpts.AddChannels = []api.CustomerChannel{{
 			ID:        channel.ID,
 			IsDefault: true,
 		}}

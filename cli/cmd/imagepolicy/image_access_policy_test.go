@@ -15,8 +15,7 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/replicatedhq/replicated/client"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -67,15 +66,14 @@ func TestImageAccessPolicyWrites(t *testing.T) {
 			defer server.Close()
 
 			r := New(&cmdutil.Dependencies{
-				Stdout:  io.Discard,
-				AppID:   "test-app",
-				KotsAPI: kotsclient.New(server.URL, "test-token"),
+				Stdout: io.Discard,
+				AppID:  "test-app",
+				API:    api.New(server.URL, "test-token"),
 			})
 			root := &cobra.Command{Use: "replicated"}
 			args := []string{"app", "image-access-policy", "set"}
 			parent := &cobra.Command{Use: "app"}
 			if input.customer {
-				r.API = client.NewClient(server.URL, "test-token", server.URL)
 				parent = customer.New(r.Dependencies).InitCustomersCommand(root)
 				args = []string{"customer", "image-access-policy", "set", "test-customer"}
 			} else {
@@ -141,10 +139,9 @@ func TestImageAccessPolicyGetPrintsPolicyText(t *testing.T) {
 	defer server.Close()
 
 	r := New(&cmdutil.Dependencies{
-		Stdout:  io.Discard,
-		AppID:   "test-app",
-		API:     client.NewClient(server.URL, "test-token", server.URL),
-		KotsAPI: kotsclient.New(server.URL, "test-token"),
+		Stdout: io.Discard,
+		AppID:  "test-app",
+		API:    api.New(server.URL, "test-token"),
 	})
 	for _, command := range []struct {
 		name string
@@ -201,9 +198,9 @@ func TestAppImageAccessPolicyGetRejectsUnexpectedResponse(t *testing.T) {
 			}))
 			defer server.Close()
 			r := New(&cmdutil.Dependencies{
-				Stdout:  io.Discard,
-				AppID:   "test-app",
-				KotsAPI: kotsclient.New(server.URL, "test-token"),
+				Stdout: io.Discard,
+				AppID:  "test-app",
+				API:    api.New(server.URL, "test-token"),
 			})
 			app := &cobra.Command{Use: "app", SilenceErrors: true}
 			r.InitAppImageAccessPolicyCommand(app)

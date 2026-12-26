@@ -63,7 +63,7 @@ func (r *portExposeOptions) clusterPortExpose(_ *cobra.Command, args []string) e
 		return errors.New("at least one protocol must be specified")
 	}
 
-	port, err := r.KotsAPI.ExposeClusterPort(
+	port, err := r.API.ExposeClusterPort(
 		clusterID,
 		r.Port, r.Protocols, r.IsWildcard,
 	)

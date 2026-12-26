@@ -35,7 +35,7 @@ func (r *Commands) vmPortList(_ *cobra.Command, args []string) error {
 		return err
 	}
 
-	ports, err := r.KotsAPI.ListVMPorts(vmID)
+	ports, err := r.API.ListVMPorts(vmID)
 	if err != nil {
 		return err
 	}

@@ -44,12 +44,12 @@ func (r *portRmOptions) vmPortRemove(_ *cobra.Command, args []string) error {
 		return err
 	}
 
-	err = r.KotsAPI.DeleteVMAddon(vmID, r.AddonID)
+	err = r.API.DeleteVMAddon(vmID, r.AddonID)
 	if err != nil {
 		return err
 	}
 
-	ports, err := r.KotsAPI.ListVMPorts(vmID)
+	ports, err := r.API.ListVMPorts(vmID)
 	if err != nil {
 		return err
 	}

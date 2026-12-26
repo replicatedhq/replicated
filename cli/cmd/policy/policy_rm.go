@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -37,7 +37,7 @@ Vendors not on an enterprise plan cannot remove policies.`,
 }
 
 func (r *Commands) policyRm(cmd *cobra.Command, nameOrID string) error {
-	policy, err := r.KotsAPI.GetPolicyByNameOrID(nameOrID)
+	policy, err := r.API.GetPolicyByNameOrID(nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
 	}
@@ -49,8 +49,8 @@ func (r *Commands) policyRm(cmd *cobra.Command, nameOrID string) error {
 	if cmdutil.IsDryRun(cmd) {
 		return r.PreviewChange("delete policy", policy.ID)
 	}
-	if err := r.KotsAPI.DeletePolicy(policy.ID); err != nil {
-		if errors.Cause(err) == kotsclient.ErrForbidden {
+	if err := r.API.DeletePolicy(policy.ID); err != nil {
+		if errors.Cause(err) == api.ErrForbidden {
 			return errors.New("removing policies requires an enterprise plan")
 		}
 		return errors.Wrap(err, "remove policy")

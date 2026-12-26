@@ -9,7 +9,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -75,7 +75,7 @@ func (r *objectStoreOptions) clusterAddonCreateObjectStoreFlags(cmd *cobra.Comma
 }
 
 func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun(ctx context.Context) error {
-	opts := kotsclient.CreateClusterAddonObjectStoreOpts{
+	opts := api.CreateClusterAddonObjectStoreOpts{
 		ClusterID: r.ClusterID,
 		Bucket:    r.Bucket,
 		DryRun:    r.DryRun,
@@ -107,9 +107,9 @@ func (r *objectStoreOptions) clusterAddonCreateObjectStoreCreateRun(ctx context.
 	return nil
 }
 
-func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(ctx context.Context, opts kotsclient.CreateClusterAddonObjectStoreOpts, waitDuration time.Duration) (*types.ClusterAddon, error) {
-	addon, err := r.KotsAPI.CreateClusterAddonObjectStore(opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(ctx context.Context, opts api.CreateClusterAddonObjectStoreOpts, waitDuration time.Duration) (*types.ClusterAddon, error) {
+	addon, err := r.API.CreateClusterAddonObjectStore(opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}
@@ -124,7 +124,7 @@ func (r *objectStoreOptions) createAndWaitForClusterAddonCreateObjectStore(ctx c
 
 	// if the wait flag was provided, we poll the api until the addon is ready, or a timeout
 	if waitDuration > 0 {
-		return waitForAddon(ctx, r.KotsAPI, opts.ClusterID, addon, waitDuration)
+		return waitForAddon(ctx, r.API, opts.ClusterID, addon, waitDuration)
 	}
 
 	return addon, nil

@@ -9,7 +9,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -76,7 +76,7 @@ func (r *Commands) InitNotificationSubscriptionList(parent *cobra.Command) *cobr
 		Aliases: []string{"list"},
 		Short:   "List notification subscriptions",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.KotsAPI.ListNotificationSubscriptions(search, subscriptionType)
+			resp, err := r.API.ListNotificationSubscriptions(search, subscriptionType)
 			if err != nil {
 				return errors.Wrap(err, "list notification subscriptions")
 			}
@@ -99,7 +99,7 @@ func (r *Commands) InitNotificationSubscriptionGet(parent *cobra.Command) *cobra
 		Short: "Get a notification subscription",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			subscription, err := r.KotsAPI.GetNotificationSubscription(args[0])
+			subscription, err := r.API.GetNotificationSubscription(args[0])
 			if err != nil {
 				return errors.Wrap(err, "get notification subscription")
 			}
@@ -122,7 +122,7 @@ func (r *Commands) InitNotificationSubscriptionCreate(parent *cobra.Command) *co
 			if err != nil {
 				return err
 			}
-			subscription, err := r.KotsAPI.CreateNotificationSubscription(req)
+			subscription, err := r.API.CreateNotificationSubscription(req)
 			if err != nil {
 				return errors.Wrap(err, "create notification subscription")
 			}
@@ -148,7 +148,7 @@ func (r *Commands) InitNotificationSubscriptionUpdate(parent *cobra.Command) *co
 			if err != nil {
 				return err
 			}
-			subscription, err := r.KotsAPI.UpdateNotificationSubscription(args[0], req)
+			subscription, err := r.API.UpdateNotificationSubscription(args[0], req)
 			if err != nil {
 				return errors.Wrap(err, "update notification subscription")
 			}
@@ -169,7 +169,7 @@ func (r *Commands) InitNotificationSubscriptionRemove(parent *cobra.Command) *co
 		Short:   "Delete a notification subscription",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := r.KotsAPI.DeleteNotificationSubscription(args[0]); err != nil {
+			if err := r.API.DeleteNotificationSubscription(args[0]); err != nil {
 				return errors.Wrap(err, "delete notification subscription")
 			}
 			_, err := fmt.Fprintf(r.Writer, "Notification subscription %s deleted\n", args[0])
@@ -190,7 +190,7 @@ func (r *Commands) InitNotificationSubscriptionEvents(parent *cobra.Command) *co
 		Short: "List delivery events for a notification subscription",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.KotsAPI.ListNotificationSubscriptionEvents(args[0])
+			resp, err := r.API.ListNotificationSubscriptionEvents(args[0])
 			if err != nil {
 				return errors.Wrap(err, "list notification subscription events")
 			}
@@ -206,7 +206,7 @@ func (r *Commands) InitNotificationSubscriptionEvents(parent *cobra.Command) *co
 }
 
 func (r *Commands) InitNotificationEventList(parent *cobra.Command) *cobra.Command {
-	opts := kotsclient.ListNotificationEventsOpts{}
+	opts := api.ListNotificationEventsOpts{}
 
 	cmd := &cobra.Command{
 		Use:     "ls",
@@ -223,7 +223,7 @@ func (r *Commands) InitNotificationEventList(parent *cobra.Command) *cobra.Comma
 					return errors.Wrap(err, "parse end-time")
 				}
 			}
-			resp, err := r.KotsAPI.ListNotificationEvents(opts)
+			resp, err := r.API.ListNotificationEvents(opts)
 			if err != nil {
 				return errors.Wrap(err, "list notification events")
 			}
@@ -254,7 +254,7 @@ func (r *Commands) InitNotificationEventRetry(parent *cobra.Command) *cobra.Comm
 		Short: "Retry a notification event",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.KotsAPI.RetryNotificationEvent(args[0])
+			resp, err := r.API.RetryNotificationEvent(args[0])
 			if err != nil {
 				return errors.Wrap(err, "retry notification event")
 			}
@@ -275,7 +275,7 @@ func (r *Commands) InitNotificationEventTypeList(parent *cobra.Command) *cobra.C
 		Aliases: []string{"list"},
 		Short:   "List notification event types",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.KotsAPI.ListNotificationEventTypes(query, limit)
+			resp, err := r.API.ListNotificationEventTypes(query, limit)
 			if err != nil {
 				return errors.Wrap(err, "list notification event types")
 			}
@@ -299,7 +299,7 @@ func (r *Commands) InitNotificationEmailResendVerification(parent *cobra.Command
 			if strings.TrimSpace(email) == "" {
 				return errors.New("the --email flag is required")
 			}
-			resp, err := r.KotsAPI.ResendNotificationVerification(kotsclient.ResendNotificationVerificationRequest{
+			resp, err := r.API.ResendNotificationVerification(api.ResendNotificationVerificationRequest{
 				EmailAddress: email,
 			})
 			if err != nil {
@@ -328,7 +328,7 @@ func (r *Commands) InitNotificationEmailVerify(parent *cobra.Command) *cobra.Com
 			if strings.TrimSpace(code) == "" {
 				return errors.New("the --code flag is required")
 			}
-			resp, err := r.KotsAPI.VerifyNotificationEmail(kotsclient.VerifyNotificationEmailRequest{
+			resp, err := r.API.VerifyNotificationEmail(api.VerifyNotificationEmailRequest{
 				EmailAddress:     email,
 				VerificationCode: code,
 			})
@@ -358,7 +358,7 @@ func (r *Commands) InitNotificationWebhookTest(parent *cobra.Command) *cobra.Com
 			if err != nil {
 				return err
 			}
-			resp, err := r.KotsAPI.TestNotificationWebhook(req)
+			resp, err := r.API.TestNotificationWebhook(req)
 			if err != nil {
 				return errors.Wrap(err, "test notification webhook")
 			}
@@ -372,8 +372,8 @@ func (r *Commands) InitNotificationWebhookTest(parent *cobra.Command) *cobra.Com
 	return cmd
 }
 
-func readNotificationCreateRequest(path string) (kotsclient.CreateNotificationSubscriptionRequest, error) {
-	var req kotsclient.CreateNotificationSubscriptionRequest
+func readNotificationCreateRequest(path string) (api.CreateNotificationSubscriptionRequest, error) {
+	var req api.CreateNotificationSubscriptionRequest
 	if err := readJSONFile(path, &req); err != nil {
 		return req, err
 	}
@@ -386,8 +386,8 @@ func readNotificationCreateRequest(path string) (kotsclient.CreateNotificationSu
 	return req, nil
 }
 
-func readNotificationUpdateRequest(path string) (kotsclient.UpdateNotificationSubscriptionRequest, error) {
-	var req kotsclient.UpdateNotificationSubscriptionRequest
+func readNotificationUpdateRequest(path string) (api.UpdateNotificationSubscriptionRequest, error) {
+	var req api.UpdateNotificationSubscriptionRequest
 	if err := readJSONFile(path, &req); err != nil {
 		return req, err
 	}
@@ -397,8 +397,8 @@ func readNotificationUpdateRequest(path string) (kotsclient.UpdateNotificationSu
 	return req, nil
 }
 
-func readNotificationWebhookTestRequest(path string) (kotsclient.TestNotificationWebhookRequest, error) {
-	var req kotsclient.TestNotificationWebhookRequest
+func readNotificationWebhookTestRequest(path string) (api.TestNotificationWebhookRequest, error) {
+	var req api.TestNotificationWebhookRequest
 	if err := readJSONFile(path, &req); err != nil {
 		return req, err
 	}

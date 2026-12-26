@@ -32,7 +32,7 @@ func (r *Commands) InitPolicyList(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *Commands) policyList(cmd *cobra.Command) error {
-	policies, err := r.KotsAPI.ListPolicies()
+	policies, err := r.API.ListPolicies()
 	if err != nil {
 		return errors.Wrap(err, "list policies")
 	}

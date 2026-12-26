@@ -10,7 +10,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
 )
@@ -62,7 +62,7 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 		return errors.Wrap(err, "get cluster id from arg")
 	}
 
-	opts := kotsclient.UpgradeClusterOpts{
+	opts := api.UpgradeClusterOpts{
 		KubernetesVersion: r.KubernetesVersion,
 		DryRun:            r.DryRun,
 	}
@@ -79,9 +79,9 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 	return print.Cluster(r.OutputFormat, r.Writer, cl)
 }
 
-func (r *upgradeOptions) upgradeAndWaitForCluster(ctx context.Context, clusterID string, opts kotsclient.UpgradeClusterOpts) (*types.Cluster, error) {
-	cl, ve, err := r.KotsAPI.UpgradeCluster(clusterID, opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+func (r *upgradeOptions) upgradeAndWaitForCluster(ctx context.Context, clusterID string, opts api.UpgradeClusterOpts) (*types.Cluster, error) {
+	cl, ve, err := r.API.UpgradeCluster(clusterID, opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return nil, errors.New(err.Error())
 		}
@@ -103,7 +103,7 @@ func (r *upgradeOptions) upgradeAndWaitForCluster(ctx context.Context, clusterID
 
 	// if the wait flag was provided, we poll the api until the cluster is ready, or a timeout
 	if r.WaitDuration > 0 {
-		return waitForCluster(ctx, r.KotsAPI, cl.ID, r.WaitDuration)
+		return waitForCluster(ctx, r.API, cl.ID, r.WaitDuration)
 	}
 
 	return cl, nil

@@ -87,10 +87,10 @@ func TestClusterAndPreviewSetup(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, preview.PreRunE(preview, nil))
 	require.NotNil(t, deps.Cache)
-	require.Nil(t, deps.KotsAPI)
+	require.Nil(t, deps.API)
 	list, _, err := root.Find([]string{"cluster", "ls"})
 	require.NoError(t, err)
 	require.NotNil(t, list.PreRunE)
 	require.NoError(t, list.PreRunE(list, nil))
-	require.NotNil(t, deps.KotsAPI)
+	require.NotNil(t, deps.API)
 }

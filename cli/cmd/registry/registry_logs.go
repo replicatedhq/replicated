@@ -27,7 +27,7 @@ func (r *Commands) logsRegistry(_ *cobra.Command, args []string) error {
 	}
 	hostname := args[0]
 
-	logs, err := r.KotsAPI.LogsRegistry(hostname)
+	logs, err := r.API.LogsRegistry(hostname)
 	if err != nil {
 		return errors.Wrap(err, "registry logs")
 	}

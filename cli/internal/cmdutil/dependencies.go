@@ -11,8 +11,7 @@ import (
 
 	replicatedcache "github.com/replicatedhq/replicated/pkg/cache"
 
-	"github.com/replicatedhq/replicated/client"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -21,8 +20,7 @@ import (
 type Dependencies struct {
 	AppID        string
 	AppSlug      string
-	API          client.Client
-	KotsAPI      *kotsclient.VendorV3Client
+	API          *api.Client
 	Stdin        io.Reader
 	Stdout       io.Writer
 	OutputFormat string
@@ -54,7 +52,6 @@ type RootOptions struct {
 	PlatformOrigin string
 	RegistryOrigin string
 	LinterOrigin   string
-	KurlOrigin     string
 	Debug          bool
 	NonInteractive bool
 	AssumeYes      bool
@@ -63,7 +60,7 @@ type RootOptions struct {
 // InitCompletionClient sets up API access for shell completion, which runs
 // outside Cobra's standard pre-run hooks.
 func (r *Dependencies) InitCompletionClient() error {
-	if r.KotsAPI != nil {
+	if r.API != nil {
 		return nil
 	}
 	token := r.Token
@@ -74,7 +71,7 @@ func (r *Dependencies) InitCompletionClient() error {
 		}
 		token = creds.APIToken
 	}
-	r.KotsAPI = kotsclient.New(r.PlatformOrigin, token)
+	r.API = api.New(r.PlatformOrigin, token)
 	return nil
 }
 

@@ -18,7 +18,7 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -44,9 +44,9 @@ func TestReleasePQCAttachUsesServerUploadLimit(t *testing.T) {
 
 	var stdout bytes.Buffer
 	r := New(&cmdutil.Dependencies{
-		Writer:  tabwriter.NewWriter(&stdout, 0, 0, 1, ' ', 0),
-		AppID:   "test-app",
-		KotsAPI: kotsclient.New(server.URL, "test-token"),
+		Writer: tabwriter.NewWriter(&stdout, 0, 0, 1, ' ', 0),
+		AppID:  "test-app",
+		API:    api.New(server.URL, "test-token"),
 	})
 	release := &cobra.Command{Use: "release"}
 	r.InitReleasePQC(release)
@@ -98,7 +98,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 				case "/v3/app/test-app/release/42/pqc/cbom/generate":
 					if req.Method == http.MethodPost {
 						assert.Equal(t, int32(1), call)
-						var input kotsclient.PQCCheckInput
+						var input api.PQCCheckInput
 						assert.NoError(t, json.Unmarshal(body, &input))
 						assert.Equal(t, "example/vendor-app", input.Repository)
 						assert.Equal(t, commit, input.Commit)
@@ -127,9 +127,9 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			defer server.Close()
 			var stdout, stderr bytes.Buffer
 			r := New(&cmdutil.Dependencies{
-				Stdout:  &stdout,
-				AppID:   "test-app",
-				KotsAPI: kotsclient.New(server.URL, "test-token"),
+				Stdout: &stdout,
+				AppID:  "test-app",
+				API:    api.New(server.URL, "test-token"),
 			})
 			release := &cobra.Command{Use: "release"}
 			r.InitReleasePQC(release)
@@ -177,7 +177,7 @@ func TestReleaseAttachCBOMGenerate(t *testing.T) {
 			}
 			assert.Equal(t, fmt.Sprint(complete), properties["doomer:scan:screening-complete"])
 			assert.Equal(t, assessment, properties["doomer:scan:assessment"])
-			var finding kotsclient.PQCFinding
+			var finding api.PQCFinding
 			assert.NoError(t, json.Unmarshal([]byte(properties["doomer:scan:finding"]), &finding))
 			assert.Equal(t, "base", finding.Side)
 			assert.Equal(t, outcome, finding.Outcome)

@@ -21,7 +21,7 @@ import (
 	dockerregistrytypes "github.com/moby/moby/api/types/registry"
 	"github.com/pkg/errors"
 	releaseTypes "github.com/replicatedhq/replicated/pkg/kots/release/types"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/kotsutil"
 	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -206,7 +206,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 			r.Name = generateClusterName()
 		}
 
-		clusterOpts := kotsclient.CreateClusterOpts{
+		clusterOpts := api.CreateClusterOpts{
 			Name:                   r.Name,
 			KubernetesDistribution: r.KubernetesDistribution,
 			KubernetesVersion:      r.KubernetesVersion,
@@ -226,7 +226,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		wg.Add(1)
 		go func(wg *sync.WaitGroup) {
 			defer wg.Done()
-			if _, err := waitForCluster(cmd.Context(), r.KotsAPI, cl.ID, r.WaitDuration); err != nil {
+			if _, err := waitForCluster(cmd.Context(), r.API, cl.ID, r.WaitDuration); err != nil {
 				fmt.Fprintf(r.Stdout, "Failed to wait for cluster %s to be ready: %v\n", cl.ID, err)
 			}
 
@@ -234,7 +234,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 		}(&wg)
 	} else {
 		// need to get the cluster info to get the name to pass to the customer
-		cluster, err := r.KotsAPI.GetCluster(r.ID)
+		cluster, err := r.API.GetCluster(r.ID)
 		if err != nil {
 			return errors.Wrap(err, "get cluster")
 		}
@@ -257,13 +257,13 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 	}
 	log.FinishSpinner()
 
-	var entitlements []kotsclient.EntitlementValue
+	var entitlements []api.EntitlementValue
 	for _, set := range r.Entitlements {
 		setParts := strings.SplitN(set, "=", 2)
 		if len(setParts) != 2 {
 			return errors.Errorf("invalid entitlement %q", set)
 		}
-		entitlements = append(entitlements, kotsclient.EntitlementValue{
+		entitlements = append(entitlements, api.EntitlementValue{
 			Name:  setParts[0],
 			Value: setParts[1],
 		})
@@ -271,9 +271,9 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 
 	// create a test customer with the correct entitlement values
 	email := fmt.Sprintf("%s@replicated.com", clusterName)
-	customerOpts := kotsclient.CreateCustomerOpts{
+	customerOpts := api.CreateCustomerOpts{
 		Name:                 clusterName,
-		Channels:             []kotsclient.CustomerChannel{},
+		Channels:             []api.CustomerChannel{},
 		AppID:                r.AppID,
 		LicenseType:          "test",
 		Email:                email,
@@ -297,7 +297,7 @@ func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error
 	// wait for the wait group
 	wg.Wait()
 
-	kubeConfig, err := r.KotsAPI.GetClusterKubeconfig(clusterID)
+	kubeConfig, err := r.API.GetClusterKubeconfig(clusterID)
 	if err != nil {
 		return errors.Wrap(err, "failed to get cluster kubeconfig")
 	}

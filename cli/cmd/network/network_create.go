@@ -11,7 +11,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
@@ -54,7 +54,7 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 		r.Name = namesgenerator.GetRandomName(0)
 	}
 
-	opts := kotsclient.CreateNetworkOpts{
+	opts := api.CreateNetworkOpts{
 		Name:   r.Name,
 		TTL:    r.TTL,
 		Policy: r.Policy,
@@ -89,9 +89,9 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 	return nil
 }
 
-func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts kotsclient.CreateNetworkOpts) (*types.Network, error) {
-	network, ve, err := r.KotsAPI.CreateNetwork(opts)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts api.CreateNetworkOpts) (*types.Network, error) {
+	network, ve, err := r.API.CreateNetwork(opts)
+	if errors.Cause(err) == api.ErrForbidden {
 		return nil, cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return nil, errors.Wrap(err, "create network")
@@ -107,16 +107,16 @@ func (r *createOptions) createAndWaitForNetwork(ctx context.Context, opts kotscl
 
 	// if the wait flag was provided, we poll the api until the network is ready, or a timeout
 	if r.WaitDuration > 0 {
-		return waitForNetwork(ctx, r.KotsAPI, network, r.WaitDuration)
+		return waitForNetwork(ctx, r.API, network, r.WaitDuration)
 	}
 
 	return network, nil
 }
 
-func waitForNetwork(ctx context.Context, kotsRestClient *kotsclient.VendorV3Client, network *types.Network, duration time.Duration) (*types.Network, error) {
+func waitForNetwork(ctx context.Context, client *api.Client, network *types.Network, duration time.Duration) (*types.Network, error) {
 	latest := network
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
-		current, err := kotsRestClient.GetNetworkContext(ctx, network.ID)
+		current, err := client.GetNetworkContext(ctx, network.ID)
 		if err != nil {
 			return false, errors.Wrap(err, "get network")
 		}

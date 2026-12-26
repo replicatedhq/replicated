@@ -48,11 +48,11 @@ func (r *Dependencies) DoAPIRequest(ctx context.Context, method, rawPath, body s
 		return err
 	}
 
-	if r.KotsAPI == nil {
+	if r.API == nil {
 		return errors.New("API client is not configured")
 	}
 
-	response, err := r.KotsAPI.DoJSONWithoutUnmarshal(ctx, method, path, body)
+	response, err := r.API.DoJSONWithoutUnmarshal(ctx, method, path, body)
 	if err != nil {
 		return err
 	}

@@ -602,7 +602,7 @@ func (r *createOptions) resolveApp(ctx context.Context) error {
 		appSlugOrID = r.AppID
 	}
 
-	app, err := r.KotsAPI.GetApp(ctx, appSlugOrID, true)
+	app, err := r.API.GetApp(ctx, appSlugOrID, true)
 	if err != nil {
 		return errors.Wrapf(err, "get app for %q", appSlugOrID)
 	}

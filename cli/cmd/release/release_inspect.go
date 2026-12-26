@@ -6,7 +6,7 @@ import (
 	"strconv"
 
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -45,7 +45,7 @@ func (r *Commands) releaseInspect(_ *cobra.Command, args []string) error {
 
 	release, err := r.API.GetRelease(r.AppID, seq)
 	if err != nil {
-		if err == kotsclient.ErrNotFound {
+		if err == api.ErrNotFound {
 			return fmt.Errorf("No such release %d", seq)
 		}
 		return err

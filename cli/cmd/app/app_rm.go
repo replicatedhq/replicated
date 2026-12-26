@@ -58,7 +58,7 @@ func (r *Commands) deleteApp(ctx context.Context, cmd *cobra.Command, appName st
 	if showSpinners {
 		log.ActionWithSpinner("Fetching App")
 	}
-	app, err := r.KotsAPI.GetApp(ctx, appName, true)
+	app, err := r.API.GetApp(ctx, appName, true)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()
@@ -98,7 +98,7 @@ func (r *Commands) deleteApp(ctx context.Context, cmd *cobra.Command, appName st
 	if showSpinners {
 		log.ActionWithSpinner("Deleting App")
 	}
-	err = r.KotsAPI.DeleteKOTSApp(ctx, app.ID)
+	err = r.API.DeleteKOTSApp(ctx, app.ID)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()

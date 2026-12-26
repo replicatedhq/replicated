@@ -11,7 +11,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 	"k8s.io/client-go/tools/clientcmd"
 )
@@ -84,8 +84,8 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 			return errors.Wrap(err, "get cluster id from arg")
 		}
 	} else if r.Name != "" {
-		clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-		if errors.Cause(err) == kotsclient.ErrForbidden {
+		clusters, err := r.API.ListClusters(false, nil, nil)
+		if errors.Cause(err) == api.ErrForbidden {
 			if cmdutil.IsRBACDeniedError(err) {
 				return errors.New(err.Error())
 			}
@@ -105,8 +105,8 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 		return errors.New("must provide cluster id or name")
 	}
 
-	kubeconfig, err := r.KotsAPI.GetClusterKubeconfig(clusterID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	kubeconfig, err := r.API.GetClusterKubeconfig(clusterID)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

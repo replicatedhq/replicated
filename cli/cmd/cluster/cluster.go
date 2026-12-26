@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -39,7 +39,7 @@ func (r *Commands) completeClusterIDs(cmd *cobra.Command, args []string, toCompl
 	}
 
 	var clusterIDs []string
-	clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -57,7 +57,7 @@ func (r *Commands) completeClusterNames(cmd *cobra.Command, args []string, toCom
 	}
 
 	var clusterNames []string
-	clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -75,7 +75,7 @@ func (r *Commands) completeClusterDistributions(cmd *cobra.Command, args []strin
 	}
 
 	var distributions []string
-	clusterVersions, err := r.KotsAPI.ListClusterVersions()
+	clusterVersions, err := r.API.ListClusterVersions()
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -93,7 +93,7 @@ func (r *Commands) completeClusterVersions(cmd *cobra.Command, args []string, to
 	}
 
 	var versions []string
-	clusterVersions, err := r.KotsAPI.ListClusterVersions()
+	clusterVersions, err := r.API.ListClusterVersions()
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -113,7 +113,7 @@ func (r *Commands) completeClusterInstanceTypes(cmd *cobra.Command, args []strin
 	}
 
 	var instanceTypes []string
-	clusterVersions, err := r.KotsAPI.ListClusterVersions()
+	clusterVersions, err := r.API.ListClusterVersions()
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -133,7 +133,7 @@ func (r *Commands) completeClusterIDsAndNames(cmd *cobra.Command, args []string,
 	}
 
 	var completions []string
-	clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -148,18 +148,18 @@ func (r *Commands) completeClusterIDsAndNames(cmd *cobra.Command, args []string,
 }
 
 func (r *Commands) getClusterIDFromArg(arg string) (string, error) {
-	_, err := r.KotsAPI.GetCluster(arg)
+	_, err := r.API.GetCluster(arg)
 	if err == nil {
 		return arg, nil
 	}
 
 	cause := errors.Cause(err)
-	if cause != kotsclient.ErrNotFound && cause != kotsclient.ErrForbidden {
+	if cause != api.ErrNotFound && cause != api.ErrForbidden {
 		return "", errors.Wrap(err, "get cluster")
 	}
 
-	clusters, err := r.KotsAPI.ListClusters(false, nil, nil)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	clusters, err := r.API.ListClusters(false, nil, nil)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return "", errors.New(err.Error())
 		}

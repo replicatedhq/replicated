@@ -9,8 +9,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/client"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -139,7 +138,7 @@ func (r *Commands) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (
 		opts.CustomerType = "prod"
 	}
 
-	getOrCreateChannelOptions := client.GetOrCreateChannelOptions{
+	getOrCreateChannelOptions := api.GetOrCreateChannelOptions{
 		AppID:          r.AppID,
 		NameOrID:       opts.ChannelName,
 		Description:    "",
@@ -151,14 +150,14 @@ func (r *Commands) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (
 		return errors.Wrap(err, "get channel")
 	}
 
-	channels := []kotsclient.CustomerChannel{
+	channels := []api.CustomerChannel{
 		{
 			ID:        channel.ID,
 			IsDefault: true,
 		},
 	}
 
-	createOpts := kotsclient.CreateCustomerOpts{
+	createOpts := api.CreateCustomerOpts{
 		Name:                         opts.Name,
 		CustomID:                     opts.CustomID,
 		Channels:                     channels,

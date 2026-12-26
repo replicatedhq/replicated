@@ -25,7 +25,7 @@ func (r *Commands) InitCollectionList(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *Commands) listCollections(cmd *cobra.Command, args []string) error {
-	collections, err := r.KotsAPI.ListCollections()
+	collections, err := r.API.ListCollections()
 	if err != nil {
 		return errors.Wrap(err, "list model collections")
 	}

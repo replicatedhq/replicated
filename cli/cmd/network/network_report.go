@@ -10,7 +10,7 @@ import (
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/print"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/replicatedhq/replicated/pkg/util"
 	"github.com/spf13/cobra"
@@ -81,8 +81,8 @@ func (r *reportOptions) getNetworkReport(cmd *cobra.Command, args []string) erro
 }
 
 func (r *reportOptions) getNetworkReportEvents() error {
-	report, err := r.KotsAPI.GetNetworkReport(r.ID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	report, err := r.API.GetNetworkReport(r.ID)
+	if errors.Cause(err) == api.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
 	} else if err != nil {
 		return errors.Wrap(err, "get network report")
@@ -115,9 +115,9 @@ func (r *reportOptions) getNetworkReportEvents() error {
 		for range time.Tick(2 * time.Second) {
 			var newReport *types.NetworkReport
 			if lastEventTime != nil {
-				newReport, err = r.KotsAPI.GetNetworkReportAfter(r.ID, lastEventTime)
+				newReport, err = r.API.GetNetworkReportAfter(r.ID, lastEventTime)
 			} else {
-				newReport, err = r.KotsAPI.GetNetworkReport(r.ID)
+				newReport, err = r.API.GetNetworkReport(r.ID)
 			}
 
 			if err != nil {
@@ -148,10 +148,10 @@ func (r *reportOptions) getNetworkReportSummary(ctx context.Context) error {
 		return fmt.Errorf("cannot use watch and summary flags together")
 	}
 
-	summary, err := r.KotsAPI.GetNetworkReportSummary(ctx, r.ID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	summary, err := r.API.GetNetworkReportSummary(ctx, r.ID)
+	if errors.Cause(err) == api.ErrForbidden {
 		return cmdutil.ErrCompatibilityMatrixTermsNotAccepted
-	} else if errors.Cause(err) == kotsclient.ErrNotFound {
+	} else if errors.Cause(err) == api.ErrNotFound {
 		return fmt.Errorf("network report summary not found for network %s, network must be terminated and events must have been processed", r.ID)
 	} else if err != nil {
 		return errors.Wrap(err, "get network report summary")

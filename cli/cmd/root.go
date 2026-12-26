@@ -93,7 +93,6 @@ func NewRootCommand(stdin io.Reader, stdout, stderr io.Writer) (*cobra.Command, 
 	if deps.PlatformOrigin == "" {
 		deps.PlatformOrigin = "https://api.replicated.com/vendor"
 	}
-	deps.KurlOrigin = "https://kurl.sh"
 	deps.RegistryOrigin = os.Getenv("REPLICATED_REGISTRY_ORIGIN")
 	deps.LinterOrigin = os.Getenv("LINTER_API_ORIGIN")
 	return New(deps).Root(), nil

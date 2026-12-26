@@ -28,7 +28,7 @@ func (r *Commands) InitRegistryList(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *Commands) listRegistries(cmd *cobra.Command, args []string) error {
-	kotsRegistries, err := r.KotsAPI.ListRegistries()
+	kotsRegistries, err := r.API.ListRegistries()
 	if err != nil {
 		return errors.Wrap(err, "list registries")
 	}

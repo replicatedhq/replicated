@@ -34,7 +34,7 @@ func (c *Commands) InitCollectionRemoveModel(parent *cobra.Command) *cobra.Comma
 }
 
 func (r *collectionRemovemodelOptions) removeModelFromCollection(_ *cobra.Command, args []string) error {
-	err := r.KotsAPI.UpdateModelsInCollection(r.CollectionID, nil, []string{r.Name})
+	err := r.API.UpdateModelsInCollection(r.CollectionID, nil, []string{r.Name})
 	if err != nil {
 		return errors.Wrap(err, "list model collections")
 	}

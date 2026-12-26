@@ -10,7 +10,7 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/stretchr/testify/assert"
 )
@@ -166,7 +166,7 @@ func TestGetVMEndpoint(t *testing.T) {
 			defer server.Close()
 
 			var buf bytes.Buffer
-			runner := New(&cmdutil.Dependencies{KotsAPI: apiClient, Stdout: &buf})
+			runner := New(&cmdutil.Dependencies{API: apiClient, Stdout: &buf})
 			err := runner.getVMEndpoint(tc.vmID, tc.endpointType, tc.username)
 			output := buf.String()
 
@@ -183,7 +183,7 @@ func TestGetVMEndpoint(t *testing.T) {
 }
 
 // createMockServerAndClient sets up a mock HTTP server and returns both kotsAPI.GetVM and kotsAPI.GetGitHubUsername
-func createMockServerAndClient(vmID string, mockVM *types.VM, mockGithubUsername string, githubAPIError bool) (*httptest.Server, *kotsclient.VendorV3Client) {
+func createMockServerAndClient(vmID string, mockVM *types.VM, mockGithubUsername string, githubAPIError bool) (*httptest.Server, *api.Client) {
 	// Create a mock HTTP server to handle API requests
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
@@ -191,7 +191,7 @@ func createMockServerAndClient(vmID string, mockVM *types.VM, mockGithubUsername
 		switch {
 		// Handle GetVM request
 		case r.URL.Path == fmt.Sprintf("/v3/vm/%s", vmID) && r.Method == "GET":
-			response := kotsclient.GetVMResponse{
+			response := api.GetVMResponse{
 				VM: mockVM,
 			}
 			json.NewEncoder(w).Encode(response)
@@ -203,7 +203,7 @@ func createMockServerAndClient(vmID string, mockVM *types.VM, mockGithubUsername
 				json.NewEncoder(w).Encode(map[string]string{"error": "GitHub API error"})
 				return
 			}
-			response := kotsclient.GetUserResponse{
+			response := api.GetUserResponse{
 				GitHubUsername: mockGithubUsername,
 			}
 			json.NewEncoder(w).Encode(response)
@@ -216,7 +216,7 @@ func createMockServerAndClient(vmID string, mockVM *types.VM, mockGithubUsername
 	}))
 
 	// Create an API client that uses the mock server
-	httpClient := kotsclient.New(server.URL, "fake-api-key")
+	httpClient := api.New(server.URL, "fake-api-key")
 	apiClient := httpClient
 
 	return server, apiClient

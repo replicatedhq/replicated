@@ -6,7 +6,7 @@ import (
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/pkg/errors"
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
@@ -65,8 +65,8 @@ replicated vm rm --all --dry-run`,
 func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
 	selection := cmdutil.Selection{Args: args, Names: r.Names, Tags: r.Tags, All: r.All}
 	ids, err := selection.Resolve("VM", func(id string) (bool, error) {
-		item, err := r.KotsAPI.GetVM(id)
-		if errors.Is(err, kotsclient.ErrNotFound) {
+		item, err := r.API.GetVM(id)
+		if errors.Is(err, api.ErrNotFound) {
 			return false, nil
 		}
 		if err != nil {
@@ -77,7 +77,7 @@ func (r *rmOptions) removeVMs(_ *cobra.Command, args []string) error {
 		}
 		return true, nil
 	}, func() ([]cmdutil.Target, error) {
-		items, err := r.KotsAPI.ListVMs(false, nil, nil)
+		items, err := r.API.ListVMs(false, nil, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -106,8 +106,8 @@ func removeVM(r *rmOptions, vmID string) error {
 		fmt.Fprintf(r.Stdout, "would remove vm %s\n", vmID)
 		return nil
 	}
-	err := r.KotsAPI.RemoveVM(vmID)
-	if errors.Cause(err) == kotsclient.ErrForbidden {
+	err := r.API.RemoveVM(vmID)
+	if errors.Cause(err) == api.ErrForbidden {
 		if cmdutil.IsRBACDeniedError(err) {
 			return errors.New(err.Error())
 		}

@@ -27,7 +27,7 @@ func (r *Commands) InitModelRemove(parent *cobra.Command) *cobra.Command {
 
 func (r *Commands) removeModel(cmd *cobra.Command, args []string) error {
 	if cmdutil.IsDryRun(cmd) {
-		items, err := r.KotsAPI.ListModels()
+		items, err := r.API.ListModels()
 		if err != nil {
 			return err
 		}
@@ -38,7 +38,7 @@ func (r *Commands) removeModel(cmd *cobra.Command, args []string) error {
 		}
 		return fmt.Errorf("model %q not found", args[0])
 	}
-	models, err := r.KotsAPI.RemoveModel(args[0])
+	models, err := r.API.RemoveModel(args[0])
 	if err != nil {
 		return err
 	}

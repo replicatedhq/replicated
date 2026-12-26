@@ -49,7 +49,7 @@ replicated app ls "App Name" --output table`,
 }
 
 func (r *Commands) listApps(ctx context.Context, cmd *cobra.Command, args []string) error {
-	kotsApps, err := r.KotsAPI.ListApps(ctx, false)
+	kotsApps, err := r.API.ListApps(ctx, false)
 	if err != nil {
 		return errors.Wrap(err, "list apps")
 	}

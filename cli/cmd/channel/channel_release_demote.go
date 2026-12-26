@@ -35,7 +35,7 @@ func (r *releaseSequenceOptions) channelReleaseDemote(cmd *cobra.Command, args [
 		return err
 	}
 
-	demotedRelease, err := r.API.ChannelReleaseDemote(r.AppID, channelID, channelSequence)
+	demotedRelease, err := r.API.DemoteChannelRelease(r.AppID, channelID, channelSequence)
 	if err != nil {
 		return err
 	}

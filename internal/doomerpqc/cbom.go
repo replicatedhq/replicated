@@ -9,7 +9,7 @@ import (
 	"io"
 	"strconv"
 
-	"github.com/replicatedhq/replicated/pkg/kotsclient"
+	"github.com/replicatedhq/replicated/pkg/api"
 )
 
 const cbomSchema = "https://cyclonedx.org/schema/bom-1.6.schema.json"
@@ -56,7 +56,7 @@ func cbomCount(name string, count int) cbomProperty {
 }
 
 // WriteCBOM records the diff assessment without inferring algorithms from rule IDs.
-func WriteCBOM(out io.Writer, result kotsclient.ReleasePQCCheck) error {
+func WriteCBOM(out io.Writer, result api.ReleasePQCCheck) error {
 	check := result.Check
 	if check.Category != "pqc" || check.Scope != "diff" ||
 		(check.Complete && check.Assessment != "subq") ||

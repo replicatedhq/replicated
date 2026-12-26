@@ -53,7 +53,7 @@ func (r *Commands) showDefault(cmd *cobra.Command, defaultType string) error {
 
 	switch defaultType {
 	case "app":
-		app, err := r.getApp(cmd.Context(), defaultValue, r.API.KotsClient)
+		app, err := r.getApp(cmd.Context(), defaultValue, r.API)
 		if err != nil {
 			return errors.Wrap(err, "get app")
 		}
