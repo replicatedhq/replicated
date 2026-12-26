@@ -72,18 +72,18 @@ replicated cluster kubeconfig --id CLUSTER_ID`,
 	return cmd
 }
 
-func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) error {
+func (r *kubeconfigOptions) kubeconfigCluster(cmd *cobra.Command, args []string) error {
 	// by default, we look at args[0] as the id or name
 	// but if it's not provided, we look for a flag named "name" or "id"
 	clusterID := ""
 	if len(args) > 0 {
 		var err error
-		clusterID, err = r.getClusterIDFromArg(args[0])
+		clusterID, err = r.getClusterIDFromArg(cmd.Context(), args[0])
 		if err != nil {
 			return errors.Wrap(err, "get cluster id from arg")
 		}
 	} else if r.Name != "" {
-		clusters, err := r.API.ListClusters(false, nil, nil)
+		clusters, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 		if errors.Is(err, api.ErrForbidden) {
 			return cmdutil.MatrixError(err)
 		} else if err != nil {
@@ -101,7 +101,7 @@ func (r *kubeconfigOptions) kubeconfigCluster(_ *cobra.Command, args []string) e
 		return errors.New("must provide cluster id or name")
 	}
 
-	kubeconfig, err := r.API.GetClusterKubeconfig(clusterID)
+	kubeconfig, err := r.API.GetClusterKubeconfig(cmd.Context(), clusterID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

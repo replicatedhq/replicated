@@ -6,7 +6,7 @@ import (
 	"net/http"
 )
 
-func (c *Client) DeletePolicy(id string) error {
+func (c *Client) DeletePolicy(ctx context.Context, id string) error {
 	endpoint := fmt.Sprintf("/v3/policy/%s", id)
-	return c.DoJSON(context.TODO(), "DELETE", endpoint, http.StatusOK, nil, nil)
+	return c.DoJSON(ctx, "DELETE", endpoint, http.StatusOK, nil, nil)
 }

@@ -33,7 +33,7 @@ replicated release inspect 123 --output json`,
 	cmd.RunE = r.releaseInspect
 }
 
-func (r *Commands) releaseInspect(_ *cobra.Command, args []string) error {
+func (r *Commands) releaseInspect(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
 		return errors.New("no app specified")
 	}
@@ -43,7 +43,7 @@ func (r *Commands) releaseInspect(_ *cobra.Command, args []string) error {
 		return fmt.Errorf("Failed to parse sequence argument %s", args[0])
 	}
 
-	release, err := r.API.GetRelease(r.AppID, seq)
+	release, err := r.API.GetRelease(cmd.Context(), r.AppID, seq)
 	if err != nil {
 		if err == api.ErrNotFound {
 			return fmt.Errorf("No such release %d", seq)

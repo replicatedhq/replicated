@@ -51,22 +51,22 @@ func TestEnterprisePortalClient(t *testing.T) {
 	client := New(server.URL, "test-token")
 
 	// Test GetEnterprisePortalStatus
-	status, err := client.GetEnterprisePortalStatus("test-app")
+	status, err := client.GetEnterprisePortalStatus(t.Context(), "test-app")
 	require.NoError(t, err)
 	require.Equal(t, "active", status)
 
 	// Test UpdateEnterprisePortalStatus
-	updatedStatus, err := client.UpdateEnterprisePortalStatus("test-app", "inactive")
+	updatedStatus, err := client.UpdateEnterprisePortalStatus(t.Context(), "test-app", "inactive")
 	require.NoError(t, err)
 	require.Equal(t, "inactive", updatedStatus)
 
 	// Test SendEnterprisePortalInvite
-	inviteURL, err := client.SendEnterprisePortalInvite("test-app", "cus-123", "user@example.com")
+	inviteURL, err := client.SendEnterprisePortalInvite(t.Context(), "test-app", "cus-123", "user@example.com")
 	require.NoError(t, err)
 	require.Equal(t, "https://enterprise.example.com/invite/abc123", inviteURL)
 
 	// Test ListEnterprisePortalUsers
-	users, err := client.ListEnterprisePortalUsers("test-app", false)
+	users, err := client.ListEnterprisePortalUsers(t.Context(), "test-app", false)
 	require.NoError(t, err)
 	require.Len(t, users, 2)
 	require.Equal(t, "user1@example.com", users[0].Email)

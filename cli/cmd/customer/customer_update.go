@@ -236,7 +236,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 		updateOpts.Email = &opts.Email
 	}
 
-	currentCustomer, err := r.ResolveCustomer(r.API, opts.CustomerID, false)
+	currentCustomer, err := r.ResolveCustomer(cmd.Context(), r.API, opts.CustomerID, false)
 	if err != nil {
 		return err
 	}
@@ -252,7 +252,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 			CreateIfAbsent: opts.EnsureChannel,
 		}
 
-		channel, err := r.API.GetOrCreateChannelByName(getOrCreateChannelOptions)
+		channel, err := r.API.GetOrCreateChannelByName(cmd.Context(), getOrCreateChannelOptions)
 		if err != nil {
 			return errors.Wrap(err, "get channel")
 		}
@@ -268,7 +268,7 @@ func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (
 		}
 	}
 
-	customer, err := r.API.UpdateCustomer(currentCustomer.ID, updateOpts)
+	customer, err := r.API.UpdateCustomer(cmd.Context(), currentCustomer.ID, updateOpts)
 	if err != nil {
 		return errors.Wrap(err, "update customer")
 	}

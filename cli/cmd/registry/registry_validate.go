@@ -36,7 +36,7 @@ func (r *validateOptions) registryTest(cmd *cobra.Command, args []string) error 
 	}
 	name := args[0]
 
-	status, err := r.API.TestKOTSRegistry(name, r.Image)
+	status, err := r.API.TestKOTSRegistry(cmd.Context(), name, r.Image)
 	if err != nil {
 		return errors.Wrap(err, "test registry")
 	}

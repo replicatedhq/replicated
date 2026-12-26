@@ -3,6 +3,7 @@ package lint
 import (
 	"archive/tar"
 	"bytes"
+	"context"
 	"io"
 	"io/fs"
 	"os"
@@ -35,10 +36,10 @@ type Options struct {
 }
 
 type Remote interface {
-	LintRelease([]byte, bool, string) ([]types.LintMessage, error)
+	LintRelease(context.Context, []byte, bool, string) ([]types.LintMessage, error)
 }
 
-func (r *Options) RunRemote(client Remote) error {
+func (r *Options) RunRemote(ctx context.Context, client Remote) error {
 	var isBuildersRelease bool
 	var lintReleaseData []byte
 	var contentType string
@@ -70,7 +71,7 @@ func (r *Options) RunRemote(client Remote) error {
 		return errors.Errorf("fail-on value %q not supported, supported values are [info, warn, error, none]", r.FailOn)
 	}
 
-	lintResult, err := client.LintRelease(lintReleaseData, isBuildersRelease, contentType)
+	lintResult, err := client.LintRelease(ctx, lintReleaseData, isBuildersRelease, contentType)
 	if err != nil {
 		return errors.Wrap(err, "failed to lint release")
 	}

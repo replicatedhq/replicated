@@ -35,13 +35,13 @@ func (r *Commands) ensureUpdateClusterIDArg(cmd *cobra.Command, args []string) (
 	name, _ := cmd.Flags().GetString("name")
 	id, _ := cmd.Flags().GetString("id")
 	if len(args) > 0 {
-		clusterID, err := r.getClusterIDFromArg(args[0])
+		clusterID, err := r.getClusterIDFromArg(cmd.Context(), args[0])
 		if err != nil {
 			return "", errors.Wrap(err, "get cluster id from arg")
 		}
 		id = clusterID
 	} else if name != "" {
-		clusters, err := r.API.ListClusters(false, nil, nil)
+		clusters, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 		if errors.Is(err, api.ErrForbidden) {
 			return "", cmdutil.MatrixError(err)
 		} else if err != nil {

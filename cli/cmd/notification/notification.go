@@ -76,7 +76,7 @@ func (r *Commands) InitNotificationSubscriptionList(parent *cobra.Command) *cobr
 		Aliases: []string{"list"},
 		Short:   "List notification subscriptions",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.API.ListNotificationSubscriptions(search, subscriptionType)
+			resp, err := r.API.ListNotificationSubscriptions(cmd.Context(), search, subscriptionType)
 			if err != nil {
 				return errors.Wrap(err, "list notification subscriptions")
 			}
@@ -99,7 +99,7 @@ func (r *Commands) InitNotificationSubscriptionGet(parent *cobra.Command) *cobra
 		Short: "Get a notification subscription",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			subscription, err := r.API.GetNotificationSubscription(args[0])
+			subscription, err := r.API.GetNotificationSubscription(cmd.Context(), args[0])
 			if err != nil {
 				return errors.Wrap(err, "get notification subscription")
 			}
@@ -122,7 +122,7 @@ func (r *Commands) InitNotificationSubscriptionCreate(parent *cobra.Command) *co
 			if err != nil {
 				return err
 			}
-			subscription, err := r.API.CreateNotificationSubscription(req)
+			subscription, err := r.API.CreateNotificationSubscription(cmd.Context(), req)
 			if err != nil {
 				return errors.Wrap(err, "create notification subscription")
 			}
@@ -148,7 +148,7 @@ func (r *Commands) InitNotificationSubscriptionUpdate(parent *cobra.Command) *co
 			if err != nil {
 				return err
 			}
-			subscription, err := r.API.UpdateNotificationSubscription(args[0], req)
+			subscription, err := r.API.UpdateNotificationSubscription(cmd.Context(), args[0], req)
 			if err != nil {
 				return errors.Wrap(err, "update notification subscription")
 			}
@@ -169,7 +169,7 @@ func (r *Commands) InitNotificationSubscriptionRemove(parent *cobra.Command) *co
 		Short:   "Delete a notification subscription",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			if err := r.API.DeleteNotificationSubscription(args[0]); err != nil {
+			if err := r.API.DeleteNotificationSubscription(cmd.Context(), args[0]); err != nil {
 				return errors.Wrap(err, "delete notification subscription")
 			}
 			_, err := fmt.Fprintf(r.Writer, "Notification subscription %s deleted\n", args[0])
@@ -190,7 +190,7 @@ func (r *Commands) InitNotificationSubscriptionEvents(parent *cobra.Command) *co
 		Short: "List delivery events for a notification subscription",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.API.ListNotificationSubscriptionEvents(args[0])
+			resp, err := r.API.ListNotificationSubscriptionEvents(cmd.Context(), args[0])
 			if err != nil {
 				return errors.Wrap(err, "list notification subscription events")
 			}
@@ -223,7 +223,7 @@ func (r *Commands) InitNotificationEventList(parent *cobra.Command) *cobra.Comma
 					return errors.Wrap(err, "parse end-time")
 				}
 			}
-			resp, err := r.API.ListNotificationEvents(opts)
+			resp, err := r.API.ListNotificationEvents(cmd.Context(), opts)
 			if err != nil {
 				return errors.Wrap(err, "list notification events")
 			}
@@ -254,7 +254,7 @@ func (r *Commands) InitNotificationEventRetry(parent *cobra.Command) *cobra.Comm
 		Short: "Retry a notification event",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.API.RetryNotificationEvent(args[0])
+			resp, err := r.API.RetryNotificationEvent(cmd.Context(), args[0])
 			if err != nil {
 				return errors.Wrap(err, "retry notification event")
 			}
@@ -275,7 +275,7 @@ func (r *Commands) InitNotificationEventTypeList(parent *cobra.Command) *cobra.C
 		Aliases: []string{"list"},
 		Short:   "List notification event types",
 		RunE: func(cmd *cobra.Command, args []string) error {
-			resp, err := r.API.ListNotificationEventTypes(query, limit)
+			resp, err := r.API.ListNotificationEventTypes(cmd.Context(), query, limit)
 			if err != nil {
 				return errors.Wrap(err, "list notification event types")
 			}
@@ -299,7 +299,7 @@ func (r *Commands) InitNotificationEmailResendVerification(parent *cobra.Command
 			if strings.TrimSpace(email) == "" {
 				return errors.New("the --email flag is required")
 			}
-			resp, err := r.API.ResendNotificationVerification(api.ResendNotificationVerificationRequest{
+			resp, err := r.API.ResendNotificationVerification(cmd.Context(), api.ResendNotificationVerificationRequest{
 				EmailAddress: email,
 			})
 			if err != nil {
@@ -328,7 +328,7 @@ func (r *Commands) InitNotificationEmailVerify(parent *cobra.Command) *cobra.Com
 			if strings.TrimSpace(code) == "" {
 				return errors.New("the --code flag is required")
 			}
-			resp, err := r.API.VerifyNotificationEmail(api.VerifyNotificationEmailRequest{
+			resp, err := r.API.VerifyNotificationEmail(cmd.Context(), api.VerifyNotificationEmailRequest{
 				EmailAddress:     email,
 				VerificationCode: code,
 			})
@@ -358,7 +358,7 @@ func (r *Commands) InitNotificationWebhookTest(parent *cobra.Command) *cobra.Com
 			if err != nil {
 				return err
 			}
-			resp, err := r.API.TestNotificationWebhook(req)
+			resp, err := r.API.TestNotificationWebhook(cmd.Context(), req)
 			if err != nil {
 				return errors.Wrap(err, "test notification webhook")
 			}

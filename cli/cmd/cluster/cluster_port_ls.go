@@ -30,13 +30,13 @@ replicated cluster port ls CLUSTER_ID_OR_NAME --output wide`,
 	return cmd
 }
 
-func (r *Commands) clusterPortList(_ *cobra.Command, args []string) error {
-	clusterID, err := r.getClusterIDFromArg(args[0])
+func (r *Commands) clusterPortList(cmd *cobra.Command, args []string) error {
+	clusterID, err := r.getClusterIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
 
-	ports, err := r.API.ListClusterPorts(clusterID)
+	ports, err := r.API.ListClusterPorts(cmd.Context(), clusterID)
 	if err != nil {
 		return err
 	}

@@ -11,10 +11,10 @@ type GetClusterKubeconfigResponse struct {
 	Error      string `json:"error"`
 }
 
-func (c *Client) GetClusterKubeconfig(id string) ([]byte, error) {
+func (c *Client) GetClusterKubeconfig(ctx context.Context, id string) ([]byte, error) {
 	kubeconfig := GetClusterKubeconfigResponse{}
 
-	err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/cluster/%s/kubeconfig", id), http.StatusOK, nil, &kubeconfig)
+	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/cluster/%s/kubeconfig", id), http.StatusOK, nil, &kubeconfig)
 	if err != nil {
 		return nil, err
 	}

@@ -65,7 +65,7 @@ func (r *addOtherOptions) registryAddOther(cmd *cobra.Command, args []string) er
 
 	addRegistryRequest.SkipValidation, _ = cmd.Flags().GetBool("skip-validation")
 
-	registry, err := r.API.AddKOTSRegistry(addRegistryRequest)
+	registry, err := r.API.AddKOTSRegistry(cmd.Context(), addRegistryRequest)
 	if err != nil {
 		return errors.Wrap(err, "add registry")
 	}

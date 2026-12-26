@@ -19,11 +19,11 @@ func (r *Commands) InitChannelUpdate(parent *cobra.Command) {
 			if !r.HasApp() {
 				return fmt.Errorf("no app specified")
 			}
-			channel, err := r.API.GetChannelByName(r.AppID, args[0])
+			channel, err := r.API.GetChannelByName(cmd.Context(), r.AppID, args[0])
 			if err != nil {
 				return err
 			}
-			if err := r.API.UpdateSemanticVersioning(r.AppID, channel, enabled); err != nil {
+			if err := r.API.UpdateSemanticVersioning(cmd.Context(), r.AppID, channel, enabled); err != nil {
 				return err
 			}
 			if r.OutputFormat == "json" {

@@ -13,11 +13,7 @@ type GetClusterResponse struct {
 	Error   string         `json:"error"`
 }
 
-func (c *Client) GetCluster(id string) (*types.Cluster, error) {
-	return c.GetClusterContext(context.Background(), id)
-}
-
-func (c *Client) GetClusterContext(ctx context.Context, id string) (*types.Cluster, error) {
+func (c *Client) GetCluster(ctx context.Context, id string) (*types.Cluster, error) {
 	cluster := GetClusterResponse{}
 
 	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/cluster/%s", id), http.StatusOK, nil, &cluster)

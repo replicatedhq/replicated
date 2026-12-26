@@ -14,11 +14,11 @@ type RemoveClusterResponse struct {
 	Error string `json:"error"`
 }
 
-func (c *Client) RemoveCluster(id string) error {
+func (c *Client) RemoveCluster(ctx context.Context, id string) error {
 	resp := RemoveClusterResponse{}
 
 	url := fmt.Sprintf("/v3/cluster/%s", id)
-	err := c.DoJSON(context.TODO(), "DELETE", url, http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "DELETE", url, http.StatusOK, nil, &resp)
 	if err != nil {
 		return err
 	}

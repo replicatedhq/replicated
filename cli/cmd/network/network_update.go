@@ -1,6 +1,8 @@
 package network
 
 import (
+	"context"
+
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
@@ -63,7 +65,7 @@ replicated network update NETWORK_ID --policy airgap --collect-report
 }
 
 func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
-	if err := r.ensureUpdateNetworkIDArg(args); err != nil {
+	if err := r.ensureUpdateNetworkIDArg(cmd.Context(), args); err != nil {
 		return errors.Wrap(err, "must provide network id or name")
 	}
 
@@ -85,7 +87,7 @@ func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
 	}
 
 	// Update the network
-	network, err := r.API.UpdateNetwork(r.ID, opts)
+	network, err := r.API.UpdateNetwork(cmd.Context(), r.ID, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	}
@@ -96,15 +98,15 @@ func (r *updateOptions) updateNetwork(cmd *cobra.Command, args []string) error {
 	return print.Network(r.OutputFormat, r.Writer, network)
 }
 
-func (r *updateOptions) ensureUpdateNetworkIDArg(args []string) error {
+func (r *updateOptions) ensureUpdateNetworkIDArg(ctx context.Context, args []string) error {
 	if len(args) > 0 {
-		networkID, err := r.getNetworkIDFromArg(args[0])
+		networkID, err := r.getNetworkIDFromArg(ctx, args[0])
 		if err != nil {
 			return err
 		}
 		r.ID = networkID
 	} else if r.Name != "" {
-		networks, err := r.API.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(ctx, false, nil, nil)
 		if errors.Is(err, api.ErrForbidden) {
 			return cmdutil.MatrixError(err)
 		} else if err != nil {

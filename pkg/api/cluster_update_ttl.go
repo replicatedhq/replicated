@@ -21,18 +21,18 @@ type UpdateClusterTTLOpts struct {
 	TTL string
 }
 
-func (c *Client) UpdateClusterTTL(clusterID string, opts UpdateClusterTTLOpts) (*types.Cluster, error) {
+func (c *Client) UpdateClusterTTL(ctx context.Context, clusterID string, opts UpdateClusterTTLOpts) (*types.Cluster, error) {
 	req := UpdateClusterTTLRequest{
 		TTL: opts.TTL,
 	}
 
-	return c.doUpdateClusterTTLRequest(clusterID, req)
+	return c.doUpdateClusterTTLRequest(ctx, clusterID, req)
 }
 
-func (c *Client) doUpdateClusterTTLRequest(clusterID string, req UpdateClusterTTLRequest) (*types.Cluster, error) {
+func (c *Client) doUpdateClusterTTLRequest(ctx context.Context, clusterID string, req UpdateClusterTTLRequest) (*types.Cluster, error) {
 	resp := UpdateClusterTTLResponse{}
 	endpoint := fmt.Sprintf("/v3/cluster/%s/ttl", clusterID)
-	err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "PUT", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		return nil, err
 	}

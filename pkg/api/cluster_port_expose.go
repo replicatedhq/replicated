@@ -18,7 +18,7 @@ type ExposeClusterPortResponse struct {
 	Port *types.ClusterPort `json:"port"`
 }
 
-func (c *Client) ExposeClusterPort(clusterID string, portNumber int, protocols []string, isWildcard bool) (*types.ClusterPort, error) {
+func (c *Client) ExposeClusterPort(ctx context.Context, clusterID string, portNumber int, protocols []string, isWildcard bool) (*types.ClusterPort, error) {
 	req := ExportClusterPortRequest{
 		Port:       portNumber,
 		Protocols:  protocols,
@@ -26,7 +26,7 @@ func (c *Client) ExposeClusterPort(clusterID string, portNumber int, protocols [
 	}
 
 	resp := ExposeClusterPortResponse{}
-	err := c.DoJSON(context.TODO(), "POST", fmt.Sprintf("/v3/cluster/%s/port", clusterID), http.StatusCreated, req, &resp)
+	err := c.DoJSON(ctx, "POST", fmt.Sprintf("/v3/cluster/%s/port", clusterID), http.StatusCreated, req, &resp)
 	if err != nil {
 		return nil, err
 	}

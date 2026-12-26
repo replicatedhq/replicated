@@ -16,7 +16,7 @@ func Test_ListPolicies(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-list-policies-personal-token")
 
-		policies, err := client.ListPolicies()
+		policies, err := client.ListPolicies(t.Context())
 		assert.Nil(t, err)
 		assert.Len(t, policies, 1)
 		assert.Equal(t, "Admin", policies[0].Name)
@@ -62,12 +62,12 @@ func Test_GetPolicyByNameOrID(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-get-policy-personal-token")
 
-		policy, err := client.GetPolicyByNameOrID("Custom")
+		policy, err := client.GetPolicyByNameOrID(t.Context(), "Custom")
 		assert.Nil(t, err)
 		assert.Equal(t, "Custom", policy.Name)
 		assert.False(t, policy.ReadOnly)
 
-		_, err = client.GetPolicyByNameOrID("Does Not Exist")
+		_, err = client.GetPolicyByNameOrID(t.Context(), "Does Not Exist")
 		assert.Error(t, err)
 
 		return nil
@@ -110,7 +110,7 @@ func Test_CreatePolicy(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-create-policy-personal-token")
 
-		policy, err := client.CreatePolicy("New Policy", "A test policy", adminPolicyDefinition)
+		policy, err := client.CreatePolicy(t.Context(), "New Policy", "A test policy", adminPolicyDefinition)
 		assert.Nil(t, err)
 		assert.Equal(t, "New Policy", policy.Name)
 		assert.Equal(t, "A test policy", policy.Description)
@@ -159,8 +159,7 @@ func Test_UpdatePolicy(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-update-policy-personal-token")
 
-		policy, err := client.UpdatePolicy(
-			"replicated-cli-update-policy-id",
+		policy, err := client.UpdatePolicy(t.Context(), "replicated-cli-update-policy-id",
 			"Renamed Policy",
 			"Updated description",
 			adminPolicyDefinition,
@@ -212,7 +211,7 @@ func Test_DeletePolicy(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "replicated-cli-delete-policy-personal-token")
 
-		err := client.DeletePolicy("replicated-cli-delete-policy-id")
+		err := client.DeletePolicy(t.Context(), "replicated-cli-delete-policy-id")
 		assert.Nil(t, err)
 
 		return nil

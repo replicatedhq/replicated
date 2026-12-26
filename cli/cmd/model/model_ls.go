@@ -24,7 +24,7 @@ func (r *Commands) InitModelList(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *Commands) listModels(cmd *cobra.Command, args []string) error {
-	models, err := r.API.ListModels()
+	models, err := r.API.ListModels(cmd.Context())
 	if err != nil {
 		return err
 	}

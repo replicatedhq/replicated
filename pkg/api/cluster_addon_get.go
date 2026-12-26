@@ -11,10 +11,10 @@ type GetClusterAddonResponse struct {
 	Addon *types.ClusterAddon `json:"addon"`
 }
 
-func (c *Client) GetClusterAddonContext(ctx context.Context, clusterID, id string) (*types.ClusterAddon, error) {
+func (c *Client) GetClusterAddon(ctx context.Context, clusterID, id string) (*types.ClusterAddon, error) {
 	resp := GetClusterAddonResponse{}
 
-	addons, err := c.ListClusterAddonsContext(ctx, clusterID)
+	addons, err := c.ListClusterAddons(ctx, clusterID)
 	if err != nil {
 		return nil, fmt.Errorf("list cluster addons: %w", err)
 	}

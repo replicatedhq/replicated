@@ -52,7 +52,7 @@ replicated enterprise-portal user ls --app myapp --include-invites --output tabl
 }
 
 func (r *Commands) enterprisePortalUserLs(cmd *cobra.Command, appID string, opts listEnterprisePortalUsersOpts) error {
-	users, err := r.API.ListEnterprisePortalUsers(appID, opts.includeInvites)
+	users, err := r.API.ListEnterprisePortalUsers(cmd.Context(), appID, opts.includeInvites)
 	if err != nil {
 		return err
 	}

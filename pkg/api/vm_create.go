@@ -70,7 +70,7 @@ type VMValidationError struct {
 	SupportedDistributions []*types.VMVersion `json:"supported_distributions"`
 }
 
-func (c *Client) CreateVM(opts CreateVMOpts) ([]*types.VM, *CreateVMErrorError, error) {
+func (c *Client) CreateVM(ctx context.Context, opts CreateVMOpts) ([]*types.VM, *CreateVMErrorError, error) {
 	req := CreateVMRequest{
 		Name:          opts.Name,
 		Distribution:  opts.Distribution,
@@ -88,15 +88,15 @@ func (c *Client) CreateVM(opts CreateVMOpts) ([]*types.VM, *CreateVMErrorError, 
 	}
 
 	if opts.DryRun {
-		return c.doCreateVMDryRunRequest(req)
+		return c.doCreateVMDryRunRequest(ctx, req)
 	}
-	return c.doCreateVMRequest(req)
+	return c.doCreateVMRequest(ctx, req)
 }
 
-func (c *Client) doCreateVMRequest(req CreateVMRequest) ([]*types.VM, *CreateVMErrorError, error) {
+func (c *Client) doCreateVMRequest(ctx context.Context, req CreateVMRequest) ([]*types.VM, *CreateVMErrorError, error) {
 	resp := CreateVMResponse{}
 	endpoint := "/v3/vm"
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusCreated, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusCreated, req, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
@@ -117,10 +117,10 @@ func (c *Client) doCreateVMRequest(req CreateVMRequest) ([]*types.VM, *CreateVME
 	return resp.VMs, nil, nil
 }
 
-func (c *Client) doCreateVMDryRunRequest(req CreateVMRequest) ([]*types.VM, *CreateVMErrorError, error) {
+func (c *Client) doCreateVMDryRunRequest(ctx context.Context, req CreateVMRequest) ([]*types.VM, *CreateVMErrorError, error) {
 	resp := CreateVMDryRunResponse{}
 	endpoint := "/v3/vm?dry-run=true"
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		return nil, nil, err
 	}

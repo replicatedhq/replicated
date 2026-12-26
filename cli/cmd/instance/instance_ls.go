@@ -48,7 +48,7 @@ func (r *lsOptions) listInstances(cmd *cobra.Command, _ []string) (err error) {
 		return errors.Errorf("missing or invalid parameters: customer")
 	}
 
-	customer, err := r.API.GetCustomerByNameOrId(r.AppID, r.Customer)
+	customer, err := r.API.GetCustomerByNameOrId(cmd.Context(), r.AppID, r.Customer)
 	if err != nil {
 		return errors.Wrapf(err, "get customer %q", r.Customer)
 	}

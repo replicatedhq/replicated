@@ -1,6 +1,7 @@
 package policy
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -27,7 +28,7 @@ func (r *Commands) InitPolicyGet(parent *cobra.Command) *cobra.Command {
   replicated policy get "My Policy" --output json`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
-			return r.policyGet(args[0], outputFile)
+			return r.policyGet(cmd.Context(), args[0], outputFile)
 		},
 		SilenceUsage: true,
 	}
@@ -37,8 +38,8 @@ func (r *Commands) InitPolicyGet(parent *cobra.Command) *cobra.Command {
 	return cmd
 }
 
-func (r *Commands) policyGet(nameOrID, outputFile string) error {
-	policy, err := r.API.GetPolicyByNameOrID(nameOrID)
+func (r *Commands) policyGet(ctx context.Context, nameOrID, outputFile string) error {
+	policy, err := r.API.GetPolicyByNameOrID(ctx, nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
 	}

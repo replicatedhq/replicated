@@ -33,8 +33,8 @@ func (c *Commands) InitCollectionAddModel(parent *cobra.Command) *cobra.Command 
 	return cmd
 }
 
-func (r *collectionAddmodelOptions) addModelToCollection(_ *cobra.Command, args []string) error {
-	err := r.API.UpdateModelsInCollection(r.CollectionID, []string{r.Name}, nil)
+func (r *collectionAddmodelOptions) addModelToCollection(cmd *cobra.Command, args []string) error {
+	err := r.API.UpdateModelsInCollection(cmd.Context(), r.CollectionID, []string{r.Name}, nil)
 	if err != nil {
 		return errors.Wrap(err, "list model collections")
 	}

@@ -53,7 +53,7 @@ func (r *updateTTLOptions) updateVMTTL(cmd *cobra.Command, args []string) error 
 	opts := api.UpdateVMTTLOpts{
 		TTL: r.TTL,
 	}
-	vm, err := r.API.UpdateVMTTL(targetID, opts)
+	vm, err := r.API.UpdateVMTTL(cmd.Context(), targetID, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

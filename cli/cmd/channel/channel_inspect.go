@@ -20,7 +20,7 @@ func (r *Commands) InitChannelInspect(parent *cobra.Command) {
 	cmd.RunE = r.channelInspect
 }
 
-func (r *Commands) channelInspect(_ *cobra.Command, args []string) error {
+func (r *Commands) channelInspect(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
 		return errors.New("no app specified")
 	}
@@ -30,7 +30,7 @@ func (r *Commands) channelInspect(_ *cobra.Command, args []string) error {
 	}
 
 	channelNameOrID := args[0]
-	appChan, err := r.API.GetChannelByName(r.AppID, channelNameOrID)
+	appChan, err := r.API.GetChannelByName(cmd.Context(), r.AppID, channelNameOrID)
 	if err != nil {
 		return err
 	}

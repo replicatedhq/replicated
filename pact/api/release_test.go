@@ -16,13 +16,13 @@ func Test_CreateGetRelease(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-kots-release-token")
 
-		releaseInfo, err := client.CreateRelease("replicated-cli-kots-release-app", testMultiYAML)
+		releaseInfo, err := client.CreateRelease(t.Context(), "replicated-cli-kots-release-app", testMultiYAML)
 		assert.NoError(t, err)
 
 		assert.Equal(t, "replicated-cli-kots-release-app", releaseInfo.AppID)
 		assert.Equal(t, int64(1), releaseInfo.Sequence)
 
-		_, err = client.GetRelease("replicated-cli-kots-release-app", 1)
+		_, err = client.GetRelease(t.Context(), "replicated-cli-kots-release-app", 1)
 		assert.NoError(t, err)
 
 		return nil
@@ -85,7 +85,7 @@ func Test_ListReleases(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-list-releases-token")
 
-		releases, err := client.ListReleases("replicated-cli-list-releases-app", 0, 0)
+		releases, err := client.ListReleases(t.Context(), "replicated-cli-list-releases-app", 0, 0)
 		assert.NoError(t, err)
 
 		assert.Len(t, releases, 2)
@@ -158,7 +158,7 @@ func Test_UpdateRelease(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-update-release-token")
 
-		err = client.UpdateRelease("replicated-cli-update-release-app", 1, testMultiYAML)
+		err = client.UpdateRelease(t.Context(), "replicated-cli-update-release-app", 1, testMultiYAML)
 		assert.NoError(t, err)
 
 		return nil
@@ -193,7 +193,7 @@ func Test_PromoteRelease(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-promote-release-token")
 
-		_, err = client.PromoteRelease("replicated-cli-promote-release-app", types.PromoteReleaseOptions{
+		_, err = client.PromoteRelease(t.Context(), "replicated-cli-promote-release-app", types.PromoteReleaseOptions{
 			Sequence:   1,
 			Label:      "v0.0.1",
 			Notes:      "releasenotes",

@@ -24,7 +24,7 @@ func TestCreateNetworkIncludesPolicy(t *testing.T) {
 
 	client := New(server.URL, "fake-api-key")
 
-	_, ve, err := client.CreateNetwork(CreateNetworkOpts{
+	_, ve, err := client.CreateNetwork(t.Context(), CreateNetworkOpts{
 		Name:   "test-network",
 		TTL:    "1h",
 		Policy: "airgap",
@@ -51,7 +51,7 @@ func TestCreateVMIncludesNetworkPolicy(t *testing.T) {
 
 	client := New(server.URL, "fake-api-key")
 
-	_, ve, err := client.CreateVM(CreateVMOpts{
+	_, ve, err := client.CreateVM(t.Context(), CreateVMOpts{
 		Name:          "test-vm",
 		Distribution:  "ubuntu",
 		Version:       "22.04",
@@ -81,7 +81,7 @@ func TestCreateClusterIncludesNetworkPolicy(t *testing.T) {
 
 	client := New(server.URL, "fake-api-key")
 
-	_, ve, err := client.CreateCluster(CreateClusterOpts{
+	_, ve, err := client.CreateCluster(t.Context(), CreateClusterOpts{
 		Name:                   "test-cluster",
 		KubernetesDistribution: "k3s",
 		KubernetesVersion:      "1.31",
@@ -108,7 +108,7 @@ func TestCreateClusterDryRunReturnsValidationErrorWithoutMessage(t *testing.T) {
 
 	client := New(server.URL, "fake-api-key")
 
-	cluster, ve, err := client.CreateCluster(CreateClusterOpts{DryRun: true})
+	cluster, ve, err := client.CreateCluster(t.Context(), CreateClusterOpts{DryRun: true})
 	require.NoError(t, err)
 	require.Nil(t, cluster)
 	require.NotNil(t, ve)
@@ -130,7 +130,7 @@ func TestCreateVMDryRunReturnsValidationErrorWithoutMessage(t *testing.T) {
 
 	client := New(server.URL, "fake-api-key")
 
-	vms, ve, err := client.CreateVM(CreateVMOpts{DryRun: true})
+	vms, ve, err := client.CreateVM(t.Context(), CreateVMOpts{DryRun: true})
 	require.NoError(t, err)
 	require.Nil(t, vms)
 	require.NotNil(t, ve)

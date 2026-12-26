@@ -41,7 +41,7 @@ type CreateNetworkErrorError struct {
 	Message string `json:"message"`
 }
 
-func (c *Client) CreateNetwork(opts CreateNetworkOpts) (*types.Network, *CreateNetworkErrorError, error) {
+func (c *Client) CreateNetwork(ctx context.Context, opts CreateNetworkOpts) (*types.Network, *CreateNetworkErrorError, error) {
 	req := CreateNetworkRequest{
 		Name:   opts.Name,
 		TTL:    opts.TTL,
@@ -49,15 +49,15 @@ func (c *Client) CreateNetwork(opts CreateNetworkOpts) (*types.Network, *CreateN
 	}
 
 	if opts.DryRun {
-		return c.doCreateNetworkDryRunRequest(req)
+		return c.doCreateNetworkDryRunRequest(ctx, req)
 	}
-	return c.doCreateNetworkRequest(req)
+	return c.doCreateNetworkRequest(ctx, req)
 }
 
-func (c *Client) doCreateNetworkRequest(req CreateNetworkRequest) (*types.Network, *CreateNetworkErrorError, error) {
+func (c *Client) doCreateNetworkRequest(ctx context.Context, req CreateNetworkRequest) (*types.Network, *CreateNetworkErrorError, error) {
 	resp := CreateNetworkResponse{}
 	endpoint := "/v3/network"
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusCreated, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusCreated, req, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
@@ -78,10 +78,10 @@ func (c *Client) doCreateNetworkRequest(req CreateNetworkRequest) (*types.Networ
 	return resp.Network, nil, nil
 }
 
-func (c *Client) doCreateNetworkDryRunRequest(req CreateNetworkRequest) (*types.Network, *CreateNetworkErrorError, error) {
+func (c *Client) doCreateNetworkDryRunRequest(ctx context.Context, req CreateNetworkRequest) (*types.Network, *CreateNetworkErrorError, error) {
 	resp := CreateNetworkDryRunResponse{}
 	endpoint := "/v3/network?dry-run=true"
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		return nil, nil, err
 	}

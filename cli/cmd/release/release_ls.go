@@ -56,14 +56,14 @@ func (r *Commands) releaseList(cmd *cobra.Command, limit int, page int, pageSize
 	var releases []types.ReleaseInfo
 	var err error
 	if q := cmdutil.ReadListOptions(cmd); q.Local() {
-		releases, err = r.API.ListReleases(r.AppID, 0, 0)
+		releases, err = r.API.ListReleases(cmd.Context(), r.AppID, 0, 0)
 		if err == nil {
 			releases = cmdutil.ListRows(q, releases, func(x types.ReleaseInfo) cmdutil.ListKey { return cmdutil.ListKey{Sequence: x.Sequence} })
 		}
 	} else if (cmd.Flags().Changed("page") || cmd.Flags().Changed("page-size")) && limit == 0 {
-		releases, err = r.API.ListReleasesPaged(r.AppID, page, pageSize)
+		releases, err = r.API.ListReleasesPaged(cmd.Context(), r.AppID, page, pageSize)
 	} else {
-		releases, err = r.API.ListReleases(r.AppID, limit, pageSize)
+		releases, err = r.API.ListReleases(cmd.Context(), r.AppID, limit, pageSize)
 	}
 	if err != nil {
 		return err

@@ -28,7 +28,7 @@ func (r *Commands) installerList(cmd *cobra.Command, _ []string) error {
 		return errors.New("no app specified")
 	}
 
-	installers, err := r.API.ListInstallers(r.AppID)
+	installers, err := r.API.ListInstallers(cmd.Context(), r.AppID)
 	if err != nil {
 		return err
 	}

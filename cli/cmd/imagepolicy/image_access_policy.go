@@ -124,7 +124,7 @@ func (r *Commands) getCustomerImageAccessPolicy(cmd *cobra.Command, selector str
 	if !r.HasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
-	resolved, err := r.ResolveCustomer(r.API, selector, false)
+	resolved, err := r.ResolveCustomer(cmd.Context(), r.API, selector, false)
 	if err != nil {
 		return err
 	}
@@ -183,7 +183,7 @@ func (r *Commands) setCustomerImageAccessPolicy(cmd *cobra.Command, selector, fi
 	if !r.HasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
-	resolved, err := r.ResolveCustomer(r.API, selector, false)
+	resolved, err := r.ResolveCustomer(cmd.Context(), r.API, selector, false)
 	if err != nil {
 		return err
 	}
@@ -219,7 +219,7 @@ func (r *Commands) clearCustomerImageAccessPolicy(cmd *cobra.Command, selector s
 	if !r.HasApp() {
 		return fmt.Errorf("specify a Replicated app with --app")
 	}
-	resolved, err := r.ResolveCustomer(r.API, selector, false)
+	resolved, err := r.ResolveCustomer(cmd.Context(), r.API, selector, false)
 	if err != nil {
 		return err
 	}

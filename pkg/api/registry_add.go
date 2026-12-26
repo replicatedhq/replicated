@@ -22,9 +22,9 @@ type AddKOTSRegistryResponse struct {
 	Registry *types.Registry `json:"external_registry"`
 }
 
-func (c *Client) AddKOTSRegistry(reqBody AddKOTSRegistryRequest) (*types.Registry, error) {
+func (c *Client) AddKOTSRegistry(ctx context.Context, reqBody AddKOTSRegistryRequest) (*types.Registry, error) {
 	registry := AddKOTSRegistryResponse{}
-	err := c.DoJSON(context.TODO(), "POST", "/v3/external_registry", http.StatusCreated, reqBody, &registry)
+	err := c.DoJSON(ctx, "POST", "/v3/external_registry", http.StatusCreated, reqBody, &registry)
 	if err != nil {
 		return nil, err
 	}

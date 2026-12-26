@@ -69,13 +69,13 @@ func (d *Downloader) downloadExact(ctx context.Context, name, version string) er
 
 	switch name {
 	case ToolHelm:
-		archiveData, checksumURL, err = d.downloadHelmArchive(version)
+		archiveData, checksumURL, err = d.downloadHelmArchive(ctx, version)
 	case ToolPreflight:
-		archiveData, checksumURL, checksumFilename, err = d.downloadPreflightArchive(version)
+		archiveData, checksumURL, checksumFilename, err = d.downloadPreflightArchive(ctx, version)
 	case ToolSupportBundle:
-		archiveData, checksumURL, checksumFilename, err = d.downloadSupportBundleArchive(version)
+		archiveData, checksumURL, checksumFilename, err = d.downloadSupportBundleArchive(ctx, version)
 	case ToolEmbeddedCluster:
-		archiveData, err = d.downloadECArchive(version)
+		archiveData, err = d.downloadECArchive(ctx, version)
 	default:
 		return fmt.Errorf("unknown tool: %s", name)
 	}
@@ -87,11 +87,11 @@ func (d *Downloader) downloadExact(ctx context.Context, name, version string) er
 	// Verify checksum
 	switch name {
 	case ToolHelm:
-		if err := VerifyHelmChecksum(archiveData, checksumURL); err != nil {
+		if err := VerifyHelmChecksum(ctx, archiveData, checksumURL); err != nil {
 			return fmt.Errorf("checksum verification failed: %w", err)
 		}
 	case ToolPreflight, ToolSupportBundle:
-		if err := VerifyTroubleshootChecksum(archiveData, version, checksumFilename); err != nil {
+		if err := VerifyTroubleshootChecksum(ctx, archiveData, version, checksumFilename); err != nil {
 			return fmt.Errorf("checksum verification failed: %w", err)
 		}
 	case ToolEmbeddedCluster:
@@ -160,11 +160,11 @@ type replicatedPingResponse struct {
 }
 
 // getLatestStableVersion fetches the latest version from replicated.app/ping
-func getLatestStableVersion(toolName string) (string, error) {
+func getLatestStableVersion(ctx context.Context, toolName string) (string, error) {
 	url := "https://replicated.app/ping"
 
 	client := &http.Client{Timeout: 10 * time.Second}
-	resp, err := client.Get(url)
+	resp, err := getWithContext(ctx, client, url)
 	if err != nil {
 		return "", fmt.Errorf("fetching versions from replicated.app: %w", err)
 	}
@@ -215,11 +215,14 @@ func (d *Downloader) DownloadWithFallback(ctx context.Context, name, version str
 		return version, nil
 	}
 
+	if ctx.Err() != nil {
+		return "", ctx.Err()
+	}
 	// If requested version failed, try latest stable
 	fmt.Printf("⚠️  Version %s failed: %v\n", version, err)
 	fmt.Printf("Attempting to download latest stable version...\n")
 
-	latestVersion, err := getLatestStableVersion(name)
+	latestVersion, err := getLatestStableVersion(ctx, name)
 	if err != nil {
 		return "", fmt.Errorf("could not get latest version: %w", err)
 	}
@@ -235,19 +238,23 @@ func (d *Downloader) DownloadWithFallback(ctx context.Context, name, version str
 }
 
 // downloadWithRetry downloads a URL with retry logic and exponential backoff
-func (d *Downloader) downloadWithRetry(url string) ([]byte, error) {
+func (d *Downloader) downloadWithRetry(ctx context.Context, url string) ([]byte, error) {
 	var lastErr error
 	backoff := initialBackoff
 
 	for attempt := 0; attempt < maxRetries; attempt++ {
 		if attempt > 0 {
 			fmt.Printf("  Retry %d/%d after %v...\n", attempt, maxRetries-1, backoff)
-			time.Sleep(backoff)
+			select {
+			case <-ctx.Done():
+				return nil, ctx.Err()
+			case <-time.After(backoff):
+			}
 			backoff *= 2 // Exponential backoff
 		}
 
 		// Attempt download
-		resp, err := d.httpClient.Get(url)
+		resp, err := getWithContext(ctx, d.httpClient, url)
 		if err != nil {
 			lastErr = fmt.Errorf("downloading: %w", err)
 			continue // Retry
@@ -277,7 +284,7 @@ func (d *Downloader) downloadWithRetry(url string) ([]byte, error) {
 }
 
 // downloadHelmArchive downloads the helm archive and returns archive data + checksum URL
-func (d *Downloader) downloadHelmArchive(version string) ([]byte, string, error) {
+func (d *Downloader) downloadHelmArchive(ctx context.Context, version string) ([]byte, string, error) {
 	platformOS := runtime.GOOS
 	platformArch := runtime.GOARCH
 
@@ -289,7 +296,7 @@ func (d *Downloader) downloadHelmArchive(version string) ([]byte, string, error)
 	}
 
 	// Download archive with retry
-	data, err := d.downloadWithRetry(url)
+	data, err := d.downloadWithRetry(ctx, url)
 	if err != nil {
 		return nil, "", err
 	}
@@ -299,7 +306,7 @@ func (d *Downloader) downloadHelmArchive(version string) ([]byte, string, error)
 }
 
 // downloadPreflightArchive downloads the preflight archive
-func (d *Downloader) downloadPreflightArchive(version string) ([]byte, string, string, error) {
+func (d *Downloader) downloadPreflightArchive(ctx context.Context, version string) ([]byte, string, string, error) {
 	platformOS := runtime.GOOS
 	platformArch := runtime.GOARCH
 
@@ -317,7 +324,7 @@ func (d *Downloader) downloadPreflightArchive(version string) ([]byte, string, s
 	url := fmt.Sprintf("https://github.com/replicatedhq/troubleshoot/releases/download/v%s/%s", version, filename)
 
 	// Download archive with retry
-	data, err := d.downloadWithRetry(url)
+	data, err := d.downloadWithRetry(ctx, url)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -329,7 +336,7 @@ func (d *Downloader) downloadPreflightArchive(version string) ([]byte, string, s
 }
 
 // downloadSupportBundleArchive downloads the support-bundle archive
-func (d *Downloader) downloadSupportBundleArchive(version string) ([]byte, string, string, error) {
+func (d *Downloader) downloadSupportBundleArchive(ctx context.Context, version string) ([]byte, string, string, error) {
 	platformOS := runtime.GOOS
 	platformArch := runtime.GOARCH
 
@@ -347,7 +354,7 @@ func (d *Downloader) downloadSupportBundleArchive(version string) ([]byte, strin
 	url := fmt.Sprintf("https://github.com/replicatedhq/troubleshoot/releases/download/v%s/%s", version, filename)
 
 	// Download archive with retry
-	data, err := d.downloadWithRetry(url)
+	data, err := d.downloadWithRetry(ctx, url)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -360,12 +367,12 @@ func (d *Downloader) downloadSupportBundleArchive(version string) ([]byte, strin
 
 // downloadECArchive downloads the embedded-cluster CLI archive from S3.
 // URL pattern: https://tf-embedded-cluster-binaries.s3.us-east-1.amazonaws.com/releases/{version}-{os}.tgz
-func (d *Downloader) downloadECArchive(version string) ([]byte, error) {
+func (d *Downloader) downloadECArchive(ctx context.Context, version string) ([]byte, error) {
 	archiveName := ecArchiveName(version)
 
 	url := fmt.Sprintf("https://tf-embedded-cluster-binaries.s3.us-east-1.amazonaws.com/releases/%s", archiveName)
 
-	data, err := d.downloadWithRetry(url)
+	data, err := d.downloadWithRetry(ctx, url)
 	if err != nil {
 		return nil, err
 	}
@@ -441,4 +448,12 @@ func extractFromTarGz(archiveData []byte, fileInArchive string) ([]byte, error) 
 	}
 
 	return nil, fmt.Errorf("file %q not found in archive", fileInArchive)
+}
+
+func getWithContext(ctx context.Context, client *http.Client, url string) (*http.Response, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	if err != nil {
+		return nil, err
+	}
+	return client.Do(req)
 }

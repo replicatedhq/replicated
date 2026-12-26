@@ -138,7 +138,7 @@ func main() {
 		log.Fatal(err)
 	}
 
-	channels, err := client.ListChannels(app.ID, "")
+	channels, err := client.ListChannels(context.Background(), app.ID, "")
 	if err != nil {
 		log.Fatal(err)
 	}

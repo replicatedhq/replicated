@@ -13,11 +13,7 @@ type GetNetworkResponse struct {
 	Error   string         `json:"error"`
 }
 
-func (c *Client) GetNetwork(id string) (*types.Network, error) {
-	return c.GetNetworkContext(context.Background(), id)
-}
-
-func (c *Client) GetNetworkContext(ctx context.Context, id string) (*types.Network, error) {
+func (c *Client) GetNetwork(ctx context.Context, id string) (*types.Network, error) {
 	network := GetNetworkResponse{}
 
 	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/network/%s", id), http.StatusOK, nil, &network)

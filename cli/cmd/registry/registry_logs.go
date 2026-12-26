@@ -21,13 +21,13 @@ func (r *Commands) InitRegistryLogs(parent *cobra.Command) *cobra.Command {
 	return cmd
 }
 
-func (r *Commands) logsRegistry(_ *cobra.Command, args []string) error {
+func (r *Commands) logsRegistry(cmd *cobra.Command, args []string) error {
 	if len(args) != 1 {
 		return errors.New("missing endpoint")
 	}
 	hostname := args[0]
 
-	logs, err := r.API.LogsRegistry(hostname)
+	logs, err := r.API.LogsRegistry(cmd.Context(), hostname)
 	if err != nil {
 		return errors.Wrap(err, "registry logs")
 	}

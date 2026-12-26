@@ -44,7 +44,7 @@ func (r *updateTTLOptions) updateClusterTTL(cmd *cobra.Command, args []string) e
 	opts := api.UpdateClusterTTLOpts{
 		TTL: r.TTL,
 	}
-	cl, err := r.API.UpdateClusterTTL(targetID, opts)
+	cl, err := r.API.UpdateClusterTTL(cmd.Context(), targetID, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

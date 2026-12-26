@@ -18,7 +18,7 @@ type ListClustersResponse struct {
 	TotalClusters int              `json:"totalClusters"`
 }
 
-func (c *Client) ListClusters(includeTerminated bool, startTime *time.Time, endTime *time.Time) ([]*types.Cluster, error) {
+func (c *Client) ListClusters(ctx context.Context, includeTerminated bool, startTime *time.Time, endTime *time.Time) ([]*types.Cluster, error) {
 	allClusters := []*types.Cluster{}
 	page := 0
 	for {
@@ -34,7 +34,7 @@ func (c *Client) ListClusters(includeTerminated bool, startTime *time.Time, endT
 		v.Set("currentPage", strconv.Itoa(page))
 		v.Set("show-terminated", strconv.FormatBool(includeTerminated))
 		url := fmt.Sprintf("/v3/clusters?%s", v.Encode())
-		err := c.DoJSON(context.TODO(), "GET", url, http.StatusOK, nil, &clusters)
+		err := c.DoJSON(ctx, "GET", url, http.StatusOK, nil, &clusters)
 		if err != nil {
 			return nil, errors.Wrapf(err, "list clusters page %d", page)
 		}

@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -38,7 +39,7 @@ func (r *Commands) completeClusterIDs(cmd *cobra.Command, args []string, toCompl
 	}
 
 	var clusterIDs []string
-	clusters, err := r.API.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -56,7 +57,7 @@ func (r *Commands) completeClusterNames(cmd *cobra.Command, args []string, toCom
 	}
 
 	var clusterNames []string
-	clusters, err := r.API.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -74,7 +75,7 @@ func (r *Commands) completeClusterDistributions(cmd *cobra.Command, args []strin
 	}
 
 	var distributions []string
-	clusterVersions, err := r.API.ListClusterVersions()
+	clusterVersions, err := r.API.ListClusterVersions(cmd.Context())
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -92,7 +93,7 @@ func (r *Commands) completeClusterVersions(cmd *cobra.Command, args []string, to
 	}
 
 	var versions []string
-	clusterVersions, err := r.API.ListClusterVersions()
+	clusterVersions, err := r.API.ListClusterVersions(cmd.Context())
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -112,7 +113,7 @@ func (r *Commands) completeClusterInstanceTypes(cmd *cobra.Command, args []strin
 	}
 
 	var instanceTypes []string
-	clusterVersions, err := r.API.ListClusterVersions()
+	clusterVersions, err := r.API.ListClusterVersions(cmd.Context())
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -132,7 +133,7 @@ func (r *Commands) completeClusterIDsAndNames(cmd *cobra.Command, args []string,
 	}
 
 	var completions []string
-	clusters, err := r.API.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -146,8 +147,8 @@ func (r *Commands) completeClusterIDsAndNames(cmd *cobra.Command, args []string,
 	return completions, cobra.ShellCompDirectiveNoFileComp
 }
 
-func (r *Commands) getClusterIDFromArg(arg string) (string, error) {
-	_, err := r.API.GetCluster(arg)
+func (r *Commands) getClusterIDFromArg(ctx context.Context, arg string) (string, error) {
+	_, err := r.API.GetCluster(ctx, arg)
 	if err == nil {
 		return arg, nil
 	}
@@ -156,7 +157,7 @@ func (r *Commands) getClusterIDFromArg(arg string) (string, error) {
 		return "", errors.Wrap(err, "get cluster")
 	}
 
-	clusters, err := r.API.ListClusters(false, nil, nil)
+	clusters, err := r.API.ListClusters(ctx, false, nil, nil)
 	if errors.Is(err, api.ErrForbidden) {
 		return "", cmdutil.MatrixError(err)
 	} else if err != nil {

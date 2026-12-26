@@ -1,6 +1,7 @@
 package release
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"strings"
@@ -65,7 +66,7 @@ func (r *imageLsOptions) releaseImageLS(cmd *cobra.Command, args []string) error
 	}
 
 	// Get the channel to find its current release
-	channel, err := r.API.GetChannelByName(r.AppID, r.Channel)
+	channel, err := r.API.GetChannelByName(cmd.Context(), r.AppID, r.Channel)
 	if err != nil {
 		return fmt.Errorf("failed to get channel: %w", err)
 	}
@@ -76,7 +77,7 @@ func (r *imageLsOptions) releaseImageLS(cmd *cobra.Command, args []string) error
 	if r.Version != "" {
 		// For specific versions, try the server-side versionLabel filter first.
 		// This avoids downloading every page of a large channel history.
-		targetRelease, err = r.findReleaseByVersion(channel.ID, r.Version)
+		targetRelease, err = r.findReleaseByVersion(cmd.Context(), channel.ID, r.Version)
 		if err != nil {
 			return err
 		}
@@ -84,7 +85,7 @@ func (r *imageLsOptions) releaseImageLS(cmd *cobra.Command, args []string) error
 		// Get proxy domain for version-specific releases
 		proxyDomain = targetRelease.ProxyRegistryDomain
 		if proxyDomain == "" {
-			customHostnames, err := r.API.GetCustomHostnames(r.AppID, channel.ID)
+			customHostnames, err := r.API.GetCustomHostnames(cmd.Context(), r.AppID, channel.ID)
 			if err == nil && customHostnames.Proxy.Hostname != "" {
 				proxyDomain = customHostnames.Proxy.Hostname
 			}
@@ -94,7 +95,7 @@ func (r *imageLsOptions) releaseImageLS(cmd *cobra.Command, args []string) error
 			}
 			// If no explicit proxy domain is configured, fall back to default custom hostname
 			if proxyDomain == "" {
-				defaultProxy, err := r.API.GetDefaultProxyHostname(r.AppID)
+				defaultProxy, err := r.API.GetDefaultProxyHostname(cmd.Context(), r.AppID)
 				if err == nil && defaultProxy != "" {
 					proxyDomain = defaultProxy
 				} else {
@@ -106,7 +107,7 @@ func (r *imageLsOptions) releaseImageLS(cmd *cobra.Command, args []string) error
 	} else {
 		// For current release, use optimized method that tries to avoid extra API call
 		var err error
-		targetRelease, proxyDomain, err = r.API.GetCurrentChannelRelease(r.AppID, channel.ID, r.IncludeInstallerImages)
+		targetRelease, proxyDomain, err = r.API.GetCurrentChannelRelease(cmd.Context(), r.AppID, channel.ID, r.IncludeInstallerImages)
 		if err != nil {
 			return fmt.Errorf("failed to get current channel release: %w", err)
 		}
@@ -180,8 +181,8 @@ func cleanImageName(image string, proxyRegistryDomain string) string {
 // findReleaseByVersion returns the channel release matching the requested version.
 // ListChannelReleasesByVersion uses a server-side versionLabel filter and returns
 // matching releases sorted by channel sequence, so the first result is the target.
-func (r *imageLsOptions) findReleaseByVersion(channelID string, version string) (*types.ChannelRelease, error) {
-	releases, err := r.API.ListChannelReleasesByVersion(r.AppID, channelID, version, r.IncludeInstallerImages)
+func (r *imageLsOptions) findReleaseByVersion(ctx context.Context, channelID string, version string) (*types.ChannelRelease, error) {
+	releases, err := r.API.ListChannelReleasesByVersion(ctx, r.AppID, channelID, version, r.IncludeInstallerImages)
 	if err != nil {
 		return nil, fmt.Errorf("failed to list channel releases: %w", err)
 	}

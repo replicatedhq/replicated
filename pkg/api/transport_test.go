@@ -225,8 +225,25 @@ func TestVendorRequestsUseConfiguredOriginAndAuthorization(t *testing.T) {
 	require.NoError(t, err)
 	_, err = client.DoJSONWithoutUnmarshal(t.Context(), http.MethodGet, "/v3/apps", "")
 	require.NoError(t, err)
-	_, err = client.GetVM("xyz")
+	_, err = client.GetVM(t.Context(), "xyz")
 	require.NoError(t, err)
+}
+
+func TestCommandRequestCancellation(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusServiceUnavailable)
+	}))
+	defer server.Close()
+	c := New(server.URL, "token")
+	c.LinterOrigin = server.URL
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	_, err := c.GetVM(ctx, "vm")
+	require.ErrorIs(t, err, context.Canceled)
+	_, err = c.LintRelease(ctx, nil, false, "application/yaml")
+	require.ErrorIs(t, err, context.Canceled)
+	_, err = c.LintRelease(t.Context(), nil, false, "application/yaml")
+	require.ErrorContains(t, err, "503")
 }
 
 func TestRegistryRequestsKeepCredentialsScopedToOrigin(t *testing.T) {
@@ -244,7 +261,7 @@ func TestRegistryRequestsKeepCredentialsScopedToOrigin(t *testing.T) {
 	}
 	a, b := newClient("first"), newClient("second")
 	for _, client := range []*Client{a, b, a} {
-		_, err := client.ListRegistries()
+		_, err := client.ListRegistries(t.Context())
 		require.NoError(t, err)
 	}
 }

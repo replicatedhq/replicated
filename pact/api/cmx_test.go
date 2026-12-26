@@ -21,7 +21,7 @@ func Test_CreateVM(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-create-vm-token")
 
-		vms, ve, err := client.CreateVM(vendorapi.CreateVMOpts{
+		vms, ve, err := client.CreateVM(t.Context(), vendorapi.CreateVMOpts{
 			Name:          "vxlan-vm",
 			Distribution:  "ubuntu",
 			Version:       "22.04",
@@ -95,7 +95,7 @@ func Test_GetVM(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-get-vm-token")
 
-		vm, err := client.GetVM(vmID)
+		vm, err := client.GetVM(t.Context(), vmID)
 		require.NoError(t, err)
 		require.Equal(t, "vxlan-vm", vm.Name)
 
@@ -138,7 +138,7 @@ func Test_CreateCluster(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-create-cluster-token")
 
-		cluster, ve, err := client.CreateCluster(vendorapi.CreateClusterOpts{
+		cluster, ve, err := client.CreateCluster(t.Context(), vendorapi.CreateClusterOpts{
 			Name:                   "vxlan-cluster",
 			KubernetesDistribution: "fake",
 			KubernetesVersion:      "1.25",
@@ -207,7 +207,7 @@ func Test_CreateClusterWithNetworkPolicy(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-create-cluster-token")
 
-		cluster, ve, err := client.CreateCluster(vendorapi.CreateClusterOpts{
+		cluster, ve, err := client.CreateCluster(t.Context(), vendorapi.CreateClusterOpts{
 			Name:                   "vxlan-cluster-airgap",
 			KubernetesDistribution: "fake",
 			KubernetesVersion:      "1.25",
@@ -286,7 +286,7 @@ func _Test_GetCluster_disabled(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-get-cluster-token")
 
-		cluster, err := client.GetCluster(clusterID)
+		cluster, err := client.GetCluster(t.Context(), clusterID)
 		require.NoError(t, err)
 		require.Equal(t, "vxlan-cluster", cluster.Name)
 
@@ -329,7 +329,7 @@ func Test_CreateNetwork(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-create-network-token")
 
-		network, ve, err := client.CreateNetwork(vendorapi.CreateNetworkOpts{
+		network, ve, err := client.CreateNetwork(t.Context(), vendorapi.CreateNetworkOpts{
 			Name:   "team-cmx-network",
 			TTL:    "2h",
 			Policy: "airgap",
@@ -382,7 +382,7 @@ func Test_GetNetwork(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-get-network-token")
 
-		network, err := client.GetNetwork(networkID)
+		network, err := client.GetNetwork(t.Context(), networkID)
 		require.NoError(t, err)
 		require.Equal(t, "airgap", network.Policy)
 
@@ -425,7 +425,7 @@ func Test_UpdateNetwork(t *testing.T) {
 		u := fmt.Sprintf("http://localhost:%d", pact.Server.Port)
 		client := vendorapi.New(u, "cli-update-network-token")
 
-		network, err := client.UpdateNetwork(networkID, vendorapi.UpdateNetworkOpts{
+		network, err := client.UpdateNetwork(t.Context(), networkID, vendorapi.UpdateNetworkOpts{
 			Policy: "airgap",
 		})
 		require.NoError(t, err)

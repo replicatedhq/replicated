@@ -20,7 +20,7 @@ type ReportReleaseCompatibilityErrorResponse struct {
 	ValidationError *ClusterValidationError `json:"validationError,omitempty"`
 }
 
-func (c *Client) ReportReleaseCompatibility(appID string, sequence int64, distribution string, version string, success bool, notes string) (*ClusterValidationError, error) {
+func (c *Client) ReportReleaseCompatibility(ctx context.Context, appID string, sequence int64, distribution string, version string, success bool, notes string) (*ClusterValidationError, error) {
 	request := types.CompatibilityResult{
 		Distribution: distribution,
 		Version:      version,
@@ -36,7 +36,7 @@ func (c *Client) ReportReleaseCompatibility(appID string, sequence int64, distri
 	}
 
 	path := fmt.Sprintf("/v3/app/%s/release/%v/compatibility", appID, sequence)
-	err := c.DoJSON(context.TODO(), "POST", path, http.StatusCreated, request, nil)
+	err := c.DoJSON(ctx, "POST", path, http.StatusCreated, request, nil)
 	if err != nil {
 		var apiErr APIError
 		if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusBadRequest {

@@ -53,7 +53,7 @@ func (r *Commands) policyUpdate(cmd *cobra.Command, nameOrID, newName, descripti
 		return errors.New("at least one of --name, --description, or --file must be specified")
 	}
 
-	existing, err := r.API.GetPolicyByNameOrID(nameOrID)
+	existing, err := r.API.GetPolicyByNameOrID(cmd.Context(), nameOrID)
 	if err != nil {
 		return errors.Wrap(err, "get policy")
 	}
@@ -80,7 +80,7 @@ func (r *Commands) policyUpdate(cmd *cobra.Command, nameOrID, newName, descripti
 		}
 	}
 
-	policy, err := r.API.UpdatePolicy(existing.ID, name, desc, definition)
+	policy, err := r.API.UpdatePolicy(cmd.Context(), existing.ID, name, desc, definition)
 	if err != nil {
 		if errors.Is(err, api.ErrForbidden) {
 			return errors.New("updating policies requires an enterprise plan")

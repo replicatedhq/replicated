@@ -32,7 +32,7 @@ func (r *Commands) releaseTest(command *cobra.Command, args []string) error {
 		return fmt.Errorf("Failed to parse sequence argument %q", args[0])
 	}
 
-	result, err := r.API.TestRelease(r.AppID, seq)
+	result, err := r.API.TestRelease(command.Context(), r.AppID, seq)
 	if err != nil {
 		return errors.Wrap(err, "test release")
 	}

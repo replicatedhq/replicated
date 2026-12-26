@@ -34,7 +34,7 @@ func (r *Commands) completeVMIDs(cmd *cobra.Command, args []string, toComplete s
 	}
 
 	var vmIDs []string
-	vms, err := r.API.ListVMs(false, nil, nil)
+	vms, err := r.API.ListVMs(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -52,7 +52,7 @@ func (r *Commands) completeVMNames(cmd *cobra.Command, args []string, toComplete
 	}
 
 	var vmNames []string
-	vms, err := r.API.ListVMs(false, nil, nil)
+	vms, err := r.API.ListVMs(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -70,7 +70,7 @@ func (r *Commands) completeVMDistributions(cmd *cobra.Command, args []string, to
 	}
 
 	var distributions []string
-	vmVersions, err := r.API.ListVMVersions()
+	vmVersions, err := r.API.ListVMVersions(cmd.Context())
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -88,7 +88,7 @@ func (r *Commands) completeVMVersions(cmd *cobra.Command, args []string, toCompl
 	}
 
 	var versions []string
-	vmVersions, err := r.API.ListVMVersions()
+	vmVersions, err := r.API.ListVMVersions(cmd.Context())
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -108,7 +108,7 @@ func (r *Commands) completeVMInstanceTypes(cmd *cobra.Command, args []string, to
 	}
 
 	var instanceTypes []string
-	vmVersions, err := r.API.ListVMVersions()
+	vmVersions, err := r.API.ListVMVersions(cmd.Context())
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}
@@ -128,7 +128,7 @@ func (r *Commands) completeVMIDsAndNames(cmd *cobra.Command, args []string, toCo
 	}
 
 	var completions []string
-	vms, err := r.API.ListVMs(false, nil, nil)
+	vms, err := r.API.ListVMs(cmd.Context(), false, nil, nil)
 	if err != nil {
 		return nil, cobra.ShellCompDirectiveNoFileComp
 	}

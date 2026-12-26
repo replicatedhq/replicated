@@ -22,11 +22,11 @@ type RemoveNetworkErrorResponse struct {
 	}
 }
 
-func (c *Client) RemoveNetwork(id string) error {
+func (c *Client) RemoveNetwork(ctx context.Context, id string) error {
 	resp := RemoveNetworkResponse{}
 
 	url := fmt.Sprintf("/v3/network/%s", id)
-	err := c.DoJSON(context.TODO(), "DELETE", url, http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "DELETE", url, http.StatusOK, nil, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error

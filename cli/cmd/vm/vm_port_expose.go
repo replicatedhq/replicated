@@ -47,8 +47,8 @@ replicated vm port expose VM_ID_OR_NAME --port 8080 --protocol https --output js
 	return cmd
 }
 
-func (r *portExposeOptions) vmPortExpose(_ *cobra.Command, args []string) error {
-	vmID, err := r.getVMIDFromArg(args[0])
+func (r *portExposeOptions) vmPortExpose(cmd *cobra.Command, args []string) error {
+	vmID, err := r.getVMIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
@@ -57,8 +57,7 @@ func (r *portExposeOptions) vmPortExpose(_ *cobra.Command, args []string) error 
 		return errors.New("at least one protocol must be specified")
 	}
 
-	port, err := r.API.ExposeVMPort(
-		vmID,
+	port, err := r.API.ExposeVMPort(cmd.Context(), vmID,
 		r.Port, r.Protocols,
 	)
 	if err != nil {

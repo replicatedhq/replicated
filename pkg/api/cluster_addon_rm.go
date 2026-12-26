@@ -6,9 +6,9 @@ import (
 	"net/http"
 )
 
-func (c *Client) DeleteClusterAddon(clusterID, addonID string) error {
+func (c *Client) DeleteClusterAddon(ctx context.Context, clusterID, addonID string) error {
 	endpoint := fmt.Sprintf("/v3/cluster/%s/addons/%s", clusterID, addonID)
-	err := c.DoJSON(context.TODO(), "DELETE", endpoint, http.StatusNoContent, nil, nil)
+	err := c.DoJSON(ctx, "DELETE", endpoint, http.StatusNoContent, nil, nil)
 	if err != nil {
 		return err
 	}

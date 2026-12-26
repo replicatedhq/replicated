@@ -80,7 +80,7 @@ func (r *Commands) listAppHostnames(ctx context.Context) error {
 	if showSpinners {
 		log.ActionWithSpinner("Fetching default hostnames")
 	}
-	defaultHostnames, err := r.API.ListDefaultHostnames(app.ID)
+	defaultHostnames, err := r.API.ListDefaultHostnames(ctx, app.ID)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()
@@ -95,7 +95,7 @@ func (r *Commands) listAppHostnames(ctx context.Context) error {
 	if showSpinners {
 		log.ActionWithSpinner("Fetching custom hostnames")
 	}
-	customHostnames, err := r.API.ListCustomHostnames(app.ID)
+	customHostnames, err := r.API.ListCustomHostnames(ctx, app.ID)
 	if err != nil {
 		if showSpinners {
 			log.FinishSpinnerWithError()

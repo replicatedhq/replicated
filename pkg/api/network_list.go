@@ -18,7 +18,7 @@ type ListNetworksResponse struct {
 	TotalNetworks int              `json:"totalNetworks"`
 }
 
-func (c *Client) ListNetworks(includeTerminated bool, startTime *time.Time, endTime *time.Time) ([]*types.Network, error) {
+func (c *Client) ListNetworks(ctx context.Context, includeTerminated bool, startTime *time.Time, endTime *time.Time) ([]*types.Network, error) {
 	allNetworks := []*types.Network{}
 	page := 0
 	for {
@@ -34,7 +34,7 @@ func (c *Client) ListNetworks(includeTerminated bool, startTime *time.Time, endT
 		v.Set("currentPage", strconv.Itoa(page))
 		v.Set("show-terminated", strconv.FormatBool(includeTerminated))
 		url := fmt.Sprintf("/v3/networks?%s", v.Encode())
-		err := c.DoJSON(context.TODO(), "GET", url, http.StatusOK, nil, &networks)
+		err := c.DoJSON(ctx, "GET", url, http.StatusOK, nil, &networks)
 		if err != nil {
 			return nil, errors.Wrapf(err, "list networks page %d", page)
 		}

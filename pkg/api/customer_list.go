@@ -30,7 +30,7 @@ type CustomerListResponse struct {
 	TotalCustomers int              `json:"totalCustomers"`
 }
 
-func (c *Client) ListCustomers(appID string, includeTest bool) ([]types.Customer, error) {
+func (c *Client) ListCustomers(ctx context.Context, appID string, includeTest bool) ([]types.Customer, error) {
 	allCustomers := []types.Customer{}
 	page := 0
 	for {
@@ -39,7 +39,7 @@ func (c *Client) ListCustomers(appID string, includeTest bool) ([]types.Customer
 		if includeTest {
 			path = fmt.Sprintf("%s&includeTest=true", path)
 		}
-		err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, &resp)
+		err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, &resp)
 		if err != nil {
 			return nil, errors.Wrapf(err, "list customers page %d", page)
 		}
@@ -56,8 +56,8 @@ func (c *Client) ListCustomers(appID string, includeTest bool) ([]types.Customer
 	return allCustomers, nil
 }
 
-func (c *Client) GetCustomerByNameOrId(appID string, nameOrId string) (*types.Customer, error) {
-	customer, err := c.GetCustomerByID(nameOrId)
+func (c *Client) GetCustomerByNameOrId(ctx context.Context, appID string, nameOrId string) (*types.Customer, error) {
+	customer, err := c.GetCustomerByID(ctx, nameOrId)
 	if err != nil && !errors.Is(err, ErrNotFound) {
 		return nil, errors.Wrap(err, "get customer by id")
 	}
@@ -66,7 +66,7 @@ func (c *Client) GetCustomerByNameOrId(appID string, nameOrId string) (*types.Cu
 		return customer, nil
 	}
 
-	customer, err = c.GetCustomerByName(appID, nameOrId)
+	customer, err = c.GetCustomerByName(ctx, appID, nameOrId)
 	if err != nil {
 		return nil, errors.Wrap(err, "get customer by name")
 	}
@@ -78,29 +78,29 @@ type CustomerGetResponse struct {
 	Customer types.Customer `json:"customer"`
 }
 
-func (c *Client) GetCustomerByID(customerID string) (*types.Customer, error) {
+func (c *Client) GetCustomerByID(ctx context.Context, customerID string) (*types.Customer, error) {
 	resp := CustomerGetResponse{}
-	err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/customer/%s", url.PathEscape(customerID)), http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/customer/%s", url.PathEscape(customerID)), http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, err
 	}
 	return &resp.Customer, nil
 }
 
-func (c *Client) GetCustomerByName(appID string, name string) (*types.Customer, error) {
-	return c.getCustomerByName(appID, name, false)
+func (c *Client) GetCustomerByName(ctx context.Context, appID string, name string) (*types.Customer, error) {
+	return c.getCustomerByName(ctx, appID, name, false)
 }
 
 // GetArchivedCustomerByName is like GetCustomerByName but only matches archived customers.
 // An archived customer can share its name with an active one, so active customers are skipped.
-func (c *Client) GetArchivedCustomerByName(appID string, name string) (*types.Customer, error) {
-	return c.getCustomerByName(appID, name, true)
+func (c *Client) GetArchivedCustomerByName(ctx context.Context, appID string, name string) (*types.Customer, error) {
+	return c.getCustomerByName(ctx, appID, name, true)
 }
 
-func (c *Client) getCustomerByName(appID string, name string, archived bool) (*types.Customer, error) {
+func (c *Client) getCustomerByName(ctx context.Context, appID string, name string, archived bool) (*types.Customer, error) {
 	// Using the search API, we first to narrow down fuzzy matches to one exact match.
 	// Since search API may return stale data, we then also need to use the customer ID to get the exact customer record.
-	customers, err := c.listCustomersByName(appID, name, archived)
+	customers, err := c.listCustomersByName(ctx, appID, name, archived)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +129,7 @@ func (c *Client) getCustomerByName(appID string, name string, archived bool) (*t
 		return nil, fmt.Errorf("customer %q is ambiguous, please use customer ID", name)
 	}
 
-	customer, err := c.GetCustomerByID(exactMatches[0].ID)
+	customer, err := c.GetCustomerByID(ctx, exactMatches[0].ID)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func (c *Client) getCustomerByName(appID string, name string, archived bool) (*t
 
 // This function will use the search API to find customers by name, which uses fuzzy matching, so it may return multiple customers with similar names.
 // In most practical cases, this is still faster than using the /cutomers API to list all customers for the app.
-func (c *Client) listCustomersByName(appID string, name string, includeArchived bool) ([]types.Customer, error) {
+func (c *Client) listCustomersByName(ctx context.Context, appID string, name string, includeArchived bool) ([]types.Customer, error) {
 	if name == "" {
 		return nil, errors.New("name is required to search customers")
 	}
@@ -181,7 +181,7 @@ func (c *Client) listCustomersByName(appID string, name string, includeArchived 
 			TotalHits int              `json:"total_hits"`
 		}{}
 
-		err := c.DoJSON(context.TODO(), "POST", "/v3/customers/search", http.StatusOK, payload, &resp)
+		err := c.DoJSON(ctx, "POST", "/v3/customers/search", http.StatusOK, payload, &resp)
 		if err != nil {
 			return nil, errors.Wrapf(err, "search customers offset %d", offset)
 		}

@@ -16,7 +16,7 @@ func Test_CreateChannel(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-create-channel-token")
 
-		channel, err := client.CreateChannel("replicated-cli-create-channel-app", "New Channel", "Description")
+		channel, err := client.CreateChannel(t.Context(), "replicated-cli-create-channel-app", "New Channel", "Description")
 		assert.Nil(t, err)
 
 		// unstable exists as channel 0
@@ -64,7 +64,7 @@ func Test_ListChannels(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-list-channels-token")
 
-		channels, err := client.ListChannels("replicated-cli-list-channels-app", "")
+		channels, err := client.ListChannels(t.Context(), "replicated-cli-list-channels-app", "")
 		assert.Nil(t, err)
 
 		assert.Len(t, channels, 1)
@@ -110,7 +110,7 @@ func Test_GetChannel(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-get-channel-token")
 
-		channel, err := client.GetChannel("replicated-cli-get-channel-app", "replicated-cli-get-channel-unstable", "")
+		channel, err := client.GetChannel(t.Context(), "replicated-cli-get-channel-app", "replicated-cli-get-channel-unstable", "")
 		assert.Nil(t, err)
 
 		assert.Equal(t, "Unstable", channel.Name)
@@ -154,10 +154,10 @@ func Test_RemoveChannels(t *testing.T) {
 
 		client := vendorapi.New(u, "replicated-cli-rm-channel-token")
 
-		err = client.ArchiveChannel("replicated-cli-rm-channel-app", "replicated-cli-rm-channel-beta")
+		err = client.ArchiveChannel(t.Context(), "replicated-cli-rm-channel-app", "replicated-cli-rm-channel-beta")
 		assert.Nil(t, err)
 
-		channels, err := client.ListChannels("replicated-cli-rm-channel-app", "")
+		channels, err := client.ListChannels(t.Context(), "replicated-cli-rm-channel-app", "")
 		assert.Nil(t, err)
 
 		assert.Len(t, channels, 1)
@@ -221,7 +221,7 @@ func Test_AddRemoveSemver(t *testing.T) {
 			ID:   "replicated-cli-semver-channel-unstable",
 		}
 
-		err = client.UpdateSemanticVersioning("replicated-cli-semver-channel-app", &channel, true)
+		err = client.UpdateSemanticVersioning(t.Context(), "replicated-cli-semver-channel-app", &channel, true)
 		assert.Nil(t, err)
 
 		return nil

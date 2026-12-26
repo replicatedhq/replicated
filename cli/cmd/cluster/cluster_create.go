@@ -237,7 +237,7 @@ func (r *createOptions) createAndWaitForAddons(ctx context.Context, clusterID st
 }
 
 func (r *Commands) createAndWaitForCluster(ctx context.Context, opts api.CreateClusterOpts, wait time.Duration) (*types.Cluster, error) {
-	cl, ve, err := r.API.CreateCluster(opts)
+	cl, ve, err := r.API.CreateCluster(ctx, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -272,7 +272,7 @@ func generateClusterName() string {
 func waitForCluster(ctx context.Context, client *api.Client, id string, duration time.Duration) (*types.Cluster, error) {
 	latest := &types.Cluster{ID: id}
 	err := poll.Until(ctx, duration, 5*time.Second, func(ctx context.Context) (bool, error) {
-		current, err := client.GetClusterContext(ctx, id)
+		current, err := client.GetCluster(ctx, id)
 		if err != nil {
 			return false, errors.Wrap(err, "get cluster")
 		}

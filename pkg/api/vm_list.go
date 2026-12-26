@@ -18,7 +18,7 @@ type ListVMsResponse struct {
 	TotalVMs int         `json:"totalVMs"`
 }
 
-func (c *Client) ListVMs(includeTerminated bool, startTime *time.Time, endTime *time.Time) ([]*types.VM, error) {
+func (c *Client) ListVMs(ctx context.Context, includeTerminated bool, startTime *time.Time, endTime *time.Time) ([]*types.VM, error) {
 	allVMs := []*types.VM{}
 	page := 0
 	for {
@@ -34,7 +34,7 @@ func (c *Client) ListVMs(includeTerminated bool, startTime *time.Time, endTime *
 		v.Set("currentPage", strconv.Itoa(page))
 		v.Set("show-terminated", strconv.FormatBool(includeTerminated))
 		url := fmt.Sprintf("/v3/vms?%s", v.Encode())
-		err := c.DoJSON(context.TODO(), "GET", url, http.StatusOK, nil, &vms)
+		err := c.DoJSON(ctx, "GET", url, http.StatusOK, nil, &vms)
 		if err != nil {
 			return nil, errors.Wrapf(err, "list vms page %d", page)
 		}

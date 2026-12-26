@@ -85,11 +85,11 @@ func TestNotificationSubscriptionClient(t *testing.T) {
 
 	client := New(server.URL, "test-token")
 
-	listResp, err := client.ListNotificationSubscriptions("release", "team")
+	listResp, err := client.ListNotificationSubscriptions(t.Context(), "release", "team")
 	require.NoError(t, err)
 	require.Equal(t, 1, listResp.TotalCount)
 
-	created, err := client.CreateNotificationSubscription(CreateNotificationSubscriptionRequest{
+	created, err := client.CreateNotificationSubscription(t.Context(), CreateNotificationSubscriptionRequest{
 		Name:       "Release webhook",
 		IsEnabled:  true,
 		WebhookURL: "https://example.com/hook",
@@ -100,18 +100,18 @@ func TestNotificationSubscriptionClient(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "sub-1", created.ID)
 
-	got, err := client.GetNotificationSubscription("sub-1")
+	got, err := client.GetNotificationSubscription(t.Context(), "sub-1")
 	require.NoError(t, err)
 	require.Equal(t, "Release webhook", got.Name)
 
 	enabled := false
-	updated, err := client.UpdateNotificationSubscription("sub-1", UpdateNotificationSubscriptionRequest{
+	updated, err := client.UpdateNotificationSubscription(t.Context(), "sub-1", UpdateNotificationSubscriptionRequest{
 		IsEnabled: &enabled,
 	})
 	require.NoError(t, err)
 	require.False(t, updated.IsEnabled)
 
-	require.NoError(t, client.DeleteNotificationSubscription("sub-1"))
+	require.NoError(t, client.DeleteNotificationSubscription(t.Context(), "sub-1"))
 }
 
 func TestNotificationActionClients(t *testing.T) {
@@ -164,33 +164,33 @@ func TestNotificationActionClients(t *testing.T) {
 
 	client := New(server.URL, "test-token")
 
-	eventsResp, err := client.ListNotificationEvents(ListNotificationEventsOpts{
+	eventsResp, err := client.ListNotificationEvents(t.Context(), ListNotificationEventsOpts{
 		Status:         "failed",
 		SubscriptionID: "sub-1",
 	})
 	require.NoError(t, err)
 	require.Equal(t, 1, eventsResp.TotalCount)
 
-	eventTypesResp, err := client.ListNotificationEventTypes("release", 20)
+	eventTypesResp, err := client.ListNotificationEventTypes(t.Context(), "release", 20)
 	require.NoError(t, err)
 	require.Equal(t, 1, eventTypesResp.Total)
 
-	retryResp, err := client.RetryNotificationEvent("evt-1")
+	retryResp, err := client.RetryNotificationEvent(t.Context(), "evt-1")
 	require.NoError(t, err)
 	require.True(t, retryResp.Success)
 
-	resendResp, err := client.ResendNotificationVerification(ResendNotificationVerificationRequest{EmailAddress: "alerts@example.com"})
+	resendResp, err := client.ResendNotificationVerification(t.Context(), ResendNotificationVerificationRequest{EmailAddress: "alerts@example.com"})
 	require.NoError(t, err)
 	require.True(t, resendResp.Success)
 
-	verifyResp, err := client.VerifyNotificationEmail(VerifyNotificationEmailRequest{
+	verifyResp, err := client.VerifyNotificationEmail(t.Context(), VerifyNotificationEmailRequest{
 		EmailAddress:     "alerts@example.com",
 		VerificationCode: "123456",
 	})
 	require.NoError(t, err)
 	require.True(t, verifyResp.Success)
 
-	webhookResp, err := client.TestNotificationWebhook(TestNotificationWebhookRequest{
+	webhookResp, err := client.TestNotificationWebhook(t.Context(), TestNotificationWebhookRequest{
 		WebhookURL: "https://example.com/hook",
 		EventType:  "release.promoted",
 	})

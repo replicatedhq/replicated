@@ -1,6 +1,7 @@
 package cmdutil
 
 import (
+	"context"
 	"fmt"
 	"os"
 
@@ -47,7 +48,7 @@ func GitSHABranch() (sha string, branch string, dirty bool, err error) {
 	return h.String()[0:7], branchName, !status.IsClean(), nil
 }
 
-func (r *Application) GetOrCreateChannelForPromotion(client *api.Client, channelName string, createIfAbsent bool) (string, error) {
+func (r *Application) GetOrCreateChannelForPromotion(ctx context.Context, client *api.Client, channelName string, createIfAbsent bool) (string, error) {
 	description := "" // todo: do we want a flag for the desired channel description
 
 	opts := api.GetOrCreateChannelOptions{
@@ -56,7 +57,7 @@ func (r *Application) GetOrCreateChannelForPromotion(client *api.Client, channel
 		Description:    description,
 		CreateIfAbsent: createIfAbsent,
 	}
-	channel, err := client.GetOrCreateChannelByName(opts)
+	channel, err := client.GetOrCreateChannelByName(ctx, opts)
 	if err != nil {
 		return "", errors.Wrapf(err, "get-or-create channel %q", channelName)
 	}

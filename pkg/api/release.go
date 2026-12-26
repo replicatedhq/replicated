@@ -13,12 +13,12 @@ import (
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
-func (c *Client) TestRelease(appID string, sequence int64) (string, error) {
+func (c *Client) TestRelease(ctx context.Context, appID string, sequence int64) (string, error) {
 	resp := types.KotsTestReleaseResponse{}
 
 	path := fmt.Sprintf("/v3/app/%s/release/%v/test", appID, sequence)
 
-	err := c.DoJSON(context.TODO(), "POST", path, http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "POST", path, http.StatusOK, nil, &resp)
 	if err != nil {
 		return "", errors.Wrap(err, "failed to test release")
 	}
@@ -26,12 +26,12 @@ func (c *Client) TestRelease(appID string, sequence int64) (string, error) {
 	return "", nil
 }
 
-func (c *Client) GetRelease(appID string, sequence int64) (*types.AppRelease, error) {
+func (c *Client) GetRelease(ctx context.Context, appID string, sequence int64) (*types.AppRelease, error) {
 	resp := types.KotsGetReleaseResponse{}
 
 	path := fmt.Sprintf("/v3/app/%s/release/%v", appID, sequence)
 
-	err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get release")
 	}
@@ -51,7 +51,7 @@ func (c *Client) GetRelease(appID string, sequence int64) (*types.AppRelease, er
 	return &appRelease, nil
 }
 
-func (c *Client) CreateRelease(appID string, multiyaml string) (*types.ReleaseInfo, error) {
+func (c *Client) CreateRelease(ctx context.Context, appID string, multiyaml string) (*types.ReleaseInfo, error) {
 	gzipData := bytes.NewBuffer(nil)
 	gzipWriter := gzip.NewWriter(gzipData)
 	_, err := io.Copy(gzipWriter, strings.NewReader(multiyaml))
@@ -71,7 +71,7 @@ func (c *Client) CreateRelease(appID string, multiyaml string) (*types.ReleaseIn
 	response := types.KotsGetReleaseResponse{}
 
 	url := fmt.Sprintf("/v3/app/%s/release", appID)
-	err = c.DoJSON(context.TODO(), "POST", url, http.StatusCreated, request, &response)
+	err = c.DoJSON(ctx, "POST", url, http.StatusCreated, request, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to create release")
 	}
@@ -85,7 +85,7 @@ func (c *Client) CreateRelease(appID string, multiyaml string) (*types.ReleaseIn
 	return &releaseInfo, nil
 }
 
-func (c *Client) UpdateRelease(appID string, sequence int64, multiyaml string) error {
+func (c *Client) UpdateRelease(ctx context.Context, appID string, sequence int64, multiyaml string) error {
 	gzipData := bytes.NewBuffer(nil)
 	gzipWriter := gzip.NewWriter(gzipData)
 	_, err := io.Copy(gzipWriter, strings.NewReader(multiyaml))
@@ -103,7 +103,7 @@ func (c *Client) UpdateRelease(appID string, sequence int64, multiyaml string) e
 	}
 
 	url := fmt.Sprintf("/v3/app/%s/release/%d", appID, sequence)
-	err = c.DoJSON(context.TODO(), "PUT", url, http.StatusOK, request, nil)
+	err = c.DoJSON(ctx, "PUT", url, http.StatusOK, request, nil)
 	if err != nil {
 		return errors.Wrap(err, "failed to create release")
 	}
@@ -113,7 +113,7 @@ func (c *Client) UpdateRelease(appID string, sequence int64, multiyaml string) e
 
 // ListReleases returns the app's releases, newest first, fetching pageSize releases per request.
 // A limit of 0 returns all releases. A pageSize of 0 uses the default of 20, or limit if smaller.
-func (c *Client) ListReleases(appID string, limit int, pageSize int) ([]types.ReleaseInfo, error) {
+func (c *Client) ListReleases(ctx context.Context, appID string, limit int, pageSize int) ([]types.ReleaseInfo, error) {
 	if pageSize == 0 {
 		pageSize = 20
 		if limit > 0 && limit < pageSize {
@@ -127,7 +127,7 @@ func (c *Client) ListReleases(appID string, limit int, pageSize int) ([]types.Re
 		if c.DebugWriter != nil {
 			fmt.Fprintf(c.DebugWriter, "[DEBUG] Fetching releases page %d (%d releases so far)\n", page, len(allReleases))
 		}
-		releases, err := c.ListReleasesPaged(appID, page, pageSize)
+		releases, err := c.ListReleasesPaged(ctx, appID, page, pageSize)
 		if err != nil {
 			return nil, err
 		}
@@ -146,10 +146,10 @@ func (c *Client) ListReleases(appID string, limit int, pageSize int) ([]types.Re
 }
 
 // ListReleasesPaged returns one page of the app's releases, newest first. page is 0-indexed.
-func (c *Client) ListReleasesPaged(appID string, page int, pageSize int) ([]types.ReleaseInfo, error) {
+func (c *Client) ListReleasesPaged(ctx context.Context, appID string, page int, pageSize int) ([]types.ReleaseInfo, error) {
 	resp := types.KotsListReleasesResponse{}
 	path := fmt.Sprintf("/v3/app/%s/releases?currentPage=%d&pageSize=%d", appID, page, pageSize)
-	err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, errors.Wrap(err, "list releases")
 	}
@@ -182,7 +182,7 @@ func (c *Client) ListReleasesPaged(appID string, page int, pageSize int) ([]type
 	return releases, nil
 }
 
-func (c *Client) PromoteRelease(appID string, opts types.PromoteReleaseOptions) (*types.PromoteReleaseResponse, error) {
+func (c *Client) PromoteRelease(ctx context.Context, appID string, opts types.PromoteReleaseOptions) (*types.PromoteReleaseResponse, error) {
 	request := types.KotsPromoteReleaseRequest{
 		ReleaseNotes:          opts.Notes,
 		VersionLabel:          opts.Label,
@@ -194,7 +194,7 @@ func (c *Client) PromoteRelease(appID string, opts types.PromoteReleaseOptions) 
 
 	resp := types.PromoteReleaseResponse{}
 	path := fmt.Sprintf("/v3/app/%s/release/%v/promote", appID, opts.Sequence)
-	err := c.DoJSON(context.TODO(), "POST", path, http.StatusOK, request, &resp)
+	err := c.DoJSON(ctx, "POST", path, http.StatusOK, request, &resp)
 	if err != nil {
 		return nil, err
 	}
@@ -206,10 +206,10 @@ func (c *Client) PromoteRelease(appID string, opts types.PromoteReleaseOptions) 
 // single channel-release. The server returns "pending" (synthesized) until the
 // airgap-builder writes its first row, real status after that, and 404 if the
 // channel-release does not exist.
-func (c *Client) GetAirgapBuildStatus(appID string, channelID string, channelSequence int64) (*types.AirgapBuildSummary, error) {
+func (c *Client) GetAirgapBuildStatus(ctx context.Context, appID string, channelID string, channelSequence int64) (*types.AirgapBuildSummary, error) {
 	resp := types.AirgapBuildSummary{}
 	path := fmt.Sprintf("/v3/app/%s/channel/%s/release/%d/airgap/status", appID, channelID, channelSequence)
-	err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, &resp)
+	err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, &resp)
 	if err != nil {
 		return nil, errors.Wrap(err, "failed to get airgap build status")
 	}

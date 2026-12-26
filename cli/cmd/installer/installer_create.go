@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io/ioutil"
 	"strings"
-	"time"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
@@ -68,7 +67,7 @@ func (r *createOptions) setKOTSDefaultInstallerParams() error {
 	return nil
 }
 
-func (r *createOptions) installerCreate(_ *cobra.Command, _ []string) error {
+func (r *createOptions) installerCreate(cmd *cobra.Command, _ []string) error {
 	if !r.HasApp() {
 		return errors.New("no app specified")
 	}
@@ -81,7 +80,6 @@ func (r *createOptions) installerCreate(_ *cobra.Command, _ []string) error {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "resolve kots defaults")
 		}
-		time.Sleep(500 * time.Millisecond)
 		log.FinishSpinner()
 
 		fmt.Fprintf(r.Writer, `
@@ -144,7 +142,7 @@ Prepared to create release with defaults:
 	var promoteChanID string
 	if r.Promote != "" {
 		var err error
-		promoteChanID, err = r.GetOrCreateChannelForPromotion(r.API,
+		promoteChanID, err = r.GetOrCreateChannelForPromotion(cmd.Context(), r.API,
 			r.Promote,
 			r.PromoteEnsureChannel,
 		)
@@ -153,7 +151,7 @@ Prepared to create release with defaults:
 		}
 	}
 	log.ActionWithSpinner("Creating Installer")
-	installerSpec, err := r.API.CreateInstaller(r.AppID, r.YAML)
+	installerSpec, err := r.API.CreateInstaller(cmd.Context(), r.AppID, r.YAML)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return err
@@ -167,8 +165,7 @@ Prepared to create release with defaults:
 
 	if promoteChanID != "" {
 		log.ActionWithSpinner("Promoting")
-		if err := r.API.PromoteInstaller(
-			r.AppID,
+		if err := r.API.PromoteInstaller(cmd.Context(), r.AppID,
 			installerSpec.Sequence,
 			promoteChanID,
 			noVersionLabel,

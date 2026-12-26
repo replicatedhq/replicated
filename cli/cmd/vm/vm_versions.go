@@ -40,8 +40,8 @@ replicated vm versions --output json`,
 	return cmd
 }
 
-func (r *versionsOptions) listVMVersions(_ *cobra.Command, args []string) error {
-	vmVersions, err := r.API.ListVMVersions()
+func (r *versionsOptions) listVMVersions(cmd *cobra.Command, args []string) error {
+	vmVersions, err := r.API.ListVMVersions(cmd.Context())
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

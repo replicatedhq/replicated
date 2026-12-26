@@ -56,5 +56,5 @@ func (r *Commands) lintRelease(ctx context.Context, opts lint.Options) error {
 	if !r.HasApp() {
 		return errors.New("no app specified")
 	}
-	return opts.RunRemote(r.API)
+	return opts.RunRemote(ctx, r.API)
 }

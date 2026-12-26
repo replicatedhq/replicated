@@ -6,9 +6,9 @@ import (
 	"net/http"
 )
 
-func (c *Client) DeleteCollection(collectionID string) error {
+func (c *Client) DeleteCollection(ctx context.Context, collectionID string) error {
 	endpoint := fmt.Sprintf("/v3/models/collection?collectionId=%s", collectionID)
-	err := c.DoJSON(context.TODO(), "DELETE", endpoint, http.StatusOK, nil, nil)
+	err := c.DoJSON(ctx, "DELETE", endpoint, http.StatusOK, nil, nil)
 	if err != nil {
 		return err
 	}

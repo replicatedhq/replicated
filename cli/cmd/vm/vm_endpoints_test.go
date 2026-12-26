@@ -167,7 +167,7 @@ func TestGetVMEndpoint(t *testing.T) {
 
 			var buf bytes.Buffer
 			runner := New(&cmdutil.IOStreams{Stdout: &buf}, &cmdutil.Remote{API: apiClient})
-			err := runner.getVMEndpoint(tc.vmID, tc.endpointType, tc.username)
+			err := runner.getVMEndpoint(t.Context(), tc.vmID, tc.endpointType, tc.username)
 			output := buf.String()
 
 			// Assert expectations for both error cases and success cases

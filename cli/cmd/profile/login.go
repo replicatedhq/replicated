@@ -30,7 +30,7 @@ func (c *Commands) InitLoginCommand(parent *cobra.Command) *cobra.Command {
 	return cmd
 }
 
-func (r *loginOptions) login(_ *cobra.Command, _ []string) error {
+func (r *loginOptions) login(cmd *cobra.Command, _ []string) error {
 	if r.NonInteractive {
 		return errors.New("login requires a browser, use REPLICATED_API_TOKEN with --non-interactive")
 	}
@@ -49,7 +49,7 @@ func (r *loginOptions) login(_ *cobra.Command, _ []string) error {
 	}
 
 	// open a browser to the login page
-	if err := credentials.Fetch(endpoint); err != nil {
+	if err := credentials.Fetch(cmd.Context(), endpoint); err != nil {
 		if err == credentials.ErrNoBrowser {
 			return fmt.Errorf("No browser could be found. Please visit %s to login and create an API token.", endpoint)
 		}

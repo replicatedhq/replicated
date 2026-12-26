@@ -17,14 +17,14 @@ type CreatePolicyResponse struct {
 	Policy *types.Policy `json:"policy"`
 }
 
-func (c *Client) CreatePolicy(name, description, definition string) (*types.Policy, error) {
+func (c *Client) CreatePolicy(ctx context.Context, name, description, definition string) (*types.Policy, error) {
 	req := CreatePolicyRequest{
 		Name:        name,
 		Description: description,
 		Definition:  definition,
 	}
 	resp := CreatePolicyResponse{}
-	if err := c.DoJSON(context.TODO(), "POST", "/v3/policy", http.StatusOK, req, &resp); err != nil {
+	if err := c.DoJSON(ctx, "POST", "/v3/policy", http.StatusOK, req, &resp); err != nil {
 		return nil, err
 	}
 	return resp.Policy, nil

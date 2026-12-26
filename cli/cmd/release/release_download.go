@@ -3,6 +3,7 @@ package release
 import (
 	"archive/tar"
 	"compress/gzip"
+	"context"
 	"fmt"
 	"io"
 	"os"
@@ -75,7 +76,7 @@ func (r *downloadOptions) releaseDownload(command *cobra.Command, args []string)
 		}
 
 		log.ActionWithSpinner("Finding channel %q", r.DownloadChannel)
-		channel, err := r.API.GetChannelByName(r.AppID, r.DownloadChannel)
+		channel, err := r.API.GetChannelByName(command.Context(), r.AppID, r.DownloadChannel)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrapf(err, "get channel %q", r.DownloadChannel)
@@ -98,7 +99,7 @@ func (r *downloadOptions) releaseDownload(command *cobra.Command, args []string)
 	} else {
 		// Download latest release
 		log.ActionWithSpinner("Finding latest release")
-		channels, err := r.API.ListChannels(r.AppID, "")
+		channels, err := r.API.ListChannels(command.Context(), r.AppID, "")
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "list channels to find latest release")
@@ -160,7 +161,7 @@ func (r *downloadOptions) releaseDownload(command *cobra.Command, args []string)
 	if saveAsFile {
 		// Download as .tgz file
 		log.ActionWithSpinner("Downloading Release %d as %s", seq, dest)
-		if err := r.downloadReleaseArchive(seq, dest); err != nil {
+		if err := r.downloadReleaseArchive(command.Context(), seq, dest); err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "download release archive")
 		}
@@ -169,7 +170,7 @@ func (r *downloadOptions) releaseDownload(command *cobra.Command, args []string)
 	} else {
 		// Unpack to directory
 		log.ActionWithSpinner("Fetching Release %d", seq)
-		release, err := r.API.GetRelease(r.AppID, seq)
+		release, err := r.API.GetRelease(command.Context(), r.AppID, seq)
 		if err != nil {
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "get release")
@@ -208,9 +209,9 @@ func (r *downloadOptions) generateDownloadFilename() string {
 }
 
 // downloadReleaseArchive downloads the release archive (.tgz) from the API
-func (r *downloadOptions) downloadReleaseArchive(seq int64, dest string) error {
+func (r *downloadOptions) downloadReleaseArchive(ctx context.Context, seq int64, dest string) error {
 	// Get release to find the download URL
-	release, err := r.API.GetRelease(r.AppID, seq)
+	release, err := r.API.GetRelease(ctx, r.AppID, seq)
 	if err != nil {
 		return errors.Wrap(err, "get release")
 	}

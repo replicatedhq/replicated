@@ -28,20 +28,20 @@ type CreateClusterAddonErrorResponse struct {
 	Message string `json:"message"`
 }
 
-func (c *Client) CreateClusterAddonObjectStore(opts CreateClusterAddonObjectStoreOpts) (*types.ClusterAddon, error) {
+func (c *Client) CreateClusterAddonObjectStore(ctx context.Context, opts CreateClusterAddonObjectStoreOpts) (*types.ClusterAddon, error) {
 	req := CreateClusterAddonObjectStoreRequest{
 		Bucket: opts.Bucket,
 	}
-	return c.doCreateClusterAddonObjectStoreRequest(opts.ClusterID, req, opts.DryRun)
+	return c.doCreateClusterAddonObjectStoreRequest(ctx, opts.ClusterID, req, opts.DryRun)
 }
 
-func (c *Client) doCreateClusterAddonObjectStoreRequest(clusterID string, req CreateClusterAddonObjectStoreRequest, dryRun bool) (*types.ClusterAddon, error) {
+func (c *Client) doCreateClusterAddonObjectStoreRequest(ctx context.Context, clusterID string, req CreateClusterAddonObjectStoreRequest, dryRun bool) (*types.ClusterAddon, error) {
 	resp := CreateClusterAddonObjectStoreResponse{}
 	endpoint := fmt.Sprintf("/v3/cluster/%s/addons/objectstore", clusterID)
 	if dryRun {
 		endpoint = fmt.Sprintf("%s?dry-run=true", endpoint)
 	}
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusCreated, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusCreated, req, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error

@@ -236,7 +236,6 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 			log.FinishSpinnerWithError()
 			return errors.Wrap(err, "resolve kots defaults")
 		}
-		time.Sleep(500 * time.Millisecond)
 		log.FinishSpinner()
 
 		fmt.Fprintf(cmd.ErrOrStderr(), `
@@ -355,7 +354,7 @@ Prepared to create release with defaults:
 	var promoteChanID string
 	if r.Promote != "" {
 		var err error
-		promoteChanID, err = r.GetOrCreateChannelForPromotion(r.API,
+		promoteChanID, err = r.GetOrCreateChannelForPromotion(cmd.Context(), r.API,
 			r.Promote,
 			r.PromoteEnsureChannel,
 		)
@@ -366,7 +365,7 @@ Prepared to create release with defaults:
 
 	log.ActionWithSpinner("Creating Release")
 	var release *types.ReleaseInfo
-	release, err = r.API.CreateRelease(r.AppID, releaseSpec)
+	release, err = r.API.CreateRelease(cmd.Context(), r.AppID, releaseSpec)
 	if err != nil {
 		log.FinishSpinnerWithError()
 		return errors.Wrap(err, "create release")
@@ -396,7 +395,7 @@ Prepared to create release with defaults:
 			v, _ := cmd.Flags().GetBool("notify-users")
 			notifyUsers = &v
 		}
-		promoteResp, err := r.API.PromoteRelease(r.AppID, types.PromoteReleaseOptions{
+		promoteResp, err := r.API.PromoteRelease(cmd.Context(), r.AppID, types.PromoteReleaseOptions{
 			Sequence:    release.Sequence,
 			Label:       r.PromoteVersion,
 			Notes:       r.PromoteNotes,
@@ -419,7 +418,7 @@ Prepared to create release with defaults:
 		}
 
 		if r.PromoteWaitForAirgap {
-			if err := r.waitForAirgapBuilds(promoteResp, r.PromoteWaitForAirgapTimeout, log); err != nil {
+			if err := r.waitForAirgapBuilds(cmd.Context(), promoteResp, r.PromoteWaitForAirgapTimeout, log); err != nil {
 				return err
 			}
 		}

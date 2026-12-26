@@ -63,7 +63,7 @@ type UpdateCustomerOpts struct {
 	Email                             *string
 }
 
-func (c *Client) UpdateCustomer(customerID string, opts UpdateCustomerOpts) (*types.Customer, error) {
+func (c *Client) UpdateCustomer(ctx context.Context, customerID string, opts UpdateCustomerOpts) (*types.Customer, error) {
 	request := &UpdateCustomerRequest{
 		Name:                              opts.Name,
 		CustomID:                          opts.CustomID,
@@ -95,7 +95,7 @@ func (c *Client) UpdateCustomer(customerID string, opts UpdateCustomerOpts) (*ty
 	}
 	var response UpdateCustomerResponse
 	endpoint := fmt.Sprintf("/v3/customer/%s", customerID)
-	err := c.DoJSON(context.TODO(), http.MethodPatch, endpoint, http.StatusOK, request, &response)
+	err := c.DoJSON(ctx, http.MethodPatch, endpoint, http.StatusOK, request, &response)
 	if err != nil {
 		return nil, errors.Wrap(err, "update customer")
 	}

@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"context"
 	"fmt"
 	"strings"
 
@@ -117,17 +118,17 @@ func (r *Commands) VMEndpoint(cmd *cobra.Command, args []string) error {
 		return errors.Wrap(err, "get username")
 	}
 
-	vmID, err := r.getVMIDFromArg(args[0])
+	vmID, err := r.getVMIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return err
 	}
 
-	return r.getVMEndpoint(vmID, endpointType, username)
+	return r.getVMEndpoint(cmd.Context(), vmID, endpointType, username)
 }
 
 // getVMEndpoint retrieves and formats VM endpoint with the specified protocol
 // endpointType should be either "ssh" or "scp"
-func (r *Commands) getVMEndpoint(vmID, endpointType, username string) error {
+func (r *Commands) getVMEndpoint(ctx context.Context, vmID, endpointType, username string) error {
 	var err error
 	var vm *VM
 
@@ -136,7 +137,7 @@ func (r *Commands) getVMEndpoint(vmID, endpointType, username string) error {
 		return err
 	}
 
-	vmFromAPI, err := r.API.GetVM(vmID)
+	vmFromAPI, err := r.API.GetVM(ctx, vmID)
 	if err != nil {
 		return errors.Wrap(err, "get vm")
 	}
@@ -158,7 +159,7 @@ func (r *Commands) getVMEndpoint(vmID, endpointType, username string) error {
 
 	// Use provided username or fetch from GitHub
 	if username == "" {
-		githubUsername, err := r.API.GetGitHubUsername()
+		githubUsername, err := r.API.GetGitHubUsername(ctx)
 		if err != nil {
 			return errors.Wrap(errors.New(`failed to obtain GitHub username from Vendor Portal
 Alternatively, you can use the --username flag to specify a custom username for the endpoint`), "get github username")
@@ -180,8 +181,8 @@ Alternatively, you can use the --username flag to specify a custom username for 
 }
 
 // getVMIDFromArg resolves a VM ID or name to a VM ID
-func (r *Commands) getVMIDFromArg(arg string) (string, error) {
-	_, err := r.API.GetVM(arg)
+func (r *Commands) getVMIDFromArg(ctx context.Context, arg string) (string, error) {
+	_, err := r.API.GetVM(ctx, arg)
 	if err == nil {
 		return arg, nil
 	}
@@ -190,7 +191,7 @@ func (r *Commands) getVMIDFromArg(arg string) (string, error) {
 		return "", errors.Wrap(err, "get vm")
 	}
 
-	vms, err := r.API.ListVMs(false, nil, nil)
+	vms, err := r.API.ListVMs(ctx, false, nil, nil)
 	if errors.Is(err, api.ErrForbidden) {
 		return "", cmdutil.MatrixError(err)
 	} else if err != nil {

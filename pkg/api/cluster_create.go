@@ -84,7 +84,7 @@ type ClusterValidationError struct {
 	SupportedDistributions []*types.ClusterVersion `json:"supported_distributions"`
 }
 
-func (c *Client) CreateCluster(opts CreateClusterOpts) (*types.Cluster, *CreateClusterErrorError, error) {
+func (c *Client) CreateCluster(ctx context.Context, opts CreateClusterOpts) (*types.Cluster, *CreateClusterErrorError, error) {
 	req := CreateClusterRequest{
 		Name:                   opts.Name,
 		KubernetesDistribution: opts.KubernetesDistribution,
@@ -103,15 +103,15 @@ func (c *Client) CreateCluster(opts CreateClusterOpts) (*types.Cluster, *CreateC
 	}
 
 	if opts.DryRun {
-		return c.doCreateClusterDryRunRequest(req)
+		return c.doCreateClusterDryRunRequest(ctx, req)
 	}
-	return c.doCreateClusterRequest(req)
+	return c.doCreateClusterRequest(ctx, req)
 }
 
-func (c *Client) doCreateClusterRequest(req CreateClusterRequest) (*types.Cluster, *CreateClusterErrorError, error) {
+func (c *Client) doCreateClusterRequest(ctx context.Context, req CreateClusterRequest) (*types.Cluster, *CreateClusterErrorError, error) {
 	resp := CreateClusterResponse{}
 	endpoint := "/v3/cluster"
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusCreated, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusCreated, req, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error
@@ -132,10 +132,10 @@ func (c *Client) doCreateClusterRequest(req CreateClusterRequest) (*types.Cluste
 	return resp.Cluster, nil, nil
 }
 
-func (c *Client) doCreateClusterDryRunRequest(req CreateClusterRequest) (*types.Cluster, *CreateClusterErrorError, error) {
+func (c *Client) doCreateClusterDryRunRequest(ctx context.Context, req CreateClusterRequest) (*types.Cluster, *CreateClusterErrorError, error) {
 	resp := CreateClusterDryRunResponse{}
 	endpoint := "/v3/cluster?dry-run=true"
-	err := c.DoJSON(context.TODO(), "POST", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "POST", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		return nil, nil, err
 	}

@@ -10,11 +10,11 @@ import (
 	"github.com/replicatedhq/replicated/pkg/util"
 )
 
-func (c *Client) ListInstallers(appID string) ([]types.InstallerSpec, error) {
+func (c *Client) ListInstallers(ctx context.Context, appID string) ([]types.InstallerSpec, error) {
 	var response types.ListInstallersResponse
 
 	url := fmt.Sprintf("/v3/app/%s/installers", appID)
-	err := c.DoJSON(context.TODO(), "GET", url, http.StatusOK, nil, &response)
+	err := c.DoJSON(ctx, "GET", url, http.StatusOK, nil, &response)
 	if err != nil {
 		return nil, err
 	}
@@ -30,7 +30,7 @@ func (c *Client) ListInstallers(appID string) ([]types.InstallerSpec, error) {
 	return response.Body, nil
 }
 
-func (c *Client) CreateInstaller(appID string, yaml string) (*types.InstallerSpec, error) {
+func (c *Client) CreateInstaller(ctx context.Context, appID string, yaml string) (*types.InstallerSpec, error) {
 	request := types.CreateInstallerRequest{
 		Yaml: yaml,
 	}
@@ -38,7 +38,7 @@ func (c *Client) CreateInstaller(appID string, yaml string) (*types.InstallerSpe
 	var response types.InstallerSpecResponse
 
 	url := fmt.Sprintf("/v3/app/%s/installer", appID)
-	err := c.DoJSON(context.TODO(), "POST", url, http.StatusCreated, request, &response)
+	err := c.DoJSON(ctx, "POST", url, http.StatusCreated, request, &response)
 	if err != nil {
 		return nil, err
 	}
@@ -46,7 +46,7 @@ func (c *Client) CreateInstaller(appID string, yaml string) (*types.InstallerSpe
 	return &response.Body, nil
 }
 
-func (c *Client) PromoteInstaller(appID string, sequence int64, channelID string, versionLabel string) error {
+func (c *Client) PromoteInstaller(ctx context.Context, appID string, sequence int64, channelID string, versionLabel string) error {
 	request := types.PromoteInstallerRequest{
 		Sequence:     sequence,
 		VersionLabel: versionLabel,
@@ -54,7 +54,7 @@ func (c *Client) PromoteInstaller(appID string, sequence int64, channelID string
 	}
 
 	url := fmt.Sprintf("/v3/app/%s/installer/promote", appID)
-	err := c.DoJSON(context.TODO(), "POST", url, http.StatusOK, request, nil)
+	err := c.DoJSON(ctx, "POST", url, http.StatusOK, request, nil)
 	if err != nil {
 		return err
 	}

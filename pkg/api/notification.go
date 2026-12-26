@@ -59,7 +59,7 @@ type ListNotificationEventsOpts struct {
 	PageSize         int
 }
 
-func (c *Client) ListNotificationSubscriptions(search string, subscriptionType string) (*types.NotificationListSubscriptionsResponse, error) {
+func (c *Client) ListNotificationSubscriptions(ctx context.Context, search string, subscriptionType string) (*types.NotificationListSubscriptionsResponse, error) {
 	v := url.Values{}
 	if strings.TrimSpace(search) != "" {
 		v.Set("search", search)
@@ -74,49 +74,49 @@ func (c *Client) ListNotificationSubscriptions(search string, subscriptionType s
 	}
 
 	resp := &types.NotificationListSubscriptionsResponse{}
-	if err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, resp); err != nil {
+	if err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) GetNotificationSubscription(id string) (*types.NotificationSubscription, error) {
+func (c *Client) GetNotificationSubscription(ctx context.Context, id string) (*types.NotificationSubscription, error) {
 	resp := &types.NotificationSubscription{}
-	if err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/notification_subscription/%s", url.PathEscape(id)), http.StatusOK, nil, resp); err != nil {
+	if err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/notification_subscription/%s", url.PathEscape(id)), http.StatusOK, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) CreateNotificationSubscription(req CreateNotificationSubscriptionRequest) (*types.NotificationSubscription, error) {
+func (c *Client) CreateNotificationSubscription(ctx context.Context, req CreateNotificationSubscriptionRequest) (*types.NotificationSubscription, error) {
 	resp := &types.NotificationSubscription{}
-	if err := c.DoJSON(context.TODO(), "POST", "/v3/notification_subscription", http.StatusCreated, req, resp); err != nil {
+	if err := c.DoJSON(ctx, "POST", "/v3/notification_subscription", http.StatusCreated, req, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) UpdateNotificationSubscription(id string, req UpdateNotificationSubscriptionRequest) (*types.NotificationSubscription, error) {
+func (c *Client) UpdateNotificationSubscription(ctx context.Context, id string, req UpdateNotificationSubscriptionRequest) (*types.NotificationSubscription, error) {
 	resp := &types.NotificationSubscription{}
-	if err := c.DoJSON(context.TODO(), "PUT", fmt.Sprintf("/v3/notification_subscription/%s", url.PathEscape(id)), http.StatusOK, req, resp); err != nil {
+	if err := c.DoJSON(ctx, "PUT", fmt.Sprintf("/v3/notification_subscription/%s", url.PathEscape(id)), http.StatusOK, req, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) DeleteNotificationSubscription(id string) error {
-	return c.DoJSON(context.TODO(), "DELETE", fmt.Sprintf("/v3/notification_subscription/%s", url.PathEscape(id)), http.StatusNoContent, nil, nil)
+func (c *Client) DeleteNotificationSubscription(ctx context.Context, id string) error {
+	return c.DoJSON(ctx, "DELETE", fmt.Sprintf("/v3/notification_subscription/%s", url.PathEscape(id)), http.StatusNoContent, nil, nil)
 }
 
-func (c *Client) ListNotificationSubscriptionEvents(id string) (*types.NotificationSubscriptionEventsResponse, error) {
+func (c *Client) ListNotificationSubscriptionEvents(ctx context.Context, id string) (*types.NotificationSubscriptionEventsResponse, error) {
 	resp := &types.NotificationSubscriptionEventsResponse{}
-	if err := c.DoJSON(context.TODO(), "GET", fmt.Sprintf("/v3/notification_subscription/%s/events", url.PathEscape(id)), http.StatusOK, nil, resp); err != nil {
+	if err := c.DoJSON(ctx, "GET", fmt.Sprintf("/v3/notification_subscription/%s/events", url.PathEscape(id)), http.StatusOK, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) ListNotificationEvents(opts ListNotificationEventsOpts) (*types.NotificationEventsResponse, error) {
+func (c *Client) ListNotificationEvents(ctx context.Context, opts ListNotificationEventsOpts) (*types.NotificationEventsResponse, error) {
 	v := url.Values{}
 	if opts.Type != "" {
 		v.Set("type", opts.Type)
@@ -155,21 +155,21 @@ func (c *Client) ListNotificationEvents(opts ListNotificationEventsOpts) (*types
 	}
 
 	resp := &types.NotificationEventsResponse{}
-	if err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, resp); err != nil {
+	if err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) RetryNotificationEvent(id string) (*types.NotificationRetryResponse, error) {
+func (c *Client) RetryNotificationEvent(ctx context.Context, id string) (*types.NotificationRetryResponse, error) {
 	resp := &types.NotificationRetryResponse{}
-	if err := c.DoJSON(context.TODO(), "POST", fmt.Sprintf("/v3/notification_event/%s/retry", url.PathEscape(id)), http.StatusOK, nil, resp); err != nil {
+	if err := c.DoJSON(ctx, "POST", fmt.Sprintf("/v3/notification_event/%s/retry", url.PathEscape(id)), http.StatusOK, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) ListNotificationEventTypes(query string, limit int) (*types.NotificationEventTypesResponse, error) {
+func (c *Client) ListNotificationEventTypes(ctx context.Context, query string, limit int) (*types.NotificationEventTypesResponse, error) {
 	v := url.Values{}
 	if strings.TrimSpace(query) != "" {
 		v.Set("q", query)
@@ -184,31 +184,31 @@ func (c *Client) ListNotificationEventTypes(query string, limit int) (*types.Not
 	}
 
 	resp := &types.NotificationEventTypesResponse{}
-	if err := c.DoJSON(context.TODO(), "GET", path, http.StatusOK, nil, resp); err != nil {
+	if err := c.DoJSON(ctx, "GET", path, http.StatusOK, nil, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) ResendNotificationVerification(req ResendNotificationVerificationRequest) (*types.NotificationEmailResponse, error) {
+func (c *Client) ResendNotificationVerification(ctx context.Context, req ResendNotificationVerificationRequest) (*types.NotificationEmailResponse, error) {
 	resp := &types.NotificationEmailResponse{}
-	if err := c.DoJSON(context.TODO(), "POST", "/v3/notification_email/resend_verification", http.StatusOK, req, resp); err != nil {
+	if err := c.DoJSON(ctx, "POST", "/v3/notification_email/resend_verification", http.StatusOK, req, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) VerifyNotificationEmail(req VerifyNotificationEmailRequest) (*types.NotificationEmailResponse, error) {
+func (c *Client) VerifyNotificationEmail(ctx context.Context, req VerifyNotificationEmailRequest) (*types.NotificationEmailResponse, error) {
 	resp := &types.NotificationEmailResponse{}
-	if err := c.DoJSON(context.TODO(), "POST", "/v3/notification_email/verify", http.StatusOK, req, resp); err != nil {
+	if err := c.DoJSON(ctx, "POST", "/v3/notification_email/verify", http.StatusOK, req, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil
 }
 
-func (c *Client) TestNotificationWebhook(req TestNotificationWebhookRequest) (*types.NotificationWebhookTestResponse, error) {
+func (c *Client) TestNotificationWebhook(ctx context.Context, req TestNotificationWebhookRequest) (*types.NotificationWebhookTestResponse, error) {
 	resp := &types.NotificationWebhookTestResponse{}
-	if err := c.DoJSON(context.TODO(), "POST", "/v3/notification_webhook/test", http.StatusOK, req, resp); err != nil {
+	if err := c.DoJSON(ctx, "POST", "/v3/notification_webhook/test", http.StatusOK, req, resp); err != nil {
 		return nil, err
 	}
 	return resp, nil

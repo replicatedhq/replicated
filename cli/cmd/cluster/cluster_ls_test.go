@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+	"github.com/spf13/cobra"
 
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/stretchr/testify/require"
@@ -52,7 +53,9 @@ func TestListClusters_ForbiddenErrors(t *testing.T) {
 			httpClient := api.New(server.URL, "fake-api-key")
 			runner := &lsOptions{Commands: New(&cmdutil.IOStreams{}, &cmdutil.Remote{API: httpClient}, &cmdutil.Application{})}
 
-			err := runner.listClusters(nil, nil)
+			cmd := &cobra.Command{}
+			cmd.SetContext(t.Context())
+			err := runner.listClusters(cmd, nil)
 			require.Error(t, err)
 			require.Equal(t, tt.expectedError, err.Error())
 		})

@@ -42,9 +42,9 @@ func (r *Commands) ensureUpdateVMIDArg(cmd *cobra.Command, args []string) (strin
 	name, _ := cmd.Flags().GetString("name")
 	id, _ := cmd.Flags().GetString("id")
 	if len(args) > 0 {
-		return r.getVMIDFromArg(args[0])
+		return r.getVMIDFromArg(cmd.Context(), args[0])
 	} else if name != "" {
-		vms, err := r.API.ListVMs(false, nil, nil)
+		vms, err := r.API.ListVMs(cmd.Context(), false, nil, nil)
 		if errors.Is(err, api.ErrForbidden) {
 			return "", cmdutil.MatrixError(err)
 		} else if err != nil {

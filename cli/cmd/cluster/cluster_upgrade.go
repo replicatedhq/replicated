@@ -56,7 +56,7 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 		return errors.New("cluster id or name is required")
 	}
 
-	clusterID, err := r.getClusterIDFromArg(args[0])
+	clusterID, err := r.getClusterIDFromArg(cmd.Context(), args[0])
 	if err != nil {
 		return errors.Wrap(err, "get cluster id from arg")
 	}
@@ -79,7 +79,7 @@ func (r *upgradeOptions) upgradeCluster(cmd *cobra.Command, args []string) error
 }
 
 func (r *upgradeOptions) upgradeAndWaitForCluster(ctx context.Context, clusterID string, opts api.UpgradeClusterOpts) (*types.Cluster, error) {
-	cl, ve, err := r.API.UpgradeCluster(clusterID, opts)
+	cl, ve, err := r.API.UpgradeCluster(ctx, clusterID, opts)
 	if errors.Is(err, api.ErrForbidden) {
 		return nil, cmdutil.MatrixError(err)
 	} else if err != nil {

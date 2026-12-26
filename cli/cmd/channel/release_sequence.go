@@ -23,7 +23,7 @@ func (r *releaseSequenceOptions) resolve(cmd *cobra.Command, selector string) (s
 	if !byChannel && !byRelease {
 		return "", 0, errors.New("one of --channel-sequence or --release-sequence is required")
 	}
-	channel, err := r.API.GetOrCreateChannelByName(api.GetOrCreateChannelOptions{AppID: r.AppID, NameOrID: selector})
+	channel, err := r.API.GetOrCreateChannelByName(cmd.Context(), api.GetOrCreateChannelOptions{AppID: r.AppID, NameOrID: selector})
 	if err != nil {
 		return "", 0, err
 	}
@@ -33,7 +33,7 @@ func (r *releaseSequenceOptions) resolve(cmd *cobra.Command, selector string) (s
 		}
 		return channel.ID, r.ChannelSequence, nil
 	}
-	details, err := r.API.GetKotsChannel(r.AppID, channel.ID, "")
+	details, err := r.API.GetKotsChannel(cmd.Context(), r.AppID, channel.ID, "")
 	if err != nil {
 		return "", 0, err
 	}

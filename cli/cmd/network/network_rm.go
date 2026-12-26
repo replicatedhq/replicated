@@ -1,6 +1,7 @@
 package network
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
@@ -59,7 +60,7 @@ replicated network rm --all --dry-run`,
 	return cmd
 }
 
-func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
+func (r *rmOptions) removeNetworks(cmd *cobra.Command, args []string) error {
 	if len(args) == 0 && !r.All && len(r.Names) == 0 {
 		return errors.New("One of ID, --all, or --name flag required")
 	} else if len(args) > 0 && (r.All || len(r.Names) > 0) {
@@ -69,14 +70,14 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	}
 
 	if len(r.Names) > 0 {
-		networks, err := r.API.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(cmd.Context(), false, nil, nil)
 		if err != nil {
 			return errors.Wrap(err, "list networks")
 		}
 		for _, network := range networks {
 			for _, name := range r.Names {
 				if network.Name == name {
-					err := removeNetwork(r, network.ID)
+					err := removeNetwork(cmd.Context(), r, network.ID)
 					if err != nil {
 						return errors.Wrap(err, "remove network")
 					}
@@ -86,12 +87,12 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	}
 
 	if r.All {
-		networks, err := r.API.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(cmd.Context(), false, nil, nil)
 		if err != nil {
 			return errors.Wrap(err, "list networks")
 		}
 		for _, network := range networks {
-			err := removeNetwork(r, network.ID)
+			err := removeNetwork(cmd.Context(), r, network.ID)
 			if err != nil {
 				return errors.Wrap(err, "remove network")
 			}
@@ -99,16 +100,16 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	}
 
 	for _, arg := range args {
-		_, err := r.API.GetNetwork(arg)
+		_, err := r.API.GetNetwork(cmd.Context(), arg)
 		if err == nil {
-			err := removeNetwork(r, arg)
+			err := removeNetwork(cmd.Context(), r, arg)
 			if err != nil {
 				return errors.Wrap(err, "remove network")
 			}
 			continue
 		}
 
-		networks, err := r.API.ListNetworks(false, nil, nil)
+		networks, err := r.API.ListNetworks(cmd.Context(), false, nil, nil)
 		if err != nil {
 			return errors.Wrap(err, "list networks")
 		}
@@ -117,7 +118,7 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 		for _, network := range networks {
 			if network.Name == arg {
 				found = true
-				err := removeNetwork(r, network.ID)
+				err := removeNetwork(cmd.Context(), r, network.ID)
 				if err != nil {
 					return errors.Wrap(err, "remove network")
 				}
@@ -132,12 +133,12 @@ func (r *rmOptions) removeNetworks(_ *cobra.Command, args []string) error {
 	return nil
 }
 
-func removeNetwork(r *rmOptions, networkID string) error {
+func removeNetwork(ctx context.Context, r *rmOptions, networkID string) error {
 	if r.DryRun {
 		fmt.Fprintf(r.Stdout, "would remove network %s\n", networkID)
 		return nil
 	}
-	err := r.API.RemoveNetwork(networkID)
+	err := r.API.RemoveNetwork(ctx, networkID)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {

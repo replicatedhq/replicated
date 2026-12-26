@@ -1,14 +1,15 @@
 package api
 
 import (
+	"context"
 	"fmt"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
 
 // GetPolicyByNameOrID returns the policy matching the given name or ID.
-func (c *Client) GetPolicyByNameOrID(nameOrID string) (*types.Policy, error) {
-	policies, err := c.ListPolicies()
+func (c *Client) GetPolicyByNameOrID(ctx context.Context, nameOrID string) (*types.Policy, error) {
+	policies, err := c.ListPolicies(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("list policies: %w", err)
 	}

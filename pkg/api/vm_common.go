@@ -1,6 +1,7 @@
 package api
 
 import (
+	"context"
 	"fmt"
 	"os"
 )
@@ -13,8 +14,8 @@ type SSHConnectionInfo struct {
 }
 
 // GetSSHConnectionInfo returns the SSH connection information for a VM
-func (c *Client) GetSSHConnectionInfo(vmID string, sshUserFlag string) (*SSHConnectionInfo, error) {
-	vm, err := c.GetVM(vmID)
+func (c *Client) GetSSHConnectionInfo(ctx context.Context, vmID string, sshUserFlag string) (*SSHConnectionInfo, error) {
+	vm, err := c.GetVM(ctx, vmID)
 	if err != nil {
 		return nil, err
 	}

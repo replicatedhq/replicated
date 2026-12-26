@@ -40,20 +40,20 @@ type ClusterNodegroupValidationError struct {
 	Errors []string `json:"errors"`
 }
 
-func (c *Client) UpdateClusterNodegroup(clusterID string, nodegroupID string, opts UpdateClusterNodegroupOpts) (*types.Cluster, *UpdateClusterNodegroupErrorError, error) {
+func (c *Client) UpdateClusterNodegroup(ctx context.Context, clusterID string, nodegroupID string, opts UpdateClusterNodegroupOpts) (*types.Cluster, *UpdateClusterNodegroupErrorError, error) {
 	req := UpdateClusterNodegroupRequest{
 		Count:    opts.Count,
 		MinCount: opts.MinCount,
 		MaxCount: opts.MaxCount,
 	}
 
-	return c.doUpdateClusterNodegroupRequest(clusterID, nodegroupID, req)
+	return c.doUpdateClusterNodegroupRequest(ctx, clusterID, nodegroupID, req)
 }
 
-func (c *Client) doUpdateClusterNodegroupRequest(clusterID string, nodegroupID string, req UpdateClusterNodegroupRequest) (*types.Cluster, *UpdateClusterNodegroupErrorError, error) {
+func (c *Client) doUpdateClusterNodegroupRequest(ctx context.Context, clusterID string, nodegroupID string, req UpdateClusterNodegroupRequest) (*types.Cluster, *UpdateClusterNodegroupErrorError, error) {
 	resp := UpdateClusterNodegroupResponse{}
 	endpoint := fmt.Sprintf("/v3/cluster/%s/nodegroup/%s", clusterID, nodegroupID)
-	err := c.DoJSON(context.TODO(), "PUT", endpoint, http.StatusOK, req, &resp)
+	err := c.DoJSON(ctx, "PUT", endpoint, http.StatusOK, req, &resp)
 	if err != nil {
 		// if err is APIError and the status code is 400, then we have a validation error
 		// and we can return the validation error

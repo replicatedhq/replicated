@@ -145,7 +145,7 @@ func (r *Commands) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (
 		CreateIfAbsent: opts.EnsureChannel,
 	}
 
-	channel, err := r.API.GetOrCreateChannelByName(getOrCreateChannelOptions)
+	channel, err := r.API.GetOrCreateChannelByName(cmd.Context(), getOrCreateChannelOptions)
 	if err != nil {
 		return errors.Wrap(err, "get channel")
 	}
@@ -205,7 +205,7 @@ func (r *Commands) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (
 		createOpts.ImageAccessPolicy = string(data)
 	}
 
-	customer, err := r.API.CreateCustomer(createOpts)
+	customer, err := r.API.CreateCustomer(cmd.Context(), createOpts)
 	if err != nil {
 		return errors.Wrap(err, "create customer")
 	}

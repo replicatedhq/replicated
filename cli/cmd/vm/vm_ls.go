@@ -77,7 +77,7 @@ func (r *lsOptions) listVMs(cmd *cobra.Command, args []string) error {
 		endTime = &et
 	}
 
-	vms, err := r.API.ListVMs(r.ShowTerminated, startTime, endTime)
+	vms, err := r.API.ListVMs(cmd.Context(), r.ShowTerminated, startTime, endTime)
 	if errors.Is(err, api.ErrForbidden) {
 		return cmdutil.MatrixError(err)
 	} else if err != nil {
@@ -104,7 +104,7 @@ func (r *lsOptions) listVMs(cmd *cobra.Command, args []string) error {
 
 		// Runs until ctrl C is recognized
 		for range time.Tick(2 * time.Second) {
-			newVMs, err := r.API.ListVMs(r.ShowTerminated, startTime, endTime)
+			newVMs, err := r.API.ListVMs(cmd.Context(), r.ShowTerminated, startTime, endTime)
 			if err != nil {
 				if err == promptui.ErrInterrupt {
 					return errors.New("interrupted")
