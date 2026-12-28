@@ -290,47 +290,22 @@ func TestOutputDirAloneIsValid(t *testing.T) {
 	assert.NoError(t, err)
 }
 
-func TestResetOutputDirCreatesMissingDir(t *testing.T) {
-	tmp := t.TempDir()
-	target := filepath.Join(tmp, "out")
-
-	err := resetOutputDir(target)
+func TestPublishStage(t *testing.T) {
+	base := t.TempDir()
+	target := filepath.Join(base, "out")
+	stage, err := newStage(target)
 	require.NoError(t, err)
-
-	info, err := os.Stat(target)
+	require.NoError(t, os.WriteFile(filepath.Join(stage, "artifact"), []byte("ok"), 0600))
+	require.NoError(t, os.Mkdir(target, 0700))
+	require.NoError(t, publishStage(stage, target))
+	_, err = newStage(target)
+	require.Error(t, err)
+	data, err := os.ReadFile(filepath.Join(target, "artifact"))
 	require.NoError(t, err)
-	assert.True(t, info.IsDir(), "expected %s to be a directory", target)
-
-	entries, err := os.ReadDir(target)
-	require.NoError(t, err)
-	assert.Empty(t, entries, "expected freshly created output-dir to be empty")
-}
-
-func TestResetOutputDirClearsExistingContents(t *testing.T) {
-	tmp := t.TempDir()
-	target := filepath.Join(tmp, "out")
-	require.NoError(t, os.MkdirAll(filepath.Join(target, "nested"), 0755))
-	stale := filepath.Join(target, "stale.txt")
-	require.NoError(t, os.WriteFile(stale, []byte("old"), 0644))
-
-	err := resetOutputDir(target)
-	require.NoError(t, err)
-
-	info, err := os.Stat(target)
-	require.NoError(t, err)
-	assert.True(t, info.IsDir())
-
-	entries, err := os.ReadDir(target)
-	require.NoError(t, err)
-	assert.Empty(t, entries, "expected output-dir contents to be cleared before each run")
-
-	_, err = os.Stat(stale)
-	assert.True(t, os.IsNotExist(err), "expected previous file %s to be removed", stale)
-}
-
-func TestResetOutputDirRejectsEmptyPath(t *testing.T) {
-	err := resetOutputDir("")
-	assert.Error(t, err)
+	require.Equal(t, "ok", string(data))
+	t.Chdir(t.TempDir())
+	_, err = newStage(".")
+	require.Error(t, err)
 }
 
 func TestOutputDirWithPromoteIsValid(t *testing.T) {
