@@ -22,7 +22,7 @@ func (c *Commands) InitInstanceInspectCommand(parent *cobra.Command) *cobra.Comm
 		Long:          `Show full details for a customer instance`,
 		RunE:          r.inspectInstance,
 		SilenceUsage:  false,
-		SilenceErrors: true, // this command uses custom error printing
+		SilenceErrors: true,
 	}
 	parent.AddCommand(cmd)
 	cmd.Flags().StringVar(&r.Customer, "customer", "", "Customer Name or ID")
@@ -32,12 +32,9 @@ func (c *Commands) InitInstanceInspectCommand(parent *cobra.Command) *cobra.Comm
 }
 
 func (r *inspectOptions) inspectInstance(cmd *cobra.Command, _ []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if r.Customer == "" {

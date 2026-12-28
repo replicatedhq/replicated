@@ -44,7 +44,7 @@ replicated release ls --page 1 --page-size 50`,
 
 func (r *Commands) releaseList(cmd *cobra.Command, limit int, page int, pageSize int) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 	if limit < 0 {
 		return errors.New("--limit must be 0 or greater")

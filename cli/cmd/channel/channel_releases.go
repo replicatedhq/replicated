@@ -47,7 +47,7 @@ replicated channel releases Stable --page 1 --page-size 50`,
 
 func (r *releasesOptions) channelReleases(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if len(args) != 1 {

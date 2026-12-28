@@ -72,8 +72,7 @@ replicated release create --version 1.0.0 --promote-to Unstable
 
 # To mark a release as required during upgrades:
 replicated release create --version 1.0.0 --promote-to Unstable --required`,
-		SilenceUsage:  false,
-		SilenceErrors: true, // this command uses custom error printing
+		SilenceUsage: false,
 	}
 
 	parent.AddCommand(cmd)
@@ -167,9 +166,6 @@ func (r *createOptions) setKOTSDefaultReleaseParams() error {
 }
 
 func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 	// Flush the tabwriter on every return path so buffered output (including
 	// airgap waiter messages on the error path) actually reaches stdout.
 	defer r.Writer.Flush()

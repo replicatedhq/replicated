@@ -1,7 +1,6 @@
 package installer
 
 import (
-	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -25,7 +24,7 @@ func (r *Commands) InitInstallerList(parent *cobra.Command) {
 
 func (r *Commands) installerList(cmd *cobra.Command, _ []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	installers, err := r.API.ListInstallers(cmd.Context(), r.AppID)

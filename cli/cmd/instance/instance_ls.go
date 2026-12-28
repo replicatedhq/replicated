@@ -24,7 +24,7 @@ func (c *Commands) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 		Long:          `list customer instances`,
 		RunE:          r.listInstances,
 		SilenceUsage:  false,
-		SilenceErrors: true, // this command uses custom error printing
+		SilenceErrors: true,
 	}
 
 	parent.AddCommand(cmd)
@@ -36,12 +36,9 @@ func (c *Commands) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *lsOptions) listInstances(cmd *cobra.Command, _ []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if r.Customer == "" {

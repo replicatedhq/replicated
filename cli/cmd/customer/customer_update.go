@@ -95,8 +95,7 @@ replicated customer update cus_abcdef123456 --name "JSON Corp" --output json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.updateCustomer(cmd, opts)
 		},
-		SilenceUsage:  false,
-		SilenceErrors: false,
+		SilenceUsage: false,
 	}
 
 	parent.AddCommand(cmd)
@@ -130,12 +129,9 @@ replicated customer update cus_abcdef123456 --name "JSON Corp" --output json`,
 }
 
 func (r *Commands) updateCustomer(cmd *cobra.Command, opts updateCustomerOpts) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if opts.CustomerID == "" {

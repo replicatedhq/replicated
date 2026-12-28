@@ -29,11 +29,10 @@ type promoteOptions struct {
 func (c *Commands) InitReleasePromote(parent *cobra.Command) {
 	r := &promoteOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:           "promote SEQUENCE --channel CHANNEL",
-		Short:         "Set the release for a channel",
-		Long:          `Set the release for a channel`,
-		Example:       `replicated release promote 15 --channel Stable`,
-		SilenceErrors: true, // this command uses custom error printing
+		Use:     "promote SEQUENCE --channel CHANNEL",
+		Short:   "Set the release for a channel",
+		Long:    `Set the release for a channel`,
+		Example: `replicated release promote 15 --channel Stable`,
 	}
 
 	parent.AddCommand(cmd)
@@ -47,7 +46,6 @@ func (c *Commands) InitReleasePromote(parent *cobra.Command) {
 
 	cmd.Flags().StringP("channel", "c", "", "Channel name, slug or ID")
 	cmd.Args = func(cmd *cobra.Command, args []string) (err error) {
-		defer func() { cmdutil.PrintIfError(cmd, err) }()
 		if err := cobra.RangeArgs(1, 2)(cmd, args); err != nil {
 			return err
 		}
@@ -77,9 +75,6 @@ var terminalFailureStates = map[string]bool{
 }
 
 func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 	// Flush the tabwriter on every return path. Without this, returning early
 	// from waitForAirgapBuilds (e.g. on terminal failure) would discard the
 	// "Channel successfully set" line and the per-channel failure messages
@@ -87,7 +82,7 @@ func (r *promoteOptions) releasePromote(cmd *cobra.Command, args []string) (err 
 	defer r.Writer.Flush()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	channelName, err := promotionChannel(cmd, args)

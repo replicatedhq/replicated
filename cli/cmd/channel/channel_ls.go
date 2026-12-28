@@ -1,7 +1,6 @@
 package channel
 
 import (
-	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -26,7 +25,7 @@ func (r *Commands) InitChannelList(parent *cobra.Command) {
 
 func (r *Commands) channelList(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	channels, err := r.API.ListChannels(cmd.Context(), r.AppID, "")

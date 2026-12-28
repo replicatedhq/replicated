@@ -8,7 +8,6 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 )
 
@@ -54,7 +53,7 @@ func (r *Commands) lintRelease(ctx context.Context, opts lint.Options) error {
 		}
 	}
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 	return opts.RunRemote(ctx, r.API)
 }

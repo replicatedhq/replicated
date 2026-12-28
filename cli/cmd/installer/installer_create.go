@@ -69,7 +69,7 @@ func (r *createOptions) setKOTSDefaultInstallerParams() error {
 
 func (r *createOptions) installerCreate(cmd *cobra.Command, _ []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	log := r.Progress()

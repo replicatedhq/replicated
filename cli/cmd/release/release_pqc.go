@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/doomerlabs/doomer/pkg/sourcesnapshot"
 	"github.com/replicatedhq/replicated/internal/doomerpqc"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -70,7 +72,7 @@ func (r *Commands) attachReleaseCBOM(cmd *cobra.Command, sequenceArg, service, f
 		return fmt.Errorf("--skip-attach requires --generate")
 	}
 	if r.AppID == "" {
-		return fmt.Errorf("no app specified")
+		return cmdutil.ErrNoApp
 	}
 	sequence, err := strconv.ParseInt(sequenceArg, 10, 64)
 	if err != nil || sequence < 1 {

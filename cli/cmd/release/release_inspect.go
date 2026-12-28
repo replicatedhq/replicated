@@ -1,9 +1,10 @@
 package release
 
 import (
-	"errors"
 	"fmt"
 	"strconv"
+
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
@@ -35,7 +36,7 @@ replicated release inspect 123 --output json`,
 
 func (r *Commands) releaseInspect(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	seq, err := strconv.ParseInt(args[0], 10, 64)

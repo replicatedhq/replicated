@@ -3,6 +3,8 @@ package customer
 import (
 	"os"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 )
@@ -55,7 +57,7 @@ replicated customer download-license --app myapp "Acme Inc" --output-file licens
 
 func (r *Commands) downloadCustomerLicense(cmd *cobra.Command, customer string, output string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if customer == "" {

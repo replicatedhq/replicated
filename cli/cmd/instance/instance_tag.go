@@ -33,12 +33,9 @@ func (c *Commands) InitInstanceTagCommand(parent *cobra.Command) *cobra.Command 
 }
 
 func (r *tagOptions) tagInstance(cmd *cobra.Command, _ []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if r.Customer == "" {
