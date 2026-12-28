@@ -3,7 +3,6 @@ package print
 import (
 	"strings"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -13,7 +12,7 @@ var installersTmplSrc = `SEQUENCE	CREATED	ACTIVE_CHANNELS
 {{ .Sequence }}	{{ time .CreatedAt.Time }}	{{ .ActiveChannels }}
 {{ end }}`
 
-var installersTmpl = template.Must(template.New("Installers").Funcs(funcs).Parse(installersTmplSrc))
+var installersTmpl = lazyTable("Installers", installersTmplSrc, funcs)
 
 func Installers(outputFormat string, w *tabwriter.Writer, appReleases []types.InstallerSpec) error {
 	if outputFormat == "table" {

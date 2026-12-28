@@ -3,7 +3,6 @@ package print
 import (
 	"fmt"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -18,8 +17,8 @@ var (
 
 var (
 	networksTmplTableSrc      = fmt.Sprintln(networksTmplTableHeaderSrc) + networksTmplTableRowSrc
-	networksTmplTable         = template.Must(template.New("networks").Funcs(funcs).Parse(networksTmplTableSrc))
-	networksTmplTableNoHeader = template.Must(template.New("networks").Funcs(funcs).Parse(networksTmplTableRowSrc))
+	networksTmplTable         = lazyTable("networks", networksTmplTableSrc, funcs)
+	networksTmplTableNoHeader = lazyTable("networks", networksTmplTableRowSrc, funcs)
 )
 
 // Wide table formatting
@@ -34,8 +33,8 @@ var (
 
 var (
 	networksTmplWideSrc      = fmt.Sprintln(networksTmplWideHeaderSrc) + networksTmplWideRowSrc
-	networksTmplWide         = template.Must(template.New("networks").Funcs(funcs).Parse(networksTmplWideSrc))
-	networksTmplWideNoHeader = template.Must(template.New("networks").Funcs(funcs).Parse(networksTmplWideRowSrc))
+	networksTmplWide         = lazyTable("networks", networksTmplWideSrc, funcs)
+	networksTmplWideNoHeader = lazyTable("networks", networksTmplWideRowSrc, funcs)
 )
 
 func Networks(outputFormat string, w *tabwriter.Writer, networks []*types.Network, header bool) error {

@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"strings"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -38,7 +37,7 @@ INSTALL:
 {{end}}
 `
 
-var customerAttrsTmpl = template.Must(template.New("CustomerAttributes").Parse(customerAttrsTmplSrc))
+var customerAttrsTmpl = lazyTable("CustomerAttributes", customerAttrsTmplSrc)
 
 func CustomerAttrs(outputFormat string,
 	w *tabwriter.Writer,

@@ -19,8 +19,8 @@ var vmsTmplTableRowSrc = `{{ range . -}}
 {{ .ID }}	{{ padding .Name 27	}}	{{ padding .Distribution 12 }}	{{ padding .Version 10 }}	{{ padding (printf "%s" .Status) 12 }}	{{ if .Network }}{{ padding (printf "%.8s" .Network) 8 }}{{else}}{{ padding "-" 8 }}{{end}} 	{{ padding (printf "%s" (localeTime .CreatedAt)) 30 }}	{{if .ExpiresAt.IsZero}}{{ padding "-" 30 }}{{else}}{{ padding (printf "%s" (localeTime .ExpiresAt)) 30 }}{{end}}	{{ padding (CreditsToDollarsDisplay .EstimatedCost) 11 }}
 {{ end }}`
 var vmsTmplTableSrc = fmt.Sprintln(vmsTmplTableHeaderSrc) + vmsTmplTableRowSrc
-var vmsTmplTable = template.Must(template.New("vms").Funcs(vmFuncs).Funcs(funcs).Parse(vmsTmplTableSrc))
-var vmsTmplTableNoHeader = template.Must(template.New("vms").Funcs(vmFuncs).Funcs(funcs).Parse(vmsTmplTableRowSrc))
+var vmsTmplTable = lazyTable("vms", vmsTmplTableSrc, vmFuncs, funcs)
+var vmsTmplTableNoHeader = lazyTable("vms", vmsTmplTableRowSrc, vmFuncs, funcs)
 
 // Wide table formatting
 var vmsTmplWideHeaderSrc = `ID	NAME	DISTRIBUTION	VERSION	INSTANCE TYPE	STATUS	LAST SCHEDULING STATUS        NETWORK	CREATED	EXPIRES	COST	TAGS`
@@ -28,8 +28,8 @@ var vmsTmplWideRowSrc = `{{ range . -}}
 {{ .ID }}	{{ padding .Name 27	}}	{{ padding .Distribution 12 }}	{{ padding .Version 10 }}	{{ if .InstanceType }}{{ padding .InstanceType 13 }}{{ else }}{{ padding "-" 13 }}{{ end }}	{{ padding (printf "%s" .Status) 12 }}	{{ if .LastSchedulingStatus }}{{ padding .LastSchedulingStatus 29 }}{{ else }}{{ padding "-" 29 }}{{ end }} {{ if .Network }}{{ padding (printf "%.8s" .Network) 8 }}{{else}}{{ padding "-" 8 }}{{end}} 	{{ padding (printf "%s" (localeTime .CreatedAt)) 30 }}	{{if .ExpiresAt.IsZero}}{{ padding "-" 30 }}{{else}}{{ padding (printf "%s" (localeTime .ExpiresAt)) 30 }}{{end}}	{{ padding (CreditsToDollarsDisplay .EstimatedCost) 11 }}	{{ if eq (len .Tags) 0 }}{{ padding "-" 11 }}{{ else }}{{ range $index, $tag := .Tags }}{{if $index}}, {{end}}{{ $tag.Key }}={{ $tag.Value }}{{ end }}{{ end }}
 {{ end }}`
 var vmsTmplWideSrc = fmt.Sprintln(vmsTmplWideHeaderSrc) + vmsTmplWideRowSrc
-var vmsTmplWide = template.Must(template.New("vms").Funcs(vmFuncs).Funcs(funcs).Parse(vmsTmplWideSrc))
-var vmsTmplWideNoHeader = template.Must(template.New("vms").Funcs(vmFuncs).Funcs(funcs).Parse(vmsTmplWideRowSrc))
+var vmsTmplWide = lazyTable("vms", vmsTmplWideSrc, vmFuncs, funcs)
+var vmsTmplWideNoHeader = lazyTable("vms", vmsTmplWideRowSrc, vmFuncs, funcs)
 
 // VM versions
 var vmVersionsTmplSrc = `Supported VM distributions and versions are:
@@ -42,7 +42,7 @@ DISTRIBUTION: {{ $d.Name }}
 • DETAILS: {{ $d.Status.StatusMessage }}{{end}}
 
 {{ end }}`
-var vmVersionsTmpl = template.Must(template.New("vmVersions").Funcs(funcs).Parse(vmVersionsTmplSrc))
+var vmVersionsTmpl = lazyTable("vmVersions", vmVersionsTmplSrc, funcs)
 
 func VMs(outputFormat string, w *tabwriter.Writer, vms []*types.VM, header bool) error {
 	for _, vm := range vms {

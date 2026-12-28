@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -12,7 +11,7 @@ var channelsTmplSrc = `ID	NAME	RELEASE	VERSION
 {{ .ID }}	{{ .Name }}	{{ if ge .ReleaseSequence 1 }}{{ .ReleaseSequence }}{{else}}	{{end}}	{{ .ReleaseLabel }}
 {{ end }}`
 
-var channelsTmpl = template.Must(template.New("channels").Parse(channelsTmplSrc))
+var channelsTmpl = lazyTable("channels", channelsTmplSrc)
 
 func Channels(outputFormat string, w *tabwriter.Writer, channels []*types.Channel) error {
 	if outputFormat == "table" {

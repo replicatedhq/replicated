@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -25,7 +24,7 @@ CONFIG:
 {{ .Config }}
 `
 
-var releaseTmpl = template.Must(template.New("Release").Funcs(funcs).Parse(releaseTmplSrc))
+var releaseTmpl = lazyTable("Release", releaseTmplSrc, funcs)
 
 func Release(outputFormat string, w *tabwriter.Writer, release *types.AppRelease) error {
 	if outputFormat == "table" {

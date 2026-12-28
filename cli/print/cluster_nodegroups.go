@@ -3,7 +3,6 @@ package print
 import (
 	"fmt"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -13,7 +12,7 @@ var nodeGroupsTmplSrc = `ID	NAME	DEFAULT	INSTANCE TYPE	NODES	DISK
 {{ .ID }}	{{ .Name }}	{{ .IsDefault }}	{{ .InstanceType }}	{{.NodeCount}}	{{.DiskGiB}}
 {{ end }}`
 
-var nodeGroupsTmpl = template.Must(template.New("nodegroups").Parse(nodeGroupsTmplSrc))
+var nodeGroupsTmpl = lazyTable("nodegroups", nodeGroupsTmplSrc)
 
 func NodeGroups(outputFormat string, w *tabwriter.Writer, nodeGroups []*types.NodeGroup) error {
 	switch outputFormat {

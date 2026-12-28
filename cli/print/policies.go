@@ -3,7 +3,6 @@ package print
 import (
 	"fmt"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -13,7 +12,7 @@ var policiesTmplSrc = `ID	NAME	DESCRIPTION	READ ONLY
 {{ .ID }}	{{ .Name }}	{{ .Description }}	{{ .ReadOnly }}
 {{ end }}`
 
-var policiesTmpl = template.Must(template.New("policies").Parse(policiesTmplSrc))
+var policiesTmpl = lazyTable("policies", policiesTmplSrc)
 
 func Policies(outputFormat string, w *tabwriter.Writer, policies []*types.Policy) error {
 	switch outputFormat {

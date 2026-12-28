@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -12,7 +11,7 @@ var lintTmplSrc = `RULE	TYPE	FILENAME	LINE	MESSAGE
 {{ .Rule }}	{{ .Type }}	{{ .Path }}	{{with .Positions}}{{ (index . 0).Start.Line }}{{else}}	{{end}}	{{ .Message}}	
 {{ end }}`
 
-var lintTmpl = template.Must(template.New("lint").Parse(lintTmplSrc))
+var lintTmpl = lazyTable("lint", lintTmplSrc)
 
 func LintErrors(outputFormat string, w *tabwriter.Writer, lintErrors []types.LintMessage) error {
 	if outputFormat == "table" {

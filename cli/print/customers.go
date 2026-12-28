@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -13,7 +12,7 @@ var customersTmplSrc = `ID	NAME	CHANNEL	EXPIRES	TYPE	CUSTOM_ID
 {{ .ID }}	{{ .Name }}	{{range .Channels}} {{.Name}}{{end}}	{{if not .Expires}}Never{{else}}{{.Expires}}{{end}}	{{.Type}}	{{if not .CustomID}}Not Set{{else}}{{.CustomID}}{{end}}
 {{ end }}`
 
-var customersTmpl = template.Must(template.New("channels").Parse(customersTmplSrc))
+var customersTmpl = lazyTable("channels", customersTmplSrc)
 
 func Customers(outputFormat string, w *tabwriter.Writer, customers []types.Customer) error {
 	if outputFormat == "table" {
@@ -28,17 +27,16 @@ func Customers(outputFormat string, w *tabwriter.Writer, customers []types.Custo
 	return w.Flush()
 }
 
-func CustomersWithInstances(outputFormat string, w *tabwriter.Writer, customers []types.Customer) error {
-	// Define a new template for use in this function
-	var customersTmplSrc = `CUSTOMER NAME	INSTANCE ID	LAST ACTIVE	VERSION	
+var customersWithInstancesTmplSrc = `CUSTOMER NAME	INSTANCE ID	LAST ACTIVE	VERSION
 {{ range . -}}
 {{ .Name }}	{{range .Instances}}{{.InstanceId}}	{{.LastActive}}	{{range .VersionHistory}}{{.VersionLabel}}{{end}}{{end}}
 {{ end }}`
 
-	var customersTmpl = template.Must(template.New("customers").Parse(customersTmplSrc))
+var customersWithInstancesTmpl = lazyTable("customers", customersWithInstancesTmplSrc)
 
+func CustomersWithInstances(outputFormat string, w *tabwriter.Writer, customers []types.Customer) error {
 	if outputFormat == "table" {
-		if err := customersTmpl.Execute(w, customers); err != nil {
+		if err := customersWithInstancesTmpl.Execute(w, customers); err != nil {
 			return err
 		}
 	} else if outputFormat == "json" {

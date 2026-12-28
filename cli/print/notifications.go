@@ -17,32 +17,32 @@ var notificationTemplateFuncs = template.FuncMap{
 	"webhookStatusCode":       webhookStatusCode,
 }
 
-var notificationSubscriptionsTmpl = template.Must(template.New("notification-subscriptions").Funcs(notificationTemplateFuncs).Parse(`ID	NAME	TYPE	DESTINATION	ENABLED	VERIFIED
+var notificationSubscriptionsTmpl = lazyTable("notification-subscriptions", `ID	NAME	TYPE	DESTINATION	ENABLED	VERIFIED
 {{ range . -}}
 {{ .ID }}	{{ notificationName . }}	{{ subscriptionType . }}	{{ subscriptionDestination . }}	{{ .IsEnabled }}	{{ subscriptionVerified . }}
-{{ end }}`))
+{{ end }}`, notificationTemplateFuncs)
 
-var notificationEventsTmpl = template.Must(template.New("notification-events").Funcs(funcs).Parse(`ID	EVENT TYPE	STATUS	SUBSCRIPTION	CREATED	ATTEMPTS
+var notificationEventsTmpl = lazyTable("notification-events", `ID	EVENT TYPE	STATUS	SUBSCRIPTION	CREATED	ATTEMPTS
 {{ range . -}}
 {{ .ID }}	{{ .EventType }}	{{ .Status }}	{{ .SubscriptionID }}	{{ localeTime .CreatedAt }}	{{ len .Attempts }}
-{{ end }}`))
+{{ end }}`, funcs)
 
-var notificationEventTypesTmpl = template.Must(template.New("notification-event-types").Parse(`KEY	DISPLAY NAME	CATEGORY	DESCRIPTION
+var notificationEventTypesTmpl = lazyTable("notification-event-types", `KEY	DISPLAY NAME	CATEGORY	DESCRIPTION
 {{ range . -}}
 {{ .Key }}	{{ .DisplayName }}	{{ .Category }}	{{ .Description }}
-{{ end }}`))
+{{ end }}`)
 
-var notificationEmailActionTmpl = template.Must(template.New("notification-email-action").Parse(`SUCCESS	MESSAGE
+var notificationEmailActionTmpl = lazyTable("notification-email-action", `SUCCESS	MESSAGE
 {{ .Success }}	{{ .Message }}
-`))
+`)
 
-var notificationRetryTmpl = template.Must(template.New("notification-retry").Parse(`SUCCESS	MESSAGE
+var notificationRetryTmpl = lazyTable("notification-retry", `SUCCESS	MESSAGE
 {{ .Success }}	{{ .Message }}
-`))
+`)
 
-var notificationWebhookTestTmpl = template.Must(template.New("notification-webhook-test").Funcs(notificationTemplateFuncs).Parse(`SUCCESS	STATUS CODE	DURATION (MS)	ERROR
+var notificationWebhookTestTmpl = lazyTable("notification-webhook-test", `SUCCESS	STATUS CODE	DURATION (MS)	ERROR
 {{ .Success }}	{{ webhookStatusCode .StatusCode }}	{{ .DurationMs }}	{{ .Error }}
-`))
+`, notificationTemplateFuncs)
 
 func Notifications(outputFormat string, w *tabwriter.Writer, subscriptions []types.NotificationSubscription) error {
 	switch outputFormat {
