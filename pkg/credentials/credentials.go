@@ -58,33 +58,19 @@ func GetCurrentCredentials() (*types.Credentials, error) {
 // 4. Legacy single token from config file (backward compatibility)
 // 5. CMX VM metadata service (automatic OIDC auth inside Firecracker VMs)
 func GetCredentialsWithProfile(profileName string) (*types.Credentials, error) {
-	// Priority 1: Check environment variables first
-	envCredentials, err := getEnvCredentials()
-	if err != nil && err != ErrCredentialsNotFound {
+	local, err := ResolveLocal(profileName)
+	if err != nil {
 		return nil, err
 	}
-	if err == nil {
-		return envCredentials, nil
+	if local.Credentials.APIToken != "" {
+		return &local.Credentials, nil
 	}
+	return MachineCredentials()
+}
 
-	// Priority 2 & 3: Check profile-based credentials
-	profileCredentials, err := getProfileCredentials(profileName)
-	if err != nil && err != ErrCredentialsNotFound && err != ErrProfileNotFound {
-		return nil, err
-	}
-	if err == nil {
-		return profileCredentials, nil
-	}
-
-	// Priority 4: Fall back to legacy config file credentials
-	configFileCredentials, err := getConfigFileCredentials()
-	if err != nil && err != ErrCredentialsNotFound {
-		return nil, err
-	}
-	if err == nil {
-		return configFileCredentials, nil
-	}
-
+// MachineCredentials is the last resort for authenticated commands. Local
+// inspection must never probe the VM metadata service.
+func MachineCredentials() (*types.Credentials, error) {
 	// Priority 5: CMX VM metadata service (automatic OIDC auth inside Firecracker VMs).
 	// This is last so that any explicitly configured token always takes precedence,
 	// making it easy to override the VM identity during development or testing.
@@ -99,39 +85,31 @@ func GetCredentialsWithProfile(profileName string) (*types.Credentials, error) {
 	return nil, ErrCredentialsNotFound
 }
 
-// getProfileCredentials retrieves credentials from a named profile
-// If profileName is empty, uses the default profile
-func getProfileCredentials(profileName string) (*types.Credentials, error) {
-	config, err := readConfigFile()
+// Local resolves credentials and associated origins from a single config read.
+type Local struct {
+	Credentials types.Credentials `json:"-"`
+	Profile     string
+	Origins     OriginConfig
+}
+
+func ResolveLocal(name string) (Local, error) {
+	if token := os.Getenv("REPLICATED_API_TOKEN"); token != "" {
+		return Local{Credentials: types.Credentials{APIToken: token, IsEnv: true}}, nil
+	}
+	c, err := readConfigFile()
 	if err != nil {
-		return nil, err
+		return Local{}, err
 	}
-
-	// If no profile name provided, use default
-	if profileName == "" {
-		profileName = config.DefaultProfile
+	if name == "" {
+		name = c.DefaultProfile
 	}
-
-	// If still no profile name, return not found
-	if profileName == "" {
-		return nil, ErrProfileNotFound
+	if profile, ok := c.Profiles[name]; name != "" && ok {
+		if profile.APIToken == "" {
+			return Local{}, errors.New("profile has no API token")
+		}
+		return Local{Profile: name, Credentials: types.Credentials{APIToken: profile.APIToken, IsProfile: true}, Origins: ResolveOrigins(profile)}, nil
 	}
-
-	// Get the profile
-	profile, exists := config.Profiles[profileName]
-	if !exists {
-		return nil, ErrProfileNotFound
-	}
-
-	// Validate that profile has a token
-	if profile.APIToken == "" {
-		return nil, errors.New("profile has no API token")
-	}
-
-	return &types.Credentials{
-		APIToken:  profile.APIToken,
-		IsProfile: true,
-	}, nil
+	return Local{Credentials: types.Credentials{APIToken: c.Token, IsConfigFile: c.Token != ""}}, nil
 }
 
 // GetProfileOrigins returns the API and registry origins for a given profile
@@ -147,41 +125,6 @@ func GetProfileOrigins(profileName string) (apiOrigin, registryOrigin string, er
 	}
 
 	return profile.APIOrigin, profile.RegistryOrigin, nil
-}
-
-func getEnvCredentials() (*types.Credentials, error) {
-	if os.Getenv("REPLICATED_API_TOKEN") != "" {
-		return &types.Credentials{
-			APIToken: os.Getenv("REPLICATED_API_TOKEN"),
-			IsEnv:    true,
-		}, nil
-	}
-
-	return nil, ErrCredentialsNotFound
-}
-
-func getConfigFileCredentials() (*types.Credentials, error) {
-	configFile := configFilePath()
-	if _, err := os.Stat(configFile); err != nil {
-		if os.IsNotExist(err) {
-			return nil, ErrCredentialsNotFound
-		}
-
-		return nil, err
-	}
-
-	b, err := os.ReadFile(configFile)
-	if err != nil {
-		return nil, err
-	}
-
-	credentials := types.Credentials{}
-	if err := json.Unmarshal(b, &credentials); err != nil {
-		return nil, err
-	}
-	credentials.IsConfigFile = true
-
-	return &credentials, nil
 }
 
 // Profile management functions

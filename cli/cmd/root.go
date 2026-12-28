@@ -160,7 +160,7 @@ func (r *Commands) Root() *cobra.Command {
 	cmdutil.Require(customerImageAccessPolicyCmd, cmdutil.WithPolicyApp)
 	policy.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
 	notification.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
-	config.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
+	r.addInspection(config.New(&deps.IOStreams, &deps.Remote).Register(rootCmd))
 
 	rootCmd.AddCommand(r.Version())
 
