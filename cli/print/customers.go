@@ -27,17 +27,16 @@ func Customers(outputFormat string, w *tabwriter.Writer, customers []types.Custo
 	return w.Flush()
 }
 
-func CustomersWithInstances(outputFormat string, w *tabwriter.Writer, customers []types.Customer) error {
-	// Define a new template for use in this function
-	var customersTmplSrc = `CUSTOMER NAME	INSTANCE ID	LAST ACTIVE	VERSION	
+var customersWithInstancesTmplSrc = `CUSTOMER NAME	INSTANCE ID	LAST ACTIVE	VERSION	
 {{ range . -}}
 {{ .Name }}	{{range .Instances}}{{.InstanceId}}	{{.LastActive}}	{{range .VersionHistory}}{{.VersionLabel}}{{end}}{{end}}
 {{ end }}`
 
-	var customersTmpl = lazyTable("customers", customersTmplSrc)
+var customersWithInstancesTmpl = lazyTable("customers", customersWithInstancesTmplSrc)
 
+func CustomersWithInstances(outputFormat string, w *tabwriter.Writer, customers []types.Customer) error {
 	if outputFormat == "table" {
-		if err := customersTmpl.Execute(w, customers); err != nil {
+		if err := customersWithInstancesTmpl.Execute(w, customers); err != nil {
 			return err
 		}
 	} else if outputFormat == "json" {

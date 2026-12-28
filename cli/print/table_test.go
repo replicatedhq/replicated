@@ -31,7 +31,7 @@ func TestProductionTableTemplates(t *testing.T) {
 		"clustersTmplWide":              clustersTmplWide,
 		"clustersTmplWideNoHeader":      clustersTmplWideNoHeader,
 		"customerAttrsTmpl":             customerAttrsTmpl,
-		"customersTmpl":                 customersTmpl,
+		"customersWithInstancesTmpl":    customersWithInstancesTmpl,
 		"customersTmpl":                 customersTmpl,
 		"installersTmpl":                installersTmpl,
 		"instanceTmpl":                  instanceTmpl,
