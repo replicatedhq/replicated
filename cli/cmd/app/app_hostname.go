@@ -13,10 +13,10 @@ func (r *Commands) InitAppHostnameCommand(parent *cobra.Command) *cobra.Command 
 This command provides subcommands for listing and viewing custom hostname configurations
 including registry, proxy, download portal, and replicated app hostnames.`,
 		Example: `# List all custom hostnames for an app
-replicated app hostname ls --app myapp
+replicated app hostname list --app myapp
 
 # List hostnames and output as JSON
-replicated app hostname ls --app myapp --output json`,
+replicated app hostname list --app myapp --output json`,
 	}
 	parent.AddCommand(cmd)
 

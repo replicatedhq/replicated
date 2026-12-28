@@ -12,22 +12,22 @@ func (r *Commands) InitReleaseList(parent *cobra.Command) {
 	var limit, page, pageSize int
 
 	cmd := &cobra.Command{
-		Use:     "ls",
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
 		Short:   "List all of an app's releases",
 		Long:    "List all of an app's releases, newest first",
 		Example: `# List all releases
-replicated release ls
+replicated release list
 
 # List the 500 most recent releases
-replicated release ls --limit 500
+replicated release list --limit 500
 
 # List the 500 most recent releases, fetching 100 per request
-replicated release ls --limit 500 --page-size 100
+replicated release list --limit 500 --page-size 100
 
 # Fetch a single page (second page of 50)
-replicated release ls --page 1 --page-size 50`,
+replicated release list --page 1 --page-size 50`,
 		SilenceUsage: true,
 	}
 

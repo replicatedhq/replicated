@@ -16,8 +16,9 @@ func (r *Commands) InitCustomersInspectCommand(parent *cobra.Command) *cobra.Com
 		customer string
 	)
 	cmd := &cobra.Command{
-		Use:   "inspect CUSTOMER",
-		Short: "Show detailed information about a specific customer",
+		Use:     "get CUSTOMER",
+		Aliases: []string{"inspect"},
+		Short:   "Show detailed information about a specific customer",
 		Long: `The inspect command provides comprehensive details about a customer.
 
 	This command retrieves and displays full information about a specified customer,
@@ -26,16 +27,16 @@ func (r *Commands) InitCustomersInspectCommand(parent *cobra.Command) *cobra.Com
 
 	You must specify the customer using either their name or ID.`,
 		Example: `# Inspect a customer by ID
-replicated customer inspect cus_abcdef123456
+replicated customer get cus_abcdef123456
 
 # Inspect a customer by name
-replicated customer inspect "Acme Inc"
+replicated customer get "Acme Inc"
 
 # Inspect a customer and output in JSON format
-replicated customer inspect cus_abcdef123456 --output json
+replicated customer get cus_abcdef123456 --output json
 
 # Inspect a customer for a specific app (if you have multiple apps)
-replicated customer inspect --app myapp "Acme Inc"`,
+replicated customer get --app myapp "Acme Inc"`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.inspectCustomer(cmd, customer)
 		},

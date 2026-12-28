@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -21,8 +21,8 @@ type rmOptions struct {
 func (c *Commands) InitClusterRemove(parent *cobra.Command) *cobra.Command {
 	r := &rmOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "rm ID_OR_NAME [ID_OR_NAME …]",
-		Aliases: []string{"delete"},
+		Use:     "delete ID_OR_NAME [ID_OR_NAME …]",
+		Aliases: []string{"rm"},
 		Short:   "Remove test clusters.",
 		Long: `The 'rm' command removes test clusters immediately.
 
@@ -34,13 +34,13 @@ This command can also be used in a dry-run mode to simulate the removal without 
 
 You cannot mix the use of cluster IDs or names with other options like removing by tag or removing all clusters at once.`,
 		Example: `# Remove a specific cluster by ID or name
-replicated cluster rm CLUSTER_ID_OR_NAME
+replicated cluster delete CLUSTER_ID_OR_NAME
 
 # Remove multiple clusters by ID or name
-replicated cluster rm CLUSTER_ID_1 CLUSTER_NAME_2
+replicated cluster delete CLUSTER_ID_1 CLUSTER_NAME_2
 
 # Remove all clusters
-replicated cluster rm --all`,
+replicated cluster delete --all`,
 		RunE:              r.removeClusters,
 		ValidArgsFunction: r.completeClusterIDsAndNames,
 	}

@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -24,9 +24,9 @@ type lsOptions struct {
 func (c *Commands) InitClusterList(parent *cobra.Command) *cobra.Command {
 	r := &lsOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "ls",
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
 		Short:   "List test clusters.",
 		Long: `The 'cluster ls' command lists all test clusters. This command provides information about the clusters, such as their status, name, distribution, version, and creation time. The output can be formatted in different ways, depending on your needs.
 
@@ -34,22 +34,22 @@ You can filter the list of clusters by time range and status (e.g., show only te
 
 Clusters that have been deleted will be shown with a 'deleted' status.`,
 		Example: `# List all clusters with default table output
-replicated cluster ls
+replicated cluster list
 
 # Show clusters created after a specific date
-replicated cluster ls --start-time 2023-01-01T00:00:00Z
+replicated cluster list --start-time 2023-01-01T00:00:00Z
 
 # Watch for real-time updates
-replicated cluster ls --watch
+replicated cluster list --watch
 
 # List clusters with JSON output
-replicated cluster ls --output json
+replicated cluster list --output json
 
 # List only terminated clusters
-replicated cluster ls --show-terminated
+replicated cluster list --show-terminated
 
 # List clusters with wide table output
-replicated cluster ls --output wide`,
+replicated cluster list --output wide`,
 		RunE: r.listClusters,
 	}
 	parent.AddCommand(cmd)

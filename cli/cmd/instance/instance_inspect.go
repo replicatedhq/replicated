@@ -17,7 +17,8 @@ type inspectOptions struct {
 func (c *Commands) InitInstanceInspectCommand(parent *cobra.Command) *cobra.Command {
 	r := &inspectOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:           "inspect",
+		Use:           "get",
+		Aliases:       []string{"inspect"},
 		Short:         "Show full details for a customer instance",
 		Long:          `Show full details for a customer instance`,
 		RunE:          r.inspectInstance,

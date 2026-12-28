@@ -10,9 +10,9 @@ import (
 
 func (r *Commands) InitCollectionList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "ls",
+		Use:          "list",
+		Aliases:      []string{"ls"},
 		Args:         cobra.NoArgs,
-		Aliases:      []string{"list"},
 		Short:        "list model collections",
 		Long:         `list model collections`,
 		RunE:         r.listCollections,

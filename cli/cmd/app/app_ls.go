@@ -14,8 +14,8 @@ import (
 
 func (r *Commands) InitAppList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "ls [NAME]",
-		Aliases: []string{"list"},
+		Use:     "list [NAME]",
+		Aliases: []string{"ls"},
 		Short:   "List applications",
 		Long: `List all applications in your Replicated account,
 or search for a specific application by name or ID.
@@ -27,16 +27,16 @@ filter the results to show only applications that match the given name or ID.
 The output can be customized using the --output flag to display results in
 either table or JSON format.`,
 		Example: `# List all applications
-replicated app ls
+replicated app list
 
 # Search for a specific application by name
-replicated app ls "My App"
+replicated app list "My App"
 
 # List applications and output in JSON format
-replicated app ls --output json
+replicated app list --output json
 
 # Search for an application and display results in table format
-replicated app ls "App Name" --output table`,
+replicated app list "App Name" --output table`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.listApps(cmd.Context(), cmd, args)
 		},

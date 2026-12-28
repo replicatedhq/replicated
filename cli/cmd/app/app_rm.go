@@ -19,8 +19,8 @@ type deleteAppOpts struct {
 func (r *Commands) InitAppRm(parent *cobra.Command) *cobra.Command {
 	opts := deleteAppOpts{}
 	cmd := &cobra.Command{
-		Use:     "rm APP",
-		Aliases: []string{"delete"},
+		Use:     "delete APP",
+		Aliases: []string{"rm"},
 		Short:   "Delete an application",
 		Long: `Delete an application from your Replicated account.
 

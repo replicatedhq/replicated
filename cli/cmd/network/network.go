@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -17,7 +17,7 @@ func (r *Commands) InitNetworkCommand(parent *cobra.Command) *cobra.Command {
 		Long: `The 'network' command allows you to manage and interact with networks used for testing purposes.
 With this command you can list the networks in use by VMs and clusters.`,
 		Example: `# List all networks
-replicated network ls
+replicated network list
 
 # Update a network with an airgap policy
 replicated network update NETWORK_ID --policy airgap
@@ -118,7 +118,7 @@ func (r *Commands) getNetworkIDFromArg(ctx context.Context, arg string) (string,
 	case 1:
 		return matchingNetworks[0], nil
 	default:
-		return "", errors.Errorf("Multiple networks found with name '%s'. Please use the network ID instead. Matching networks: %s. To view all network IDs run `replicated network ls`",
+		return "", errors.Errorf("Multiple networks found with name '%s'. Please use the network ID instead. Matching networks: %s. To view all network IDs run `replicated network list`",
 			arg,
 			fmt.Sprintf("%s (and %d more)", matchingNetworks[0], len(matchingNetworks)-1))
 	}

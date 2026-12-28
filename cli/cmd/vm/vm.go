@@ -14,10 +14,10 @@ With this command, you can create, list, remove, update, and manage VMs, as well
 replicated vm create --distribution ubuntu --version 20.04
 
 # List all VMs
-replicated vm ls
+replicated vm list
 
 # Remove a specific VM by ID
-replicated vm rm <vm-id>
+replicated vm delete <vm-id>
 
 # Update TTL for a specific VM
 replicated vm update ttl <vm-id> --ttl 24h`,

@@ -164,7 +164,6 @@ func (r *Commands) Root() *cobra.Command {
 
 	rootCmd.AddCommand(r.Version())
 
-	canonicalizeVerbs(rootCmd)
 	cmdutil.BindSetup(rootCmd, cmdutil.Local, r.prepare)
 	return rootCmd
 }

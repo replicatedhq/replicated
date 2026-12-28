@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -211,7 +211,7 @@ func (r *Commands) getVMIDFromArg(ctx context.Context, arg string) (string, erro
 	case 1:
 		return matchingVMs[0], nil
 	default:
-		return "", errors.Errorf("Multiple VMs found with name '%q'. Please use the VM ID instead. Matching VMs: %s. To view all VM IDs run `replicated vm ls`",
+		return "", errors.Errorf("Multiple VMs found with name '%q'. Please use the VM ID instead. Matching VMs: %s. To view all VM IDs run `replicated vm list`",
 			arg,
 			fmt.Sprintf("%s (and %d more)", matchingVMs[0], len(matchingVMs)-1))
 	}

@@ -3,26 +3,26 @@ package policy
 import (
 	"fmt"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
 
 func (r *Commands) InitPolicyRm(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "rm NAME_OR_ID",
-		Aliases: []string{"delete"},
+		Use:     "delete NAME_OR_ID",
+		Aliases: []string{"rm"},
 		Short:   "Remove an RBAC policy",
 		Long: `Remove an RBAC policy.
 
 The Admin, Read Only, Sales, and Support policies cannot be removed.
 Vendors not on an enterprise plan cannot remove policies.`,
 		Example: `  # Remove a policy by name
-  replicated policy rm "My Policy"
+  replicated policy delete "My Policy"
 
   # Remove a policy by ID
-  replicated policy rm pol_abc123`,
+  replicated policy delete pol_abc123`,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.policyRm(cmd, args[0])

@@ -14,10 +14,10 @@ This command provides subcommands for listing, adding, and removing users
 from the Enterprise Portal. You can use these subcommands to control access
 to the Enterprise Portal for your application.`,
 		Example: `# List all users with access to the Enterprise Portal
-replicated enterprise-portal user ls
+replicated enterprise-portal user list
 
 # List users for a specific application
-replicated enterprise-portal user ls --app myapp`,
+replicated enterprise-portal user list --app myapp`,
 	}
 	parent.AddCommand(cmd)
 

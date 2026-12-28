@@ -8,19 +8,24 @@ import (
 )
 
 func TestCanonicalVerbs(t *testing.T) {
-	root := &cobra.Command{Use: "root"}
-	for old, verb := range map[string]string{"ls": "list", "inspect": "get", "rm": "delete"} {
-		group := &cobra.Command{Use: "resource"}
-		leaf := &cobra.Command{Use: old + " NAME", Aliases: []string{verb}}
-		group.AddCommand(leaf)
-		root.AddCommand(group)
-		canonicalizeVerbs(root)
-		require.Equal(t, verb+" NAME", leaf.Use)
-		for _, v := range []string{old, verb} {
-			got, _, err := root.Find([]string{"resource", v})
-			require.NoError(t, err)
-			require.Same(t, leaf, got)
+	root, err := NewRootCommand(nil, nil, nil)
+	require.NoError(t, err)
+	var visit func(*cobra.Command)
+	visit = func(c *cobra.Command) {
+		for _, child := range c.Commands() {
+			require.NotContains(t, []string{"ls", "inspect", "rm", "show"}, child.Name())
+			for _, alias := range child.Aliases {
+				got, _, err := c.Find([]string{alias})
+				require.NoError(t, err)
+				require.Same(t, child, got)
+			}
+			visit(child)
 		}
-		root.RemoveCommand(group)
+	}
+	visit(root)
+	for _, pair := range [][3]string{{"release", "inspect", "get"}, {"app", "ls", "list"}, {"cluster", "rm", "delete"}, {"default", "show", "get"}} {
+		c, _, err := root.Find(pair[:2])
+		require.NoError(t, err)
+		require.Equal(t, pair[2], c.Name())
 	}
 }

@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -24,9 +24,9 @@ type lsOptions struct {
 func (c *Commands) InitVMList(parent *cobra.Command) *cobra.Command {
 	r := &lsOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "ls",
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
 		Short:   "List test VMs and their status, with optional filters for start/end time and terminated VMs.",
 		Long: `List all test VMs in your account, including their current status, distribution, version, and more. You can use optional flags to filter the output based on VM termination status, start time, or end time. This command can also watch the VM status in real-time.
 
@@ -36,16 +36,16 @@ You can use the '--watch' flag to monitor VMs continuously. This will refresh th
 
 The command also allows you to customize the output format, supporting 'json', 'table', and 'wide' views for flexibility based on your needs.`,
 		Example: `# List all active VMs
-replicated vm ls
+replicated vm list
 
 # List all VMs that were created after a specific start time
-replicated vm ls --start-time 2024-10-01T00:00:00Z
+replicated vm list --start-time 2024-10-01T00:00:00Z
 
 # Show only terminated VMs
-replicated vm ls --show-terminated
+replicated vm list --show-terminated
 
 # Watch VM status changes in real-time
-replicated vm ls --watch`,
+replicated vm list --watch`,
 		RunE: r.listVMs,
 	}
 	parent.AddCommand(cmd)

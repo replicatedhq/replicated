@@ -11,9 +11,9 @@ import (
 
 func (r *Commands) InitRegistryRemove(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "rm NAME",
+		Use:          "delete NAME",
+		Aliases:      []string{"rm"},
 		Args:         cobra.ExactArgs(1),
-		Aliases:      []string{"delete"},
 		Short:        "remove registry",
 		Long:         `remove registry by name`,
 		RunE:         r.removeRegistry,

@@ -11,6 +11,7 @@ func (r *Commands) InitChannelDisableSemanticVersioning(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		SilenceUsage: true,
 		Use:          "disable-semantic-versioning CHANNEL",
+		Hidden:       true,
 		Short:        "Disable semantic versioning for CHANNEL",
 		Long:         `Disable semantic versioning for the CHANNEL.`,
 		Example:      `replicated channel disable-semantic-versioning CHANNEL`,

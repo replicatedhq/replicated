@@ -12,8 +12,9 @@ import (
 
 func (r *Commands) InitReleaseInspect(parent *cobra.Command) {
 	cmd := &cobra.Command{
-		Use:   "inspect RELEASE_SEQUENCE",
-		Short: "Long: information about a release",
+		Use:     "get RELEASE_SEQUENCE",
+		Aliases: []string{"inspect"},
+		Short:   "Show a release and its details",
 		Long: `Show information about the specified application release.
 
 This command displays detailed information about a specific release of an application.
@@ -22,10 +23,10 @@ The output can be customized using the --output flag to display results in
 either table or JSON format.
 		`,
 		Example: `# Display information about a release
-replicated release inspect 123
+replicated release get 123
 
 # Display information about a release in JSON format
-replicated release inspect 123 --output json`,
+replicated release get 123 --output json`,
 		Args: cobra.ExactArgs(1),
 	}
 	parent.AddCommand(cmd)

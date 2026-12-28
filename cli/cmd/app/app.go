@@ -19,16 +19,16 @@ Use the various subcommands to:
 - List all existing applications
 - Delete applications from your account`,
 		Example: `# List all applications
-replicated app ls
+replicated app list
 
 # Create a new application
 replicated app create --name "My New App"
 
 # Delete an application
-replicated app rm "app-slug"
+replicated app delete "app-slug"
 
 # List applications with custom output format
-replicated app ls --output json`,
+replicated app list --output json`,
 	}
 	parent.AddCommand(cmd)
 

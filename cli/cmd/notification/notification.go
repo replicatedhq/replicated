@@ -72,8 +72,8 @@ func (r *Commands) InitNotificationSubscriptionList(parent *cobra.Command) *cobr
 	var search, subscriptionType string
 
 	cmd := &cobra.Command{
-		Use:     "ls",
-		Aliases: []string{"list"},
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Short:   "List notification subscriptions",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			resp, err := r.API.ListNotificationSubscriptions(cmd.Context(), search, subscriptionType)
@@ -164,8 +164,8 @@ func (r *Commands) InitNotificationSubscriptionUpdate(parent *cobra.Command) *co
 
 func (r *Commands) InitNotificationSubscriptionRemove(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "rm ID",
-		Aliases: []string{"delete", "remove"},
+		Use:     "delete ID",
+		Aliases: []string{"remove", "rm"},
 		Short:   "Delete a notification subscription",
 		Args:    cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
@@ -209,8 +209,8 @@ func (r *Commands) InitNotificationEventList(parent *cobra.Command) *cobra.Comma
 	opts := api.ListNotificationEventsOpts{}
 
 	cmd := &cobra.Command{
-		Use:     "ls",
-		Aliases: []string{"list"},
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Short:   "List notification delivery events",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if opts.StartTime != "" {
@@ -271,8 +271,8 @@ func (r *Commands) InitNotificationEventTypeList(parent *cobra.Command) *cobra.C
 	var limit int
 
 	cmd := &cobra.Command{
-		Use:     "ls",
-		Aliases: []string{"list"},
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Short:   "List notification event types",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			resp, err := r.API.ListNotificationEventTypes(cmd.Context(), query, limit)

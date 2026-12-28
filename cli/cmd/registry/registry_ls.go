@@ -13,8 +13,8 @@ import (
 
 func (r *Commands) InitRegistryList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "ls [NAME]",
-		Aliases:      []string{"list"},
+		Use:          "list [NAME]",
+		Aliases:      []string{"ls"},
 		Short:        "list registries",
 		Long:         `list registries, or a single registry by name`,
 		RunE:         r.listRegistries,
