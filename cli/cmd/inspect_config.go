@@ -106,10 +106,28 @@ func (r *Commands) inspectConfig(cmd *cobra.Command, explain bool) error {
 	} else if os.Getenv("REPLICATED_OUTPUT") != "" {
 		outputSource = "REPLICATED_OUTPUT"
 	}
+	registry, registrySource := s.registry, "REPLICATED_REGISTRY_ORIGIN"
+	linter, linterSource := s.linter, "LINTER_API_ORIGIN"
+	if s.profile != "" {
+		registrySource, linterSource = "profile", "profile"
+	}
+	if registry == "" {
+		registry, registrySource = "registry.replicated.com", "default"
+	}
+	if linter == "" {
+		linter, linterSource = "https://lint.replicated.com", "default"
+	}
+	if !strings.Contains(registry, "://") {
+		registry = strings.TrimPrefix(safeOrigin("https://"+registry), "https://")
+	} else {
+		registry = safeOrigin(registry)
+	}
 	rows := []settingRow{
 		{"app", app, src},
 		{"profile", s.profile, profileSource},
 		{"api", safeOrigin(s.origin), s.originSource},
+		{"registry", registry, registrySource},
+		{"linter", safeOrigin(linter), linterSource},
 		{"token", token, s.tokenSource},
 		{"output", r.OutputFormat, outputSource},
 	}
