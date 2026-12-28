@@ -30,6 +30,7 @@ const (
 
 type createOptions struct {
 	*Commands
+	Artifact                    string
 	YAMLDir                     string
 	Chart                       string
 	Promote                     string
@@ -79,6 +80,7 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 	parent.AddCommand(cmd)
 	cmdutil.InputAliases(cmd)
 
+	cmd.Flags().StringVar(&r.Artifact, "artifact", "", "Upload a JSON artifact produced by release build, or - for stdin")
 	cmd.Flags().StringVar(&r.YAMLDir, "dir", "", "Directory containing release manifests.")
 	cmd.Flags().StringVar(&r.Chart, "chart", "", "Helm chart to create the release from. Cannot be used with --dir.")
 	cmd.Flags().StringVar(&r.Promote, "promote", "", "Channel name (case sensitive) or id to promote this release to")
@@ -103,13 +105,16 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 	// The parent resolves the default app. Config-driven creation uses the
 	// app specified by .replicated instead, just as it did before registration.
 	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
-		if !cmd.Flags().Changed("file") && r.YAMLDir == "" && r.Chart == "" && !r.AutoDefaults {
+		if r.Artifact == "" && !cmd.Flags().Changed("file") && r.YAMLDir == "" && r.Chart == "" && !r.AutoDefaults {
 			r.AppID, r.AppSlug = "", ""
 		}
 		return nil
 	}
 
 	r.AddManifestFile(cmd, &r.YAMLDir, r.releaseCreate)
+	for _, flag := range []string{"file", "dir", "chart", "auto", "lint", "output-dir"} {
+		cmd.MarkFlagsMutuallyExclusive("artifact", flag)
+	}
 }
 
 func (r *createOptions) setKOTSDefaultReleaseParams() error {
@@ -182,13 +187,23 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 
 	// Check if we should use config-based flow (no explicit source flags provided)
 	// Note: --auto flag will set dir later, so don't use config flow when --auto is specified
-	useConfigFlow := r.YAMLDir == "" &&
+	useConfigFlow := r.Artifact == "" && r.YAMLDir == "" &&
 		r.Chart == "" &&
 		!r.AutoDefaults
 
 	var config *project.Config
 	var stagingDir string
 	var releaseSpec string
+	if r.Artifact != "" {
+		data, err := r.ReadInput(r.Artifact)
+		if err != nil {
+			return err
+		}
+		if err := validateArtifact(data); err != nil {
+			return err
+		}
+		releaseSpec = string(data)
+	}
 
 	if useConfigFlow {
 		// Try to find and parse .replicated config
