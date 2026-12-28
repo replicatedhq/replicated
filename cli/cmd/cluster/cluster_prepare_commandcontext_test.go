@@ -11,9 +11,9 @@ import (
 func TestClusterPrepareUsesCommandContext(t *testing.T) {
 	t.Parallel()
 
-	src, err := os.ReadFile("cluster_prepare.go")
+	src, err := os.ReadFile("install_kots.go")
 	if err != nil {
-		t.Fatalf("read cluster_prepare.go: %v", err)
+		t.Fatalf("read install_kots.go: %v", err)
 	}
 	content := string(src)
 
