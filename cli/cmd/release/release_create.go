@@ -210,7 +210,7 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 			return err
 		}
 
-		if !r.NoUpload {
+		if !r.NoUpload || r.Lint {
 			if err := r.resolveApp(cmd.Context()); err != nil {
 				return errors.Wrap(err, "resolve app from config")
 			}
@@ -228,7 +228,7 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 
 	// When using config flow, we've already loaded and resolved the app
 	// For non-config flow, check if app was provided
-	if !r.NoUpload && !useConfigFlow && !r.HasApp() {
+	if (!r.NoUpload || r.Lint) && !useConfigFlow && !r.HasApp() {
 		return errors.New("no app specified")
 	}
 
