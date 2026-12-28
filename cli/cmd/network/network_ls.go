@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -33,6 +33,7 @@ func (c *Commands) InitNetworkList(parent *cobra.Command) *cobra.Command {
 		RunE:    r.listNetworks,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 	cmdutil.AddListOptions(cmd, "name, id")
 
 	cmd.Flags().BoolVar(&r.ShowTerminated, "show-terminated", false, "when set, only show terminated networks")

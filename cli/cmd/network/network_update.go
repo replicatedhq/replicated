@@ -51,6 +51,7 @@ replicated network update NETWORK_ID --policy airgap --collect-report
 		ValidArgsFunction: r.completeNetworkIDsAndNames,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	cmd.PersistentFlags().StringVar(&r.Name, "name", "", "Name of the network to update")
 	cmd.RegisterFlagCompletionFunc("name", r.completeNetworkNames)

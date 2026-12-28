@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/replicatedhq/replicated/internal/poll"
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/internal/poll"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -77,6 +77,8 @@ replicated cluster create --distribution eks --version 1.21 --nodes 3 --addon ob
 		Args:         cobra.NoArgs,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
+	r.AddQuiet(cmd)
 	cmd.Flags().StringVar(&r.Name, "name", "", "Cluster name (defaults to random name)")
 	cmd.Flags().StringVar(&r.KubernetesDistribution, "distribution", "", "Kubernetes distribution of the cluster to provision")
 	cmd.RegisterFlagCompletionFunc("distribution", r.completeClusterDistributions)
@@ -101,6 +103,7 @@ replicated cluster create --distribution eks --version 1.21 --nodes 3 --addon ob
 	cmd.Flags().StringVar(&r.NetworkPolicy, "network-policy", "", "The network policy to use for the cluster")
 
 	cmd.Flags().BoolVar(&r.DryRun, "dry-run", false, "Dry run")
+	cmd.MarkFlagsMutuallyExclusive("quiet", "dry-run")
 
 	_ = cmd.MarkFlagRequired("distribution")
 
@@ -197,7 +200,15 @@ func (r *createOptions) createCluster(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if opts.DryRun {
+	if r.Quiet {
+		if err := r.Identifier(cl.ID); err != nil {
+			return err
+		}
+	} else if opts.DryRun && r.OutputFormat == "json" {
+		if err := print.JSON(r.Stdout, map[string]any{"dryRun": true, "result": cl}); err != nil {
+			return err
+		}
+	} else if opts.DryRun {
 		estimatedCostMessage := fmt.Sprintf("Estimated cost: %s (if run to TTL of %s)", print.CreditsToDollarsDisplay(cl.EstimatedCost), cl.TTL)
 		_, err := fmt.Fprintln(r.Writer, estimatedCostMessage)
 		if err != nil {

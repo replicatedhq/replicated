@@ -23,9 +23,24 @@ func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err er
 	}
 	r.ResolveOutputFormat(cmd)
 	switch r.OutputFormat {
-	case "table", "json", "wide":
+	case "table", "json":
+	case "wide":
+		if !cmdutil.SupportsWide(cmd) {
+			return errors.Errorf("%s supports --output table or json", cmd.CommandPath())
+		}
 	default:
 		return errors.Errorf("unsupported --output %q (use table, json or wide)", r.OutputFormat)
+	}
+	if r.Quiet {
+		if cmd.Flags().Changed("output") {
+			return errors.New("choose either --quiet or --output")
+		}
+		for _, name := range []string{"dry-run", "no-upload"} {
+			if v, _ := cmd.Flags().GetBool(name); v {
+				return errors.Errorf("--quiet requires a created identifier and cannot be used with --%s", name)
+			}
+		}
+		r.OutputFormat = "table"
 	}
 	if need == cmdutil.WithLint {
 		// Explicit local lint reads manifests directly. RunLocal consumes no app or cache.
@@ -47,8 +62,10 @@ func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err er
 		return err
 	}
 	// Print update info from cache, then start background update for next time
-	version.PrintUpgradeTo(r.Stderr)
-	version.Updates{Debug: r.Debug}.CheckForUpdatesInBackground(version.Version(), "replicatedhq/replicated/cli")
+	if !r.Quiet && r.OutputFormat != "json" && !r.NonInteractive && os.Getenv("CI") == "" && cmdutil.IsTerminalOutput(r.Stderr) {
+		version.PrintUpgradeTo(r.Stderr)
+		version.Updates{Debug: r.Debug}.CheckForUpdatesInBackground(version.Version(), "replicatedhq/replicated/cli")
+	}
 
 	switch need {
 	case cmdutil.WithPolicyApp:

@@ -6,8 +6,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -41,6 +41,7 @@ replicated cluster upgrade CLUSTER_ID_OR_NAME --version 1.31 --wait 30m`,
 		ValidArgsFunction: r.completeClusterIDsAndNames,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	cmd.Flags().StringVar(&r.KubernetesVersion, "version", "", "Kubernetes version to upgrade to (format is distribution dependent)")
 	cmd.Flags().BoolVar(&r.DryRun, "dry-run", false, "Dry run")

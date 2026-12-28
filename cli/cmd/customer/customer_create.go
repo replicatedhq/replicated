@@ -77,6 +77,7 @@ replicated customer create --app myapp --name "Full Options Inc" --custom-id "FU
 	}
 
 	parent.AddCommand(cmd)
+	r.AddQuiet(cmd)
 	cmd.Flags().StringVar(&opts.Name, "name", "", "Name of the customer")
 	cmd.Flags().StringVar(&opts.CustomID, "custom-id", "", "Set a custom customer ID to more easily tie this customer record to your external data systems")
 	cmd.Flags().StringVarP(&opts.ChannelName, "channel", "c", "", "Release channel to which the customer should be assigned")
@@ -210,6 +211,9 @@ func (r *Commands) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (
 		return errors.Wrap(err, "create customer")
 	}
 
+	if r.Quiet {
+		return r.Identifier(customer.ID)
+	}
 	err = print.Customer(r.OutputFormat, r.Writer, customer)
 	if err != nil {
 		return errors.Wrap(err, "print customer")

@@ -36,6 +36,7 @@ replicated vm update ttl my-test-vm --ttl 30m`,
 		ValidArgsFunction: r.completeVMIDsAndNames,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	cmd.Flags().StringVar(&r.TTL, "ttl", "", "Update TTL which starts from the moment the vm is running (duration, max 48h).")
 
