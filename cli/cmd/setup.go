@@ -66,73 +66,27 @@ func (r *Commands) setupAPI() error {
 	if r.API != nil {
 		return nil
 	}
-	if r.Token == "" {
-		// Try to load profile from --profile flag, then default profile
-		var profileName string
-		if r.Profile != "" {
-			// Command-line flag takes precedence
-			profileName = r.Profile
-		} else {
-			// Fall back to default profile from ~/.replicated/config.yaml
-			defaultProfileName, err := credentials.GetDefaultProfile()
-			if err == nil && defaultProfileName != "" {
-				profileName = defaultProfileName
-			}
-		}
-		// Get credentials with profile support
-		creds, err := credentials.GetCredentialsWithProfile(profileName)
+	settings, err := r.localSettings()
+	if err != nil {
+		return errors.Wrap(err, "load configuration")
+	}
+	if settings.token == "" {
+		creds, err := credentials.MachineCredentials()
 		if err != nil {
-			if err == credentials.ErrCredentialsNotFound || err == credentials.ErrProfileNotFound {
-				msg := "Please provide your API token or log in with `replicated login`"
-				if profileName != "" {
-					msg = fmt.Sprintf("%s (profile '%s' not found; run `replicated profile add %s --token=<your-token>`)", msg, profileName, profileName)
-				}
-				return errors.New(msg)
+			if r.Profile != "" {
+				return errors.Errorf("No token for profile %q. Run replicated profile list to check your profiles", r.Profile)
 			}
-			return errors.Wrap(err, "get current credentials")
+			return errors.New("Please provide your API token or log in with `replicated login`")
 		}
-
-		r.Token = creds.APIToken
-
-		// If using a profile, resolve origins (namespace-based or explicit)
-		if creds.IsProfile && profileName != "" {
-			origins, err := credentials.ResolveOriginsFromProfileName(profileName)
-			if err == nil {
-				// Use resolved vendor API origin
-				r.PlatformOrigin = strings.TrimRight(origins.VendorAPI, "/")
-				if origins.Registry != "" {
-					r.RegistryOrigin = strings.TrimRight(origins.Registry, "/")
-				}
-				if origins.Linter != "" {
-					r.LinterOrigin = origins.Linter
-				}
-
-				if r.Debug {
-					if origins.UsingNamespace {
-						fmt.Fprintf(r.Stderr, "[DEBUG] Using namespace-based origins\n")
-					}
-					fmt.Fprintf(r.Stderr, "[DEBUG] Vendor API origin: %s\n", r.PlatformOrigin)
-					fmt.Fprintf(r.Stderr, "[DEBUG] Registry origin: %s\n", origins.Registry)
-					fmt.Fprintf(r.Stderr, "[DEBUG] Linter origin: %s\n", origins.Linter)
-				}
-			}
-		}
-
-		// If running inside a CMX VM, use the api_url from the MMDS so the CLI
-		// talks to the same vendor-api instance that issued the token. Only
-		// applies when REPLICATED_API_ORIGIN is not explicitly set by the user.
-		if creds.IsCMX && creds.APIOrigin != "" && os.Getenv("REPLICATED_API_ORIGIN") == "" {
-			r.PlatformOrigin = strings.TrimRight(creds.APIOrigin, "/")
-			if r.Debug {
-				fmt.Fprintf(r.Stderr, "[DEBUG] Using CMX MMDS vendor API origin: %s\n", r.PlatformOrigin)
-			}
-		}
-
-		if r.Debug {
-			fmt.Fprintf(r.Stderr, "[DEBUG] Platform API origin: %s\n", r.PlatformOrigin)
+		settings.token = creds.APIToken
+		if creds.APIOrigin != "" && os.Getenv("REPLICATED_API_ORIGIN") == "" {
+			settings.origin = strings.TrimRight(creds.APIOrigin, "/")
 		}
 	}
-
+	r.Token, r.PlatformOrigin, r.RegistryOrigin, r.LinterOrigin = settings.token, settings.origin, settings.registry, settings.linter
+	if r.Debug {
+		fmt.Fprintf(r.Stderr, "[DEBUG] Vendor API origin: %s\n", safeOrigin(settings.origin))
+	}
 	r.API = api.New(r.PlatformOrigin, r.Token)
 	r.API.LinterOrigin = r.LinterOrigin
 	if r.Debug {

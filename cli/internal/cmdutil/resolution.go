@@ -24,21 +24,25 @@ func resolveAppFromConfig() string {
 // 3. .replicated file in cwd (or parent directories)
 // 4. Cached default app
 func (r *Application) ResolveAppSlugOrID(flagValue string) string {
+	value, _ := r.AppSetting(flagValue)
+	return value
+}
+func (r *Application) AppSetting(flagValue string) (string, string) {
 	if flagValue != "" {
-		return flagValue
+		return flagValue, "--app"
 	}
 
 	if v := os.Getenv("REPLICATED_APP"); v != "" {
-		return v
+		return v, "REPLICATED_APP"
 	}
 
 	if v := resolveAppFromConfig(); v != "" {
-		return v
+		return v, ".replicated"
 	}
 
 	if r.Cache != nil && r.Cache.DefaultApp != "" {
-		return r.Cache.DefaultApp
+		return r.Cache.DefaultApp, "cached default"
 	}
 
-	return ""
+	return "", "unset"
 }
