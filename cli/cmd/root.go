@@ -33,6 +33,8 @@ import (
 // Cobra stores template functions globally. Register this static function
 // once, before any command trees can be built concurrently.
 func init() {
+	cobra.AddTemplateFunc("helpGroups", helpGroups)
+	cobra.AddTemplateFunc("requiredFlags", requiredFlags)
 	cobra.AddTemplateFunc("indent", sprig.FuncMap()["indent"])
 }
 
@@ -55,8 +57,17 @@ Aliases:
 Example:
 {{.Example |  indent 2}}{{end}}{{if .HasAvailableSubCommands}}
 
-Available Commands:{{range .Commands}}{{if .IsAvailableCommand}}
-  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{if .HasAvailableLocalFlags}}
+{{if not .HasParent}}Get started:
+  replicated login
+  replicated app list
+  replicated config init
+{{range helpGroups .}}{{if .Commands}}
+{{.Title}}:{{range .Commands}}
+  {{rpad .Name .NamePadding }} {{.Short}}{{end}}
+{{end}}{{end}}{{else}}Available Commands:{{range .Commands}}{{if .IsAvailableCommand}}
+  {{rpad .Name .NamePadding }} {{.Short}}{{end}}{{end}}{{end}}{{end}}{{with requiredFlags .}}
+
+Required flags: {{.}}{{end}}{{if .HasAvailableLocalFlags}}
 
 Flags:
 {{.LocalFlags.FlagUsages | trimTrailingWhitespaces}}{{end}}{{if .HasAvailableInheritedFlags}}
@@ -103,8 +114,8 @@ func (r *Commands) Root() *cobra.Command {
 	deps.SetupAPI = deps.setupAPI
 	rootCmd := &cobra.Command{
 		Use:   "replicated",
-		Short: "Manage your Commercial Software Distribution Lifecycle using Replicated",
-		Long:  `The 'replicated' CLI allows Replicated customers (vendors) to manage their Commercial Software Distribution Lifecycle (CSDL) using the Replicated API.`,
+		Short: "Manage applications and releases",
+		Long:  `Build, distribute, and manage your application.`,
 	}
 	rootCmd.PersistentFlags().StringVar(&deps.AppSelector, "app", "", "The app name, slug or ID to use in all calls")
 	rootCmd.PersistentFlags().StringVar(&deps.Token, "token", "", "The API token to use to access your app in the Vendor API")
