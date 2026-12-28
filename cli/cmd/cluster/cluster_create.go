@@ -103,6 +103,7 @@ replicated cluster create --distribution eks --version 1.21 --nodes 3 --addon ob
 	cmd.Flags().StringVar(&r.NetworkPolicy, "network-policy", "", "The network policy to use for the cluster")
 
 	cmd.Flags().BoolVar(&r.DryRun, "dry-run", false, "Dry run")
+	cmd.MarkFlagsMutuallyExclusive("quiet", "dry-run")
 
 	_ = cmd.MarkFlagRequired("distribution")
 

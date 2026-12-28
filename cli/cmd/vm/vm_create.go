@@ -99,6 +99,7 @@ ssh -i /tmp/ci_key $(replicated vm ssh-endpoint my-vm --username ci)`,
 	cmd.Flags().MarkHidden("overlayfs")
 
 	cmd.Flags().BoolVar(&r.DryRun, "dry-run", false, "Dry run")
+	cmd.MarkFlagsMutuallyExclusive("quiet", "dry-run")
 
 	_ = cmd.MarkFlagRequired("distribution")
 

@@ -45,6 +45,7 @@ func (c *Commands) InitNetworkCreate(parent *cobra.Command) *cobra.Command {
 	cmd.Flags().DurationVar(&r.WaitDuration, "wait", time.Second*0, "Wait duration for Network to be ready (leave empty to not wait)")
 
 	cmd.Flags().BoolVar(&r.DryRun, "dry-run", false, "Dry run")
+	cmd.MarkFlagsMutuallyExclusive("quiet", "dry-run")
 
 	return cmd
 }
