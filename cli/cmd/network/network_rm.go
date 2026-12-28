@@ -23,7 +23,7 @@ func (c *Commands) InitNetworkRemove(parent *cobra.Command) *cobra.Command {
 		Use:     "delete ID_OR_NAME [ID_OR_NAME …]",
 		Aliases: []string{"rm"},
 		Short:   "Remove test network(s) immediately, with options to filter by name or remove all networks.",
-		Long: `The 'rm' command allows you to remove test networks from your account immediately. You can specify one or more network IDs or names directly, or use flags to filter which networks to remove based on their name or simply remove all networks at once.
+		Long: `The 'delete' command allows you to remove test networks from your account immediately. You can specify one or more network IDs or names directly, or use flags to filter which networks to remove based on their name or simply remove all networks at once.
 
 This command supports multiple filtering options, including removing networks by their name or by specifying the '--all' flag to remove all networks in your account.
 

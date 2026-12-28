@@ -19,7 +19,7 @@ func (c *Commands) InitClusterPortRm(parent *cobra.Command) *cobra.Command {
 		Use:     "delete CLUSTER_ID_OR_NAME --id PORT_ID",
 		Aliases: []string{"rm"},
 		Short:   "Remove cluster port by ID.",
-		Long: `The 'cluster port rm' command removes a specific port from a cluster. You must provide the ID or name of the cluster and either the ID of the port or the port number and protocol(s) to remove.
+		Long: `The 'cluster port delete' command removes a specific port from a cluster. You must provide the ID or name of the cluster and either the ID of the port or the port number and protocol(s) to remove.
 
 This command is useful for managing the network settings of your test clusters by allowing you to clean up unused or incorrect ports. After removing a port, the updated list of ports will be displayed.
 

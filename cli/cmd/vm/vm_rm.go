@@ -24,7 +24,7 @@ func (c *Commands) InitVMRemove(parent *cobra.Command) *cobra.Command {
 		Use:     "delete ID_OR_NAME [ID_OR_NAME …]",
 		Aliases: []string{"rm"},
 		Short:   "Remove test VM(s) immediately, with options to filter by name, tag, or remove all VMs.",
-		Long: `The 'rm' command allows you to remove test VMs from your account immediately. You can specify one or more VM IDs or names directly, or use flags to filter which VMs to remove based on their tags, or simply remove all VMs at once.
+		Long: `The 'delete' command allows you to remove test VMs from your account immediately. You can specify one or more VM IDs or names directly, or use flags to filter which VMs to remove based on their tags, or simply remove all VMs at once.
 
 This command supports multiple filtering options, including removing VMs by their name or ID, by specific tags, or by specifying the '--all' flag to remove all VMs in your account.
 

@@ -10,7 +10,7 @@ func (r *Commands) InitVMPortLs(parent *cobra.Command) *cobra.Command {
 		Use:     "list VM_ID_OR_NAME",
 		Aliases: []string{"ls"},
 		Short:   "List vm ports for a vm.",
-		Long: `The 'vm port ls' command lists all the ports configured for a specific vm. You must provide the vm ID or name to retrieve and display the ports.
+		Long: `The 'vm port list' command lists all the ports configured for a specific vm. You must provide the vm ID or name to retrieve and display the ports.
 
 This command is useful for viewing the current port configurations, protocols, and other related settings of your test vm. The output format can be customized to suit your needs, and the available formats include table, JSON, and wide views.`,
 		Example: `# List ports for a vm in the default table format

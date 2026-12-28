@@ -19,7 +19,7 @@ func (r *Commands) InitClusterAddonRm(parent *cobra.Command) *cobra.Command {
 		Use:     "delete CLUSTER_ID_OR_NAME --id ADDON_ID",
 		Aliases: []string{"rm"},
 		Short:   "Remove cluster add-on by ID.",
-		Long: `The 'cluster addon rm' command allows you to remove a specific add-on from a cluster by specifying the cluster ID or name and the add-on ID.
+		Long: `The 'cluster addon delete' command allows you to remove a specific add-on from a cluster by specifying the cluster ID or name and the add-on ID.
 
 This command is useful when you want to deprovision an add-on that is no longer needed or when troubleshooting issues related to specific add-ons. The add-on will be removed immediately, and you will receive confirmation upon successful removal.`,
 		Example: `# Remove an add-on with ID 'abc123' from cluster 'cluster456'

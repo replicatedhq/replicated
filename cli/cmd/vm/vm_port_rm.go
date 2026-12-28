@@ -16,7 +16,7 @@ func (c *Commands) InitVMPortRm(parent *cobra.Command) *cobra.Command {
 		Use:     "delete VM_ID_OR_NAME --id PORT_ID",
 		Aliases: []string{"rm"},
 		Short:   "Remove vm port by ID.",
-		Long: `The 'vm port rm' command removes a specific port from a vm. You must provide the ID or name of the vm and the ID of the port to remove.
+		Long: `The 'vm port delete' command removes a specific port from a vm. You must provide the ID or name of the vm and the ID of the port to remove.
 
 This command is useful for managing the network settings of your test vms by allowing you to clean up unused or incorrect ports. After removing a port, the updated list of ports will be displayed.`,
 		Example: `# Remove a port using its ID

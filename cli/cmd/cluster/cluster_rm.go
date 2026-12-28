@@ -24,7 +24,7 @@ func (c *Commands) InitClusterRemove(parent *cobra.Command) *cobra.Command {
 		Use:     "delete ID_OR_NAME [ID_OR_NAME …]",
 		Aliases: []string{"rm"},
 		Short:   "Remove test clusters.",
-		Long: `The 'rm' command removes test clusters immediately.
+		Long: `The 'delete' command removes test clusters immediately.
 
 You can remove clusters by specifying a cluster ID or name, or by using other criteria such as cluster tags. Alternatively, you can remove all clusters in your account at once.
 
