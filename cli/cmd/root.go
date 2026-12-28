@@ -163,6 +163,7 @@ func (r *Commands) Root() *cobra.Command {
 	config.New(&deps.IOStreams, &deps.Remote).Register(rootCmd)
 
 	rootCmd.AddCommand(r.Version())
+	rootCmd.AddCommand(r.doctor())
 
 	canonicalizeVerbs(rootCmd)
 	cmdutil.BindSetup(rootCmd, cmdutil.Local, r.prepare)
