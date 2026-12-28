@@ -27,7 +27,7 @@ func Customers(outputFormat string, w *tabwriter.Writer, customers []types.Custo
 	return w.Flush()
 }
 
-var customersWithInstancesTmplSrc = `CUSTOMER NAME	INSTANCE ID	LAST ACTIVE	VERSION	
+var customersWithInstancesTmplSrc = `CUSTOMER NAME	INSTANCE ID	LAST ACTIVE	VERSION
 {{ range . -}}
 {{ .Name }}	{{range .Instances}}{{.InstanceId}}	{{.LastActive}}	{{range .VersionHistory}}{{.VersionLabel}}{{end}}{{end}}
 {{ end }}`
