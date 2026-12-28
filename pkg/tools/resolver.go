@@ -58,7 +58,7 @@ func (r *Resolver) Resolve(ctx context.Context, name, version string) (string, e
 	}
 
 	// Not cached - download it
-	fmt.Printf("Downloading %s %s...\n", name, version)
+	fmt.Fprintf(os.Stderr, "Downloading %s %s...\n", name, version)
 	actualVersion, err := r.downloader.Download(ctx, name, version)
 	if err != nil {
 		return "", fmt.Errorf("downloading %s %s: %w", name, version, err)

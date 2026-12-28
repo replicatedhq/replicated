@@ -219,15 +219,15 @@ func (d *Downloader) DownloadWithFallback(ctx context.Context, name, version str
 		return "", ctx.Err()
 	}
 	// If requested version failed, try latest stable
-	fmt.Printf("⚠️  Version %s failed: %v\n", version, err)
-	fmt.Printf("Attempting to download latest stable version...\n")
+	fmt.Fprintf(os.Stderr, "⚠️  Version %s failed: %v\n", version, err)
+	fmt.Fprintf(os.Stderr, "Attempting to download latest stable version...\n")
 
 	latestVersion, err := getLatestStableVersion(ctx, name)
 	if err != nil {
 		return "", fmt.Errorf("could not get latest version: %w", err)
 	}
 
-	fmt.Printf("Latest stable version: %s\n", latestVersion)
+	fmt.Fprintf(os.Stderr, "Latest stable version: %s\n", latestVersion)
 
 	// Try downloading latest
 	if err := d.downloadExact(ctx, name, latestVersion); err != nil {
@@ -244,7 +244,7 @@ func (d *Downloader) downloadWithRetry(ctx context.Context, url string) ([]byte,
 
 	for attempt := 0; attempt < maxRetries; attempt++ {
 		if attempt > 0 {
-			fmt.Printf("  Retry %d/%d after %v...\n", attempt, maxRetries-1, backoff)
+			fmt.Fprintf(os.Stderr, "  Retry %d/%d after %v...\n", attempt, maxRetries-1, backoff)
 			select {
 			case <-ctx.Done():
 				return nil, ctx.Err()

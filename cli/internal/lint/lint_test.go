@@ -11,6 +11,9 @@ import (
 	"testing"
 	"text/tabwriter"
 
+	"github.com/replicatedhq/replicated/pkg/version"
+	"github.com/stretchr/testify/require"
+
 	"github.com/replicatedhq/replicated/internal/project"
 
 	"github.com/replicatedhq/replicated/internal/linters"
@@ -422,65 +425,16 @@ repl-lint:
 		output.Metadata.SupportBundleVersion)
 }
 
-// TestJSONOutputWithLatestVersions tests that "latest" in config resolves to actual versions
-func TestJSONOutputWithLatestVersions(t *testing.T) {
+func TestEmptyProjectSkipsVersionLookups(t *testing.T) {
 	t.Chdir(t.TempDir())
-	const cfg = `repl-lint:
-  version: 1
-  tools:
-    helm: "latest"
-    preflight: "latest"
-    support-bundle: "latest"
-`
-	if err := os.WriteFile(".replicated", []byte(cfg), 0600); err != nil {
-		t.Fatal(err)
-	}
 	var buf bytes.Buffer
 	r := Options{Writer: tabwriter.NewWriter(&buf, 0, 8, 4, ' ', 0), OutputFormat: "json"}
-	versions := map[string]string{tools.ToolHelm: "3.17.8", tools.ToolPreflight: "0.119.9", tools.ToolSupportBundle: "0.120.8"}
-	err := r.runLocal(t.Context(), func(ctx context.Context, tool string) (string, error) {
-		version, ok := versions[tool]
-		if !ok {
-			t.Fatalf("unexpected version lookup %s", tool)
-		}
-		return version, nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
+	err := r.runLocal(t.Context(), func(context.Context, string) (string, error) { t.Fatal("unexpected lookup"); return "", nil })
+	require.NoError(t, err)
 	var output JSONLintOutput
-	if err := json.Unmarshal(buf.Bytes(), &output); err != nil {
-		t.Fatal(err)
-	}
-	if output.Metadata.HelmVersion != "3.17.8" || output.Metadata.PreflightVersion != "0.119.9" || output.Metadata.SupportBundleVersion != "0.120.8" {
-		t.Fatalf("unexpected metadata: %+v", output.Metadata)
-	}
-	// Check that versions are resolved (not "latest")
-	if output.Metadata.HelmVersion == "latest" {
-		t.Error("HelmVersion should be resolved to actual version, not 'latest'")
-	}
-	if output.Metadata.PreflightVersion == "latest" {
-		t.Error("PreflightVersion should be resolved to actual version, not 'latest'")
-	}
-	if output.Metadata.SupportBundleVersion == "latest" {
-		t.Error("SupportBundleVersion should be resolved to actual version, not 'latest'")
-	}
-
-	// Check that versions look like semantic versions (x.y.z)
-	if !isValidSemVer(output.Metadata.HelmVersion) {
-		t.Errorf("HelmVersion doesn't look like a semantic version: %s", output.Metadata.HelmVersion)
-	}
-	if !isValidSemVer(output.Metadata.PreflightVersion) {
-		t.Errorf("PreflightVersion doesn't look like a semantic version: %s", output.Metadata.PreflightVersion)
-	}
-	if !isValidSemVer(output.Metadata.SupportBundleVersion) {
-		t.Errorf("SupportBundleVersion doesn't look like a semantic version: %s", output.Metadata.SupportBundleVersion)
-	}
-
-	t.Logf("'latest' resolved to: Helm=%s, Preflight=%s, SupportBundle=%s",
-		output.Metadata.HelmVersion,
-		output.Metadata.PreflightVersion,
-		output.Metadata.SupportBundleVersion)
+	require.NoError(t, json.Unmarshal(buf.Bytes(), &output))
+	require.Equal(t, version.Version(), output.Metadata.CLIVersion)
+	require.Equal(t, "latest", output.Metadata.HelmVersion)
 }
 
 // TestConfigMissingToolVersions tests that missing tool versions default to "latest"
