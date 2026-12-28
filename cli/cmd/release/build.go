@@ -36,7 +36,7 @@ func (r *Commands) initBuild(parent *cobra.Command) {
 			return err
 		}
 		if dest == "-" {
-			_, err = fmt.Fprintln(cmd.OutOrStdout(), payload)
+			_, err = fmt.Fprintln(r.Stdout, payload)
 			return err
 		}
 		return writeArtifact(dest, payload)

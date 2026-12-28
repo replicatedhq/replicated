@@ -2,6 +2,7 @@ package release
 
 import (
 	"bytes"
+	"io"
 	"os"
 	"testing"
 
@@ -16,8 +17,8 @@ func TestBuildArtifact(t *testing.T) {
 	run := func(args ...string) (string, error) {
 		var buf bytes.Buffer
 		root := &cobra.Command{Use: "release", SilenceErrors: true, SilenceUsage: true}
-		New(&cmdutil.IOStreams{}, nil, nil).initBuild(root)
-		root.SetOut(&buf)
+		New(&cmdutil.IOStreams{Stdout: &buf}, nil, nil).initBuild(root)
+		root.SetOut(io.Discard)
 		root.SetArgs(append([]string{"build"}, args...))
 		err := root.Execute()
 		return buf.String(), err
