@@ -27,6 +27,7 @@ replicated cluster update ttl CLUSTER_ID_OR_NAME --ttl 24h`,
 		ValidArgsFunction: r.completeClusterIDsAndNames,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	cmd.Flags().StringVar(&r.TTL, "ttl", "", "Update TTL which starts from the moment the cluster is running (duration, max 48h).")
 

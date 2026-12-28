@@ -31,6 +31,7 @@ replicated cluster nodegroup ls CLUSTER_ID_OR_NAME --output wide`,
 		ValidArgsFunction: r.completeClusterIDs,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	return cmd
 }

@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/replicatedhq/replicated/internal/poll"
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/internal/poll"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -36,6 +36,8 @@ func (c *Commands) InitNetworkCreate(parent *cobra.Command) *cobra.Command {
 		Hidden:       true,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
+	r.AddQuiet(cmd)
 
 	cmd.Flags().StringVar(&r.Name, "name", "", "Network name (defaults to random name)")
 	cmd.Flags().StringVar(&r.TTL, "ttl", "", "Network TTL (duration, max 48h)")
@@ -71,7 +73,15 @@ func (r *createOptions) createNetwork(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if opts.DryRun {
+	if r.Quiet {
+		if err := r.Identifier(network.ID); err != nil {
+			return err
+		}
+	} else if opts.DryRun && r.OutputFormat == "json" {
+		if err := print.JSON(r.Stdout, map[string]any{"dryRun": true, "result": network}); err != nil {
+			return err
+		}
+	} else if opts.DryRun {
 		_, err = fmt.Fprintln(r.Writer, "Dry run succeeded.")
 		if err != nil {
 			return err

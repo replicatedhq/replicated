@@ -3,8 +3,8 @@ package cluster
 import (
 	"strconv"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
@@ -38,6 +38,7 @@ replicated cluster update nodegroup CLUSTER_ID_OR_NAME --nodegroup-id NODEGROUP_
 		ValidArgsFunction: r.completeClusterIDs,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	cmd.Flags().StringVar(&r.ID, "nodegroup-id", "", "The ID of the nodegroup to update")
 	cmd.Flags().StringVar(&r.Name, "nodegroup-name", "", "The name of the nodegroup to update")

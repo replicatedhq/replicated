@@ -77,6 +77,7 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 	}
 
 	parent.AddCommand(cmd)
+	r.AddQuiet(cmd)
 	cmdutil.InputAliases(cmd)
 
 	cmd.Flags().StringVar(&r.YAMLDir, "dir", "", "Directory containing release manifests.")
@@ -277,7 +278,7 @@ Prepared to create release with defaults:
 	}
 
 	if r.YAMLDir != "" {
-		if r.OutputFormat != "json" {
+		if !r.Quiet && r.OutputFormat != "json" {
 			fmt.Fprintln(r.Writer)
 		}
 		log.ActionWithSpinner("Reading manifests from %s", r.YAMLDir)
@@ -292,7 +293,7 @@ Prepared to create release with defaults:
 
 	// Handle config-based flow
 	if useConfigFlow && config != nil {
-		if r.OutputFormat != "json" {
+		if !r.Quiet && r.OutputFormat != "json" {
 			fmt.Fprintln(r.Writer)
 		}
 		var err error
@@ -306,7 +307,7 @@ Prepared to create release with defaults:
 		fmt.Fprint(cmd.ErrOrStderr(), "You are creating a release that will only be installable with the helm CLI.\n"+
 			"For more information, see \n"+
 			"https://docs.replicated.com/vendor/helm-install#about-helm-installations-with-replicated\n")
-		if r.OutputFormat != "json" {
+		if !r.Quiet && r.OutputFormat != "json" {
 			fmt.Fprintln(r.Writer)
 		}
 		log.ActionWithSpinner("Reading chart from %s", r.Chart)
@@ -372,7 +373,11 @@ Prepared to create release with defaults:
 	}
 	log.FinishSpinner()
 
-	if r.OutputFormat == "json" {
+	if r.Quiet {
+		if err := r.Identifier(release.Sequence); err != nil {
+			return err
+		}
+	} else if r.OutputFormat == "json" {
 		type createReleaseOutput struct {
 			Sequence int64         `json:"sequence"`
 			AppID    string        `json:"appId,omitempty"`

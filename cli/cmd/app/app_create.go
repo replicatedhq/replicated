@@ -46,6 +46,7 @@ replicated app create --name "Custom App" --output table`,
 	cmd.Flags().StringVar(&opts.name, "name", "", "Application name")
 	cmd.MarkFlagRequired("name")
 	parent.AddCommand(cmd)
+	r.AddQuiet(cmd)
 	return cmd
 }
 
@@ -56,6 +57,9 @@ func (r *Commands) createApp(ctx context.Context, cmd *cobra.Command, opts creat
 		return errors.Wrap(err, "create app")
 	}
 
+	if r.Quiet {
+		return r.Identifier(app.Id)
+	}
 	apps := []types.AppAndChannels{
 		{
 			App: &types.App{

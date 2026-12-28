@@ -1,6 +1,7 @@
 package vm
 
 import (
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/spf13/cobra"
 )
@@ -25,6 +26,7 @@ replicated vm port ls VM_ID_OR_NAME --output wide`,
 		ValidArgsFunction: r.completeVMIDsAndNames,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	return cmd
 }

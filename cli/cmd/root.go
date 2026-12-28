@@ -121,7 +121,7 @@ func (r *Commands) Root() *cobra.Command {
 
 	rootCmd.PersistentFlags().StringVarP(
 		&deps.OutputFormat, "output", "o", "table",
-		"The output format to use. Supported formats vary by command (json, table, wide). (default 'table', override with REPLICATED_OUTPUT env var)",
+		"Result format (table or json). Set REPLICATED_OUTPUT to override the default.",
 	)
 
 	if deps.Stdout != nil {

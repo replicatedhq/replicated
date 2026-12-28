@@ -18,6 +18,7 @@ type IOStreams struct {
 	Stdout, Stderr            io.Writer
 	Writer                    *tabwriter.Writer
 	OutputFormat              string
+	Quiet                     bool
 	NonInteractive, AssumeYes bool
 }
 
@@ -58,7 +59,14 @@ func (r *IOStreams) Progress() *logger.Logger {
 	if out == nil {
 		out = io.Discard
 	}
-	return logger.NewLogger(out)
+	log := logger.NewLogger(out)
+	if r.OutputFormat == "json" || r.Quiet {
+		log.Silence()
+	}
+	if os.Getenv("CI") != "" || r.NonInteractive {
+		log.SetIsTerminal(false)
+	}
+	return log
 }
 
 // InitCompletionClient also supports standalone resource commands with an

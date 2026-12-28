@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/replicatedhq/replicated/internal/poll"
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/internal/poll"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -74,6 +74,8 @@ ssh -i /tmp/ci_key $(replicated vm ssh-endpoint my-vm --username ci)`,
 		Args:         cobra.NoArgs,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
+	r.AddQuiet(cmd)
 
 	cmd.Flags().StringVar(&r.Name, "name", "", "VM name (defaults to random name)")
 	cmd.Flags().StringVar(&r.Distribution, "distribution", "", "Distribution of the VM to provision")
@@ -165,7 +167,17 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if opts.DryRun {
+	if r.Quiet {
+		for _, vm := range vms {
+			if err := r.Identifier(vm.ID); err != nil {
+				return err
+			}
+		}
+	} else if opts.DryRun && r.OutputFormat == "json" {
+		if err := print.JSON(r.Stdout, map[string]any{"dryRun": true, "result": vms}); err != nil {
+			return err
+		}
+	} else if opts.DryRun {
 		// This should not happen, as count should be > 0
 		if len(vms) == 0 {
 			return errors.New("no vm will be created")

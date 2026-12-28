@@ -24,6 +24,7 @@ func (c *Commands) InitChannelCreate(parent *cobra.Command) {
 		Example:      `replicated channel create --name Beta --description 'New features subject to change'`,
 	}
 	parent.AddCommand(cmd)
+	r.AddQuiet(cmd)
 
 	cmd.Flags().StringVar(&r.Name, "name", "", "The name of this channel")
 	cmd.MarkFlagRequired("name")
@@ -37,6 +38,13 @@ func (r *createOptions) channelCreate(cmd *cobra.Command, args []string) error {
 		return errors.New("no app specified")
 	}
 
+	if r.Quiet {
+		ch, err := r.API.CreateChannel(cmd.Context(), r.AppID, r.Name, r.Description)
+		if err != nil {
+			return err
+		}
+		return r.Identifier(ch.ID)
+	}
 	allChannels, err := r.API.CreateAndListChannels(cmd.Context(), r.AppID, r.Name, r.Description)
 	if err != nil {
 		return err

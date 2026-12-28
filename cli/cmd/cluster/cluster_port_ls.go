@@ -1,6 +1,7 @@
 package cluster
 
 import (
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/spf13/cobra"
 )
@@ -26,6 +27,7 @@ replicated cluster port ls CLUSTER_ID_OR_NAME --output wide`,
 		ValidArgsFunction: r.completeClusterIDsAndNames,
 	}
 	parent.AddCommand(cmd)
+	cmdutil.AllowWide(cmd)
 
 	return cmd
 }
