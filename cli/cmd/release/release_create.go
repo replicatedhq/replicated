@@ -98,7 +98,7 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 	cmd.Flag("auto").Deprecated = "use a .replicated file instead"
 	cmd.Flags().BoolVar(&r.AutoDefaultsAccept, "confirm-auto", false, "skip the confirmation prompt")
 	cmd.Flags().StringVar(&r.OutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Existing contents of the directory are removed before each run. The directory is preserved after the command completes.")
-	cmd.Flags().BoolVar(&r.NoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote-to.")
+	cmd.Flags().BoolVar(&r.NoUpload, "no-upload", false, "Build locally without uploading. Adding --lint may require API access. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote-to.")
 
 	// The parent resolves the default app. Config-driven creation uses the
 	// app specified by .replicated instead, just as it did before registration.
@@ -109,6 +109,7 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 		return nil
 	}
 
+	cmdutil.Require(cmd, cmdutil.WithReleaseSource)
 	r.AddManifestFile(cmd, &r.YAMLDir, r.releaseCreate)
 }
 
@@ -209,10 +210,12 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 			return err
 		}
 
-		if err := r.resolveApp(cmd.Context()); err != nil {
-			return errors.Wrap(err, "resolve app from config")
-		}
+		if !r.NoUpload {
+			if err := r.resolveApp(cmd.Context()); err != nil {
+				return errors.Wrap(err, "resolve app from config")
+			}
 
+		}
 		// Defer cleanup of staging directory unless the user asked for the
 		// artifacts to be persisted (--output-dir) or to skip upload (--no-upload),
 		// in which case they likely want to inspect the staged files.
@@ -225,7 +228,7 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 
 	// When using config flow, we've already loaded and resolved the app
 	// For non-config flow, check if app was provided
-	if !useConfigFlow && !r.HasApp() {
+	if !r.NoUpload && !useConfigFlow && !r.HasApp() {
 		return errors.New("no app specified")
 	}
 

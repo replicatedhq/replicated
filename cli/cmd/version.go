@@ -10,7 +10,7 @@ import (
 )
 
 func (r *Commands) Version() *cobra.Command {
-	var versionJson bool
+	var versionJson, check bool
 	cmd := &cobra.Command{
 		Use:   "version",
 		Short: "Print the current version and exit",
@@ -18,28 +18,29 @@ func (r *Commands) Version() *cobra.Command {
 		RunE: func(cmd *cobra.Command, args []string) error {
 			r.ResolveOutputFormat(cmd)
 
-			if cmd.Flags().Changed("json") {
+			if versionJson {
 				r.OutputFormat = "json"
 			}
 
 			build := version.GetBuild()
 			currentVersion := build.Version
 
-			// For version command, do a synchronous update check
-			updateChecker, err := version.NewUpdateChecker(currentVersion, "replicatedhq/replicated/cli")
-			if err == nil {
-				// If we're in a development build or unknown version, still try to get latest
-				// version info but don't compare versions
-				updateChecker.Debug = r.Debug
-				updateInfo, err := updateChecker.GetUpdateInfo()
-				if err == nil && updateInfo != nil {
-					// Update the build info with latest version
-					build.UpdateInfo = updateInfo
-					// Also save to cache for future commands
-					updateChecker.SaveUpdateCache(currentVersion, updateInfo)
+			if check {
+				updateChecker, err := version.NewUpdateChecker(currentVersion, "replicatedhq/replicated/cli")
+				if err == nil {
+					// If we're in a development build or unknown version, still try to get latest
+					// version info but don't compare versions
+					updateChecker.Debug = r.Debug
+					updateInfo, err := updateChecker.GetUpdateInfo()
+					if err == nil && updateInfo != nil {
+						// Update the build info with latest version
+						build.UpdateInfo = updateInfo
+						// Also save to cache for future commands
+						updateChecker.SaveUpdateCache(currentVersion, updateInfo)
+					}
 				}
-			}
 
+			}
 			if r.OutputFormat != "json" {
 				// Special handling for development/unknown version when printing
 				if currentVersion == "unknown" || currentVersion == "development" {
@@ -70,6 +71,7 @@ func (r *Commands) Version() *cobra.Command {
 	cmd.Flags().BoolVar(&versionJson, "json", false, "output version info in json")
 	_ = cmd.Flags().MarkDeprecated("json", "use --output json instead")
 
+	cmd.Flags().BoolVar(&check, "check", false, "Check for a newer release online")
 	cmd.AddCommand(r.versionUpgradeCmd())
 
 	return cmd
