@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"os"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -34,7 +33,7 @@ AIRGAP:
 {{ end -}}
 `
 
-var channelAttrsTmpl = template.Must(template.New("ChannelAttributes").Parse(channelAttrsTmplSrc))
+var channelAttrsTmpl = lazyTable("ChannelAttributes", channelAttrsTmplSrc)
 
 func ChannelAttrs(outputFormat string,
 	w *tabwriter.Writer,

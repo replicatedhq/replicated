@@ -15,8 +15,8 @@ var addonsTmplRowSrc = `{{ range . -}}
 {{ .ID }}	{{ Type . }}	{{ printf "%-12s" .Status }}	{{ Data . }}
 {{ end }}`
 var addonsTmplSrc = fmt.Sprintln(addonsTmplHeaderSrc) + addonsTmplRowSrc
-var addonsTmpl = template.Must(template.New("addons").Funcs(addonsFuncs).Parse(addonsTmplSrc))
-var addonsTmplNoHeader = template.Must(template.New("addons").Funcs(addonsFuncs).Parse(addonsTmplRowSrc))
+var addonsTmpl = lazyTable("addons", addonsTmplSrc, addonsFuncs)
+var addonsTmplNoHeader = lazyTable("addons", addonsTmplRowSrc, addonsFuncs)
 
 var addonsFuncs = template.FuncMap{
 	"Type": func(addon *types.ClusterAddon) string {

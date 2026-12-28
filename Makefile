@@ -58,6 +58,8 @@ gen-models:
 		-o /local/gen/go/v3; \
 
 .PHONY: build
+# Override with LDFLAGS=-ldflags= for a build with debug symbols.
+LDFLAGS ?= -ldflags="-s -w"
 build:
 	go build \
 		${LDFLAGS} \

@@ -3,7 +3,6 @@ package print
 import (
 	"strings"
 	"text/tabwriter"
-	"text/template"
 	"time"
 
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -14,7 +13,7 @@ var releasesTmplSrc = `SEQUENCE	CREATED	EDITED	ACTIVE_CHANNELS
 {{ .Sequence }}	{{ time .CreatedAt }}	{{ .EditedAt }}	{{ .ActiveChannels }}
 {{ end }}`
 
-var releasesTmpl = template.Must(template.New("Releases").Funcs(funcs).Parse(releasesTmplSrc))
+var releasesTmpl = lazyTable("Releases", releasesTmplSrc, funcs)
 
 func Releases(outputFormat string, w *tabwriter.Writer, appReleases []types.ReleaseInfo) error {
 	if outputFormat == "table" {

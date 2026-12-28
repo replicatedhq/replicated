@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -12,7 +11,7 @@ var modelCollectionsTmplSrc = `ID	NAME
 {{ .ID }}	{{ .Name }}
 {{ end }}`
 
-var modelCollectionsTmpl = template.Must(template.New("registries").Funcs(funcs).Parse(modelCollectionsTmplSrc))
+var modelCollectionsTmpl = lazyTable("registries", modelCollectionsTmplSrc, funcs)
 
 func ModelCollections(outputFormat string, w *tabwriter.Writer, collections []types.ModelCollection) error {
 	if outputFormat == "table" {
@@ -33,7 +32,7 @@ var modelsTmplSrc = `NAME
 {{ .Name }}
 {{ end }}`
 
-var modelsTmpl = template.Must(template.New("registries").Funcs(funcs).Parse(modelsTmplSrc))
+var modelsTmpl = lazyTable("registries", modelsTmplSrc, funcs)
 
 func Models(outputFormat string, w *tabwriter.Writer, models []types.Model) error {
 	if outputFormat == "table" {

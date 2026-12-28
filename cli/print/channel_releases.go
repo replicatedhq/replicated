@@ -3,7 +3,6 @@ package print
 import (
 	"fmt"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -13,7 +12,7 @@ var kotsChannelReleasesTmplSrc = `CHANNEL_SEQUENCE	RELEASE_SEQUENCE	VERSION	CREA
 {{ .ChannelSequence }}	{{ .Sequence }}	{{ .Semver }}	{{ time .Created }}	{{ time .ReleasedAt }}	{{ .State }}	{{ .AirgapBuildStatus }}	{{ .AirgapBuildError }}
 {{ end }}`
 
-var kotsChannelReleasesTmpl = template.Must(template.New("KotsChannelReleases").Funcs(funcs).Parse(kotsChannelReleasesTmplSrc))
+var kotsChannelReleasesTmpl = lazyTable("KotsChannelReleases", kotsChannelReleasesTmplSrc, funcs)
 
 func KotsChannelReleases(outputFormat string, w *tabwriter.Writer, releases []*types.ChannelRelease) error {
 	if outputFormat == "json" {

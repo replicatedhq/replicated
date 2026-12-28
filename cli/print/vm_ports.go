@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"io"
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -25,8 +24,8 @@ var (
 
 var (
 	vmPortsTmplSrc      = fmt.Sprint(vmPortsTmplHeaderSrc) + "\n" + vmPortsTmplRowSrc
-	vmPortsTmpl         = template.Must(template.New("ports").Funcs(funcs).Parse(vmPortsTmplSrc))
-	vmPortsTmplNoHeader = template.Must(template.New("ports").Funcs(funcs).Parse(vmPortsTmplRowSrc))
+	vmPortsTmpl         = lazyTable("ports", vmPortsTmplSrc, funcs)
+	vmPortsTmplNoHeader = lazyTable("ports", vmPortsTmplRowSrc, funcs)
 )
 
 const (

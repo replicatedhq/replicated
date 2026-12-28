@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/replicatedhq/replicated/pkg/types"
 )
@@ -12,7 +11,7 @@ var appsTmplSrc = `ID	NAME	SLUG	SCHEDULER
 {{ .ID }}	{{ .Name }}	{{ .Slug}}	{{ .Scheduler }}
 {{ end }}`
 
-var appsTmpl = template.Must(template.New("apps").Funcs(funcs).Parse(appsTmplSrc))
+var appsTmpl = lazyTable("apps", appsTmplSrc, funcs)
 
 func Apps(outputFormat string, w *tabwriter.Writer, apps []types.AppAndChannels) error {
 	if outputFormat == "table" {

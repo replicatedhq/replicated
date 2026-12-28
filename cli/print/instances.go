@@ -2,7 +2,6 @@ package print
 
 import (
 	"text/tabwriter"
-	"text/template"
 
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -13,7 +12,7 @@ var instancesTmplSrc = `ID	NAME	LAST ACTIVE	VERSION	TAGS
 {{ .InstanceID }}	{{ .Name }}	{{ .LastActive }}	{{ .LatestVersion }}	{{ .Tags.String }}
 {{ end }}`
 
-var instancesTmpl = template.Must(template.New("instances").Parse(instancesTmplSrc))
+var instancesTmpl = lazyTable("instances", instancesTmplSrc)
 
 func Instances(outputFormat string, w *tabwriter.Writer, instances []types.Instance) error {
 	if outputFormat == "table" {
@@ -36,7 +35,7 @@ VERSION LABEL	CHANNEL ID	RELEASE SEQUENCE	FIRST SEEN	LAST SEEN
 {{ .VersionLabel }}	{{ .DownStreamChannelID }}	{{ .DownStreamReleaseSequence }}	{{ .IntervalStart }}	{{ .IntervalLast }}
 {{ end }}`
 
-var instanceTmpl = template.Must(template.New("instances").Parse(instanceTmplSrc))
+var instanceTmpl = lazyTable("instances", instanceTmplSrc)
 
 func Instance(outputFormat string, w *tabwriter.Writer, instance types.Instance) error {
 	if outputFormat == "table" {
