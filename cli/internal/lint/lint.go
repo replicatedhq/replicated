@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/replicatedhq/replicated/pkg/version"
+
 	"github.com/replicatedhq/replicated/internal/project"
 
 	"github.com/pkg/errors"
@@ -40,24 +42,8 @@ func resolveToolVersion(ctx context.Context, config *project.Config, resolver fu
 
 // extractAllPathsAndMetadata extracts all paths and metadata needed for linting.
 // This function consolidates extraction logic across all linters to avoid duplication.
-// If verbose is true, it will also extract ChartsWithMetadata for image extraction.
-// Accepts already-resolved tool versions.
-func extractAllPathsAndMetadata(ctx context.Context, config *project.Config, verbose bool, helmVersion, preflightVersion, sbVersion string) (*ExtractedPaths, error) {
-	result := &ExtractedPaths{
-		HelmVersion:      helmVersion,
-		PreflightVersion: preflightVersion,
-		SBVersion:        sbVersion,
-	}
-
-	// Extract chart paths (for Helm linting)
-	if len(config.Charts) > 0 {
-		chartPaths, err := linters.GetChartPathsFromConfig(config)
-		if err != nil {
-			return nil, err
-		}
-		result.ChartPaths = chartPaths
-	}
-
+func extractAllPathsAndMetadata(config *project.Config) (*ExtractedPaths, error) {
+	result := &ExtractedPaths{}
 	// Extract preflight paths with values
 	if len(config.Preflights) > 0 {
 		preflights, err := linters.GetPreflightWithValuesFromConfig(config)
@@ -95,6 +81,9 @@ func extractAllPathsAndMetadata(ctx context.Context, config *project.Config, ver
 			return nil, err
 		}
 		result.ChartsWithMetadata = chartsWithMetadata
+		for _, chart := range chartsWithMetadata {
+			result.ChartPaths = append(result.ChartPaths, chart.Path)
+		}
 	}
 
 	return result, nil
@@ -121,15 +110,8 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 	// Initialize JSON output structure
 	output := &JSONLintOutput{}
 
-	// Resolve all tool versions (including "latest" to actual versions)
-	helmVersion := resolveToolVersion(ctx, config, resolver, tools.ToolHelm, tools.DefaultHelmVersion)
-	preflightVersion := resolveToolVersion(ctx, config, resolver, tools.ToolPreflight, tools.DefaultPreflightVersion)
-	supportBundleVersion := resolveToolVersion(ctx, config, resolver, tools.ToolSupportBundle, tools.DefaultSupportBundleVersion)
-
-	// Populate metadata with all resolved versions
-	configPath := findConfigFilePath(".")
-	output.Metadata = newLintMetadata(configPath, helmVersion, preflightVersion, supportBundleVersion, "v0.90.0") // TODO: Get actual CLI version
-
+	var extracted *ExtractedPaths
+	var ecPaths []string
 	// Check if we're in auto-discovery mode (no charts/preflights/manifests configured)
 	autoDiscoveryMode := len(config.Charts) == 0 && len(config.Preflights) == 0 && len(config.Manifests) == 0
 
@@ -141,95 +123,56 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 			r.Writer.Flush()
 		}
 
-		// Auto-discover Helm charts (for counting and display)
-		chartPaths, err := linters.DiscoverChartPaths(filepath.Join(".", "**"))
+		inv, err := linters.Scan(ctx)
 		if err != nil {
-			return errors.Wrap(err, "failed to discover helm charts")
+			return errors.Wrap(err, "scan project")
 		}
-
-		// Auto-discover Preflight specs (for counting and display)
-		preflightPaths, err := linters.DiscoverPreflightPaths(filepath.Join(".", "**"))
-		if err != nil {
-			return errors.Wrap(err, "failed to discover preflight specs")
+		extracted = &ExtractedPaths{ChartsWithMetadata: inv.Charts, SupportBundles: inv.Bundles, HelmChartManifests: inv.Manifests}
+		for _, chart := range inv.Charts {
+			extracted.ChartPaths = append(extracted.ChartPaths, chart.Path)
 		}
-
-		// Auto-discover Support Bundle specs (for counting and display)
-		sbPaths, err := linters.DiscoverSupportBundlePaths(filepath.Join(".", "**"))
-		if err != nil {
-			return errors.Wrap(err, "failed to discover support bundle specs")
+		for _, path := range inv.Preflights {
+			extracted.Preflights = append(extracted.Preflights, linters.PreflightWithValues{SpecPath: path})
 		}
-
-		// Auto-discover HelmChart manifests (for counting and display)
-		helmChartPaths, err := linters.DiscoverHelmChartPaths(filepath.Join(".", "**"))
-		if err != nil {
-			return errors.Wrap(err, "failed to discover HelmChart manifests")
-		}
-
-		// Store glob patterns (not explicit paths) for extraction phase
-		// This matches non-autodiscovery behavior and uses lenient filtering
-		if len(chartPaths) > 0 {
-			config.Charts = []project.ChartConfig{{Path: "./**"}}
-		}
-		if len(preflightPaths) > 0 {
-			config.Preflights = []project.PreflightConfig{
-				{Path: "./**"},
-			}
-		}
-		// Both Support Bundles and HelmChart manifests go into config.Manifests
-		if len(sbPaths) > 0 || len(helmChartPaths) > 0 {
-			config.Manifests = []string{"./**"}
-		}
-
-		// Print what was discovered
+		ecPaths = inv.YAML
 		if showAutoDiscoveryMessages {
-			fmt.Fprintf(r.Writer, "Discovered resources:\n")
-			fmt.Fprintf(r.Writer, "  - %d Helm chart(s)\n", len(chartPaths))
-			fmt.Fprintf(r.Writer, "  - %d Preflight spec(s)\n", len(preflightPaths))
-			fmt.Fprintf(r.Writer, "  - %d Support Bundle spec(s)\n", len(sbPaths))
-			fmt.Fprintf(r.Writer, "  - %d HelmChart manifest(s)\n\n", len(helmChartPaths))
-			r.Writer.Flush()
+			fmt.Fprintf(r.Writer, "Discovered resources:\n  - %d Helm chart(s)\n  - %d Preflight spec(s)\n  - %d Support Bundle spec(s)\n  - %d HelmChart manifest(s)\n\n", len(inv.Charts), len(inv.Preflights), len(inv.Bundles), len(inv.Manifests))
 		}
-
-		// If nothing was found and EC linting is not enabled, exit early.
-		// EC linting runs after this block, so don't bail out when it's enabled.
-		if len(chartPaths) == 0 && len(preflightPaths) == 0 && len(sbPaths) == 0 && !config.ReplLint.Linters.EmbeddedCluster.IsEnabled() {
-			if showAutoDiscoveryMessages {
-				fmt.Fprintf(r.Writer, "No lintable resources found in current directory.\n")
-				r.Writer.Flush()
-			}
-			if r.OutputFormat == "json" {
-				output.Summary = r.calculateOverallSummary(output)
-				if err := print.LintResults(r.OutputFormat, r.Writer, output); err != nil {
-					return errors.Wrap(err, "failed to print JSON output to stdout")
-				}
-			}
-			return nil
+	} else {
+		extracted, err = extractAllPathsAndMetadata(config)
+		if err != nil {
+			return errors.Wrap(err, "failed to extract paths and metadata")
 		}
 	}
-
-	// Display tool versions if verbose mode is enabled
+	l := config.ReplLint.Linters
+	resolve := func(needed bool, tool, fallback string) string {
+		if !needed {
+			return config.ReplLint.Tools[tool]
+		}
+		return resolveToolVersion(ctx, config, resolver, tool, fallback)
+	}
+	extracted.HelmVersion = resolve(l.Helm.IsEnabled() && len(extracted.ChartPaths) > 0, tools.ToolHelm, tools.DefaultHelmVersion)
+	extracted.PreflightVersion = resolve(l.Preflight.IsEnabled() && len(extracted.Preflights) > 0, tools.ToolPreflight, tools.DefaultPreflightVersion)
+	extracted.SBVersion = resolve(l.SupportBundle.IsEnabled() && len(extracted.SupportBundles) > 0, tools.ToolSupportBundle, tools.DefaultSupportBundleVersion)
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	output.Metadata = newLintMetadata(findConfigFilePath("."), extracted.HelmVersion, extracted.PreflightVersion, extracted.SBVersion, version.Version())
+	if autoDiscoveryMode && len(extracted.ChartPaths)+len(extracted.Preflights)+len(extracted.SupportBundles) == 0 && !l.EmbeddedCluster.IsEnabled() {
+		if r.OutputFormat == "json" {
+			output.Summary = r.calculateOverallSummary(output)
+			return print.LintResults(r.OutputFormat, r.Writer, output)
+		}
+		fmt.Fprintln(r.Writer, "No lintable resources found in current directory.")
+		return r.Writer.Flush()
+	}
 	if r.Verbose && r.OutputFormat == "table" {
-		fmt.Fprintln(r.Writer, "Tool versions:")
-
-		// Display already resolved versions
-		fmt.Fprintf(r.Writer, "  Helm: %s\n", helmVersion)
-		fmt.Fprintf(r.Writer, "  Preflight: %s\n", preflightVersion)
-		fmt.Fprintf(r.Writer, "  Support Bundle: %s\n", supportBundleVersion)
-
-		fmt.Fprintln(r.Writer)
-		r.Writer.Flush()
+		fmt.Fprintf(r.Writer, "Tool versions:\n  Helm: %s\n  Preflight: %s\n  Support Bundle: %s\n\n", extracted.HelmVersion, extracted.PreflightVersion, extracted.SBVersion)
 	}
-
-	// Extract all paths and metadata once (consolidates extraction logic across linters)
-	extracted, err := extractAllPathsAndMetadata(ctx, config, r.Verbose, helmVersion, preflightVersion, supportBundleVersion)
-	if err != nil {
-		return errors.Wrap(err, "failed to extract paths and metadata")
-	}
-
 	// Validate chart-to-HelmChart mapping if charts are configured
-	if len(config.Charts) > 0 {
+	if len(extracted.ChartPaths) > 0 {
 		// Charts configured but no manifests - error early
-		if len(config.Manifests) == 0 {
+		if !autoDiscoveryMode && len(config.Manifests) == 0 && len(extracted.HelmChartManifests) == 0 {
 			return errors.New("charts are configured but no manifests paths provided\n\n" +
 				"HelmChart manifests (kind: HelmChart) are required for each chart.\n" +
 				"Add manifest paths to your .replicated config:\n\n" +
@@ -281,74 +224,19 @@ func (r *Options) runLocal(ctx context.Context, resolver func(context.Context, s
 		}
 	}
 
-	// Lint Helm charts if enabled
-	if config.ReplLint.Linters.Helm.IsEnabled() {
-		if len(extracted.ChartPaths) == 0 {
-			output.HelmResults = &HelmLintResults{Enabled: true, Charts: []ChartLintResult{}}
-			if r.OutputFormat == "table" {
-				fmt.Fprintf(r.Writer, "No Helm charts configured (skipping Helm linting)\n\n")
-			}
-		} else {
-			helmResults, err := r.lintHelmCharts(ctx, extracted.ChartPaths, extracted.HelmVersion)
-			if err != nil {
-				return err
-			}
-			output.HelmResults = helmResults
-		}
-	} else {
-		output.HelmResults = &HelmLintResults{Enabled: false, Charts: []ChartLintResult{}}
-		if r.OutputFormat == "table" {
-			fmt.Fprintf(r.Writer, "Helm linting is disabled in .replicated config\n\n")
-		}
-	}
-
-	// Lint Preflight specs if enabled
-	if config.ReplLint.Linters.Preflight.IsEnabled() {
-		if len(extracted.Preflights) == 0 {
-			output.PreflightResults = &PreflightLintResults{Enabled: true, Specs: []PreflightLintResult{}}
-			if r.OutputFormat == "table" {
-				fmt.Fprintf(r.Writer, "No preflight specs configured (skipping preflight linting)\n\n")
-			}
-		} else {
-			preflightResults, err := r.lintPreflightSpecs(ctx, extracted.Preflights, extracted.HelmChartManifests, extracted.PreflightVersion)
-			if err != nil {
-				return err
-			}
-			output.PreflightResults = preflightResults
-		}
-	} else {
-		output.PreflightResults = &PreflightLintResults{Enabled: false, Specs: []PreflightLintResult{}}
-		if r.OutputFormat == "table" {
-			fmt.Fprintf(r.Writer, "Preflight linting is disabled in .replicated config\n\n")
-		}
-	}
-
-	// Lint Support Bundle specs if enabled
-	if config.ReplLint.Linters.SupportBundle.IsEnabled() {
-		sbResults, err := r.lintSupportBundleSpecs(ctx, extracted.SupportBundles, extracted.SBVersion)
-		if err != nil {
-			return err
-		}
-		output.SupportBundleResults = sbResults
-	} else {
-		output.SupportBundleResults = &SupportBundleLintResults{Enabled: false, Specs: []SupportBundleLintResult{}}
-		if r.OutputFormat == "table" {
-			fmt.Fprintf(r.Writer, "Support Bundle linting is disabled in .replicated config\n\n")
-		}
+	if err := r.runChecks(ctx, config, extracted, output); err != nil {
+		return err
 	}
 
 	// Lint Embedded Cluster manifests if enabled
 	if config.ReplLint.Linters.EmbeddedCluster.IsEnabled() {
 		// Expand manifest glob patterns to the actual YAML files to pass to the EC CLI
-		manifestPatterns := config.Manifests
-		if autoDiscoveryMode {
-			manifestPatterns = []string{"./**"}
+		if !autoDiscoveryMode {
+			ecPaths, err = linters.ExpandManifestGlobs(config.Manifests)
+			if err != nil {
+				return errors.Wrap(err, "expanding manifest globs for ec lint")
+			}
 		}
-		ecPaths, err := linters.ExpandManifestGlobs(manifestPatterns)
-		if err != nil {
-			return errors.Wrap(err, "expanding manifest globs for ec lint")
-		}
-
 		binaryPath := config.ReplLint.Linters.EmbeddedCluster.BinaryPath
 		if val := os.Getenv("REPLICATED_EMBEDDED_CLUSTER_BINARY_PATH"); val != "" {
 			binaryPath = val
