@@ -27,17 +27,17 @@ func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err er
 	default:
 		return errors.Errorf("unsupported --output %q (use table, json or wide)", r.OutputFormat)
 	}
-	if need == cmdutil.WithReleaseSource {
-		local, _ := cmd.Flags().GetBool("no-upload")
-		lint, _ := cmd.Flags().GetBool("lint")
-		if local && !lint {
+	if need == cmdutil.WithLint {
+		// Explicit local lint reads manifests directly. RunLocal consumes no app or cache.
+		if os.Getenv("REPLICATED_RELEASE_VALIDATION_V2") == "1" && !cmd.Flags().Changed("file") && !cmd.Flags().Changed("dir") && !cmd.Flags().Changed("chart") {
 			return nil
 		}
 		need = cmdutil.WithApp
 	}
-	if need == cmdutil.WithLint {
-		// Explicit local lint reads manifests directly. RunLocal consumes no app or cache.
-		if os.Getenv("REPLICATED_RELEASE_VALIDATION_V2") == "1" && !cmd.Flags().Changed("file") && !cmd.Flags().Changed("dir") && !cmd.Flags().Changed("chart") {
+	if need == cmdutil.WithReleaseSource {
+		local, _ := cmd.Flags().GetBool("no-upload")
+		lint, _ := cmd.Flags().GetBool("lint")
+		if local && !lint {
 			return nil
 		}
 		need = cmdutil.WithApp
