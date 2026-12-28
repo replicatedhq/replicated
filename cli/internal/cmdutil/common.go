@@ -39,8 +39,6 @@ func (e VMTimeoutError) Error() string {
 	return "wait duration exceeded"
 }
 
-var ErrNoApp = errors.New("no app specified")
-
 func PrintIfError(cmd *cobra.Command, err error) {
 	if err == nil {
 		return

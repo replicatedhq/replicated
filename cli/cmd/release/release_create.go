@@ -222,7 +222,7 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 	// When using config flow, we've already loaded and resolved the app
 	// For non-config flow, check if app was provided
 	if !useConfigFlow && !r.HasApp() {
-		return cmdutil.ErrNoApp
+		return errors.New("no app specified")
 	}
 
 	if r.AutoDefaults {
