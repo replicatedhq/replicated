@@ -17,11 +17,12 @@ type inspectOptions struct {
 func (c *Commands) InitInstanceInspectCommand(parent *cobra.Command) *cobra.Command {
 	r := &inspectOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:          "inspect",
-		Short:        "Show full details for a customer instance",
-		Long:         `Show full details for a customer instance`,
-		RunE:         r.inspectInstance,
-		SilenceUsage: false,
+		Use:           "inspect",
+		Short:         "Show full details for a customer instance",
+		Long:          `Show full details for a customer instance`,
+		RunE:          r.inspectInstance,
+		SilenceUsage:  false,
+		SilenceErrors: true,
 	}
 	parent.AddCommand(cmd)
 	cmd.Flags().StringVar(&r.Customer, "customer", "", "Customer Name or ID")

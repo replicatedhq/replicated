@@ -17,13 +17,14 @@ type lsOptions struct {
 func (c *Commands) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 	r := &lsOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:          "ls",
-		Args:         cmdutil.NoPositionalArgs,
-		Aliases:      []string{"list"},
-		Short:        "list customer instances",
-		Long:         `list customer instances`,
-		RunE:         r.listInstances,
-		SilenceUsage: false,
+		Use:           "ls",
+		Args:          cmdutil.NoPositionalArgs,
+		Aliases:       []string{"list"},
+		Short:         "list customer instances",
+		Long:          `list customer instances`,
+		RunE:          r.listInstances,
+		SilenceUsage:  false,
+		SilenceErrors: true,
 	}
 
 	parent.AddCommand(cmd)
