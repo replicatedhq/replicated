@@ -25,8 +25,8 @@ func (c *Commands) InitReleaseUpdate(parent *cobra.Command) {
 	cmd := &cobra.Command{
 		Use:   "update SEQUENCE",
 		Args:  cobra.ExactArgs(1),
-		Short: "Updated a release's yaml config",
-		Long:  "Updated a release's yaml config",
+		Short: "Update a release's YAML configuration",
+		Long:  "Update a release's YAML configuration",
 	}
 
 	parent.AddCommand(cmd)
