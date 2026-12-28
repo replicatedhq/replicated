@@ -24,6 +24,7 @@ func (r *Commands) Register(rootCmd *cobra.Command) *cobra.Command {
 	}
 
 	rootCmd.AddCommand(releaseCmd)
+	r.initBuild(releaseCmd)
 	r.InitReleaseCreate(releaseCmd)
 	r.InitReleaseInspect(releaseCmd)
 	r.InitReleaseDownload(releaseCmd)
