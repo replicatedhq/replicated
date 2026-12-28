@@ -39,12 +39,10 @@ func (c *Client) ListNetworks(ctx context.Context, includeTerminated bool, start
 			return nil, errors.Wrapf(err, "list networks page %d", page)
 		}
 
-		if len(allNetworks) == networks.TotalNetworks || len(networks.Networks) == 0 {
+		allNetworks = append(allNetworks, networks.Networks...)
+		if len(networks.Networks) == 0 || (networks.TotalNetworks > 0 && len(allNetworks) >= networks.TotalNetworks) {
 			break
 		}
-
-		allNetworks = append(allNetworks, networks.Networks...)
-
 		page = page + 1
 	}
 	return allNetworks, nil

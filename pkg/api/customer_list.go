@@ -46,7 +46,7 @@ func (c *Client) ListCustomers(ctx context.Context, appID string, includeTest bo
 
 		allCustomers = append(allCustomers, resp.Customers...)
 
-		if len(allCustomers) == resp.TotalCustomers || len(resp.Customers) == 0 {
+		if (resp.TotalCustomers > 0 && len(allCustomers) >= resp.TotalCustomers) || len(resp.Customers) == 0 {
 			break
 		}
 
@@ -189,7 +189,7 @@ func (c *Client) listCustomersByName(ctx context.Context, appID string, name str
 		allCustomers = append(allCustomers, resp.Customers...)
 
 		offset = offset + pageSize
-		if offset > resp.TotalHits {
+		if offset >= resp.TotalHits || len(resp.Customers) == 0 {
 			break
 		}
 	}

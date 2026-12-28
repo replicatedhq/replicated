@@ -39,12 +39,10 @@ func (c *Client) ListClusters(ctx context.Context, includeTerminated bool, start
 			return nil, errors.Wrapf(err, "list clusters page %d", page)
 		}
 
-		if len(allClusters) == clusters.TotalClusters || len(clusters.Clusters) == 0 {
+		allClusters = append(allClusters, clusters.Clusters...)
+		if len(clusters.Clusters) == 0 || (clusters.TotalClusters > 0 && len(allClusters) >= clusters.TotalClusters) {
 			break
 		}
-
-		allClusters = append(allClusters, clusters.Clusters...)
-
 		page = page + 1
 	}
 	return allClusters, nil

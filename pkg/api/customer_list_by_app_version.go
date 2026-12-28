@@ -19,6 +19,7 @@ func (c *Client) ListCustomersByAppAndVersion(ctx context.Context, appID string,
 
 	matchingCustomers := []types.Customer{}
 	page := 0
+	scanned := 0
 	for {
 		resp := CustomerListWithInstancesResponse{}
 		path := fmt.Sprintf("/v3/app/%s/customers?currentPage=%d", appID, page)
@@ -43,7 +44,8 @@ func (c *Client) ListCustomersByAppAndVersion(ctx context.Context, appID string,
 				}
 			}
 		}
-		if len(matchingCustomers) == resp.TotalCustomers || len(resp.Customers) == 0 {
+		scanned += len(resp.Customers)
+		if (resp.TotalCustomers > 0 && scanned >= resp.TotalCustomers) || len(resp.Customers) == 0 {
 			// We've reached the end of the customer pages
 			break
 		}
