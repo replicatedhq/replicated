@@ -14,8 +14,8 @@ func (r *Commands) InitEnterprisePortalUserLsCmd(parent *cobra.Command) *cobra.C
 	opts := listEnterprisePortalUsersOpts{}
 
 	cmd := &cobra.Command{
-		Use:     "ls",
-		Aliases: []string{"list"},
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Short:   "List Enterprise Portal users",
 		Long: `List all users associated with the Enterprise Portal for an application.
 
@@ -26,19 +26,19 @@ pending invitations as well.
 Use the --include-invites flag to also list users who have been invited but
 haven't yet accepted their invitations.`,
 		Example: `# List all active Enterprise Portal users
-replicated enterprise-portal user ls
+replicated enterprise-portal user list
 
 # List all Enterprise Portal users, including pending invitations
-replicated enterprise-portal user ls --include-invites
+replicated enterprise-portal user list --include-invites
 
 # List Enterprise Portal users for a specific application
-replicated enterprise-portal user ls --app myapp
+replicated enterprise-portal user list --app myapp
 
 # List Enterprise Portal users and output in JSON format
-replicated enterprise-portal user ls --output json
+replicated enterprise-portal user list --output json
 
 # List all users, including invites, for a specific app in table format
-replicated enterprise-portal user ls --app myapp --include-invites --output table`,
+replicated enterprise-portal user list --app myapp --include-invites --output table`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.enterprisePortalUserLs(cmd, r.AppID, opts)
 		},

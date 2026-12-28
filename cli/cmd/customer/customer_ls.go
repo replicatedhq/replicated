@@ -15,9 +15,9 @@ func (r *Commands) InitCustomersLSCommand(parent *cobra.Command) *cobra.Command 
 	)
 
 	customersLsCmd := &cobra.Command{
-		Use:     "ls",
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
 		Short:   "List customers for the current application",
 		Long: `List customers associated with the current application.
 
@@ -29,12 +29,12 @@ By default, it shows all non-test customers. You can use flags to:
 
 The command requires an app to be set using the --app flag.`,
 		Example: `# List all customers for the current application
-replicated customer ls --app myapp
+replicated customer list --app myapp
 # Output results in JSON format
-replicated customer ls --app myapp --output json
+replicated customer list --app myapp --output json
 
 # Combine multiple flags
-replicated customer ls --app myapp --output json`,
+replicated customer list --app myapp --output json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.listCustomers(cmd, appVersion, includeTest)
 		},

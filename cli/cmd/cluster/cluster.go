@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -19,13 +19,13 @@ func (r *Commands) InitClusterCommand(parent *cobra.Command) *cobra.Command {
 replicated cluster create --distribution eks --version 1.31
 
 # List all clusters
-replicated cluster ls
+replicated cluster list
 
 # Remove a specific cluster by ID
-replicated cluster rm <cluster-id>
+replicated cluster delete <cluster-id>
 
 # List all nodegroups in a specific cluster
-replicated cluster nodegroup ls <cluster-id>`,
+replicated cluster nodegroup list <cluster-id>`,
 	}
 	parent.AddCommand(cmd)
 
@@ -177,7 +177,7 @@ func (r *Commands) getClusterIDFromArg(ctx context.Context, arg string) (string,
 	case 1:
 		return matchingClusters[0], nil
 	default:
-		return "", errors.Errorf("Multiple clusters found with name '%s'. Please use the cluster ID instead. Matching clusters: %s. To view all cluster IDs run `replicated cluster ls`",
+		return "", errors.Errorf("Multiple clusters found with name '%s'. Please use the cluster ID instead. Matching clusters: %s. To view all cluster IDs run `replicated cluster list`",
 			arg,
 			fmt.Sprintf("%s (and %d more)", matchingClusters[0], len(matchingClusters)-1))
 	}

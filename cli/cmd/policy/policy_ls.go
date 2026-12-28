@@ -10,16 +10,16 @@ import (
 
 func (r *Commands) InitPolicyList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "ls",
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
 		Short:   "List RBAC policies",
 		Long:    "List all RBAC policies for your team.",
 		Example: `  # List all policies
-  replicated policy ls
+  replicated policy list
 
   # List policies in JSON format
-  replicated policy ls --output json`,
+  replicated policy list --output json`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.policyList(cmd)
 		},

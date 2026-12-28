@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -21,10 +21,10 @@ type rmOptions struct {
 func (c *Commands) InitVMRemove(parent *cobra.Command) *cobra.Command {
 	r := &rmOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "rm ID_OR_NAME [ID_OR_NAME …]",
-		Aliases: []string{"delete"},
+		Use:     "delete ID_OR_NAME [ID_OR_NAME …]",
+		Aliases: []string{"rm"},
 		Short:   "Remove test VM(s) immediately, with options to filter by name, tag, or remove all VMs.",
-		Long: `The 'rm' command allows you to remove test VMs from your account immediately. You can specify one or more VM IDs or names directly, or use flags to filter which VMs to remove based on their tags, or simply remove all VMs at once.
+		Long: `The 'delete' command allows you to remove test VMs from your account immediately. You can specify one or more VM IDs or names directly, or use flags to filter which VMs to remove based on their tags, or simply remove all VMs at once.
 
 This command supports multiple filtering options, including removing VMs by their name or ID, by specific tags, or by specifying the '--all' flag to remove all VMs in your account.
 
@@ -32,19 +32,19 @@ When specifying a name that matches multiple VMs, all VMs with that name will be
 
 You can also use the '--dry-run' flag to simulate the removal without actually deleting the VMs.`,
 		Example: `# Remove a VM by ID or name
-replicated vm rm aaaaa11
+replicated vm delete aaaaa11
 
 # Remove multiple VMs by ID or name
-replicated vm rm aaaaa11 bbbbb22 ccccc33
+replicated vm delete aaaaa11 bbbbb22 ccccc33
 
 # Remove all VMs with a specific tag
-replicated vm rm --tag env=dev
+replicated vm delete --tag env=dev
 
 # Remove all VMs
-replicated vm rm --all
+replicated vm delete --all
 
 # Perform a dry run of removing all VMs
-replicated vm rm --all --dry-run`,
+replicated vm delete --all --dry-run`,
 		RunE:              r.removeVMs,
 		ValidArgsFunction: r.completeVMIDsAndNames,
 	}

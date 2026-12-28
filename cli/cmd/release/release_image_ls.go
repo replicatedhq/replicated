@@ -28,20 +28,21 @@ func (c *Commands) InitReleaseImageLS(parent *cobra.Command) *cobra.Command {
 	}
 
 	lsCmd := &cobra.Command{
-		Use:   "ls --channel CHANNEL_NAME_OR_ID [--version SEMVER] [--keep-proxy]",
-		Short: "List images in a channel's current or specified release",
-		Long:  "List all container images in the current release or a specific version of a channel",
+		Use:     "list --channel CHANNEL_NAME_OR_ID [--version SEMVER] [--keep-proxy]",
+		Aliases: []string{"ls"},
+		Short:   "List images in a channel's current or specified release",
+		Long:    "List all container images in the current release or a specific version of a channel",
 		Example: `# List images in current release of a channel by name
-replicated release image ls --channel Stable
+replicated release image list --channel Stable
 
 # List images in a specific version of a channel
-replicated release image ls --channel Stable --version 1.2.1
+replicated release image list --channel Stable --version 1.2.1
 
 # List images in a channel by ID  
-replicated release image ls --channel 2abc123
+replicated release image list --channel 2abc123
 
 # Keep proxy registry domains in the image names
-replicated release image ls --channel Stable --keep-proxy`,
+replicated release image list --channel Stable --keep-proxy`,
 	}
 
 	lsCmd.Flags().StringVarP(&r.Channel, "channel", "c", "", "The channel name, slug, or ID (required)")

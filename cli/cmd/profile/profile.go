@@ -41,13 +41,13 @@ replicated profile add dev --token=your-dev-token --api-origin=https://vendor-ap
 replicated profile edit dev --api-origin=https://vendor-api-noahecampbell.okteto.repldev.com
 
 # List all profiles
-replicated profile ls
+replicated profile list
 
 # Set default profile
 replicated profile set-default prod
 
 # Remove a profile
-replicated profile rm dev`,
+replicated profile delete dev`,
 	}
 	parent.AddCommand(cmd)
 

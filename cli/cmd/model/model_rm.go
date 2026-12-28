@@ -11,8 +11,8 @@ import (
 
 func (r *Commands) InitModelRemove(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "rm NAME",
-		Aliases:      []string{"delete"},
+		Use:          "delete NAME",
+		Aliases:      []string{"rm"},
 		Short:        "remove a model",
 		Long:         `remove a model`,
 		RunE:         r.removeModel,

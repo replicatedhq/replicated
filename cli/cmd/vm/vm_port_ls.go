@@ -7,19 +7,20 @@ import (
 
 func (r *Commands) InitVMPortLs(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "ls VM_ID_OR_NAME",
-		Short: "List vm ports for a vm.",
-		Long: `The 'vm port ls' command lists all the ports configured for a specific vm. You must provide the vm ID or name to retrieve and display the ports.
+		Use:     "list VM_ID_OR_NAME",
+		Aliases: []string{"ls"},
+		Short:   "List vm ports for a vm.",
+		Long: `The 'vm port list' command lists all the ports configured for a specific vm. You must provide the vm ID or name to retrieve and display the ports.
 
 This command is useful for viewing the current port configurations, protocols, and other related settings of your test vm. The output format can be customized to suit your needs, and the available formats include table, JSON, and wide views.`,
 		Example: `# List ports for a vm in the default table format
-replicated vm port ls VM_ID_OR_NAME
+replicated vm port list VM_ID_OR_NAME
 
 # List ports for a vm in JSON format
-replicated vm port ls VM_ID_OR_NAME --output json
+replicated vm port list VM_ID_OR_NAME --output json
 
 # List ports for a vm in wide format
-replicated vm port ls VM_ID_OR_NAME --output wide`,
+replicated vm port list VM_ID_OR_NAME --output wide`,
 		RunE:              r.vmPortList,
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: r.completeVMIDsAndNames,

@@ -204,3 +204,14 @@ vim config.yaml
 cat config.yaml | replicated release create --yaml -
 # SEQUENCE: 131
 ```
+
+### CLI v2 compatibility
+
+Use `list`, `get`, and `delete` in new scripts. Commands renamed from
+`ls`, `inspect`, and `rm` still accept their previous names.
+
+Use `replicated channel update Stable --semantic-versioning=true` or
+`--semantic-versioning=false`. The compatibility commands
+`replicated channel enable-semantic-versioning CHANNEL` and
+`replicated channel disable-semantic-versioning CHANNEL` remain callable
+but are hidden from help and completion.

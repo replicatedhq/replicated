@@ -9,9 +9,9 @@ import (
 
 func (r *Commands) InitModelList(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "ls",
+		Use:          "list",
+		Aliases:      []string{"ls"},
 		Args:         cobra.NoArgs,
-		Aliases:      []string{"list"},
 		Short:        "list models",
 		Long:         `list models`,
 		RunE:         r.listModels,

@@ -12,14 +12,15 @@ import (
 
 func (r *Commands) InitProfileRmCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "rm PROFILE",
-		Short: "Remove an authentication profile",
+		Use:     "delete PROFILE",
+		Aliases: []string{"rm"},
+		Short:   "Remove an authentication profile",
 		Long: `Remove an authentication profile by name.
 
 If the removed profile was the default profile, the default will be automatically
 set to another available profile (if any exist).`,
 		Example: `# Remove a profile
-replicated profile rm dev`,
+replicated profile delete dev`,
 		Args:         cobra.ExactArgs(1),
 		SilenceUsage: true,
 		RunE:         r.profileRm,

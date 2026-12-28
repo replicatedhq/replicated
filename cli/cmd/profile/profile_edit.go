@@ -71,7 +71,7 @@ func (r *editOptions) profileEdit(cmd *cobra.Command, args []string) error {
 	// Load existing profile
 	profile, err := credentials.GetProfile(profileName)
 	if err != nil {
-		return errors.Wrapf(err, "failed to load profile '%s'. Use 'replicated profile ls' to see available profiles", profileName)
+		return errors.Wrapf(err, "failed to load profile '%s'. Use 'replicated profile list' to see available profiles", profileName)
 	}
 
 	// Track if any changes were made

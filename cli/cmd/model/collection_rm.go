@@ -10,8 +10,8 @@ import (
 
 func (r *Commands) InitCollectionRemove(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:          "rm COLLECTION_ID",
-		Aliases:      []string{"delete"},
+		Use:          "delete COLLECTION_ID",
+		Aliases:      []string{"rm"},
 		Short:        "remove a collection",
 		Long:         `remove a collection, unlinking any model from the collection (but not deleting the model)`,
 		RunE:         r.removeCollection,

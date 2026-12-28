@@ -4,8 +4,8 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -20,10 +20,10 @@ type rmOptions struct {
 func (c *Commands) InitNetworkRemove(parent *cobra.Command) *cobra.Command {
 	r := &rmOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "rm ID_OR_NAME [ID_OR_NAME …]",
-		Aliases: []string{"delete"},
+		Use:     "delete ID_OR_NAME [ID_OR_NAME …]",
+		Aliases: []string{"rm"},
 		Short:   "Remove test network(s) immediately, with options to filter by name or remove all networks.",
-		Long: `The 'rm' command allows you to remove test networks from your account immediately. You can specify one or more network IDs or names directly, or use flags to filter which networks to remove based on their name or simply remove all networks at once.
+		Long: `The 'delete' command allows you to remove test networks from your account immediately. You can specify one or more network IDs or names directly, or use flags to filter which networks to remove based on their name or simply remove all networks at once.
 
 This command supports multiple filtering options, including removing networks by their name or by specifying the '--all' flag to remove all networks in your account.
 
@@ -31,19 +31,19 @@ When specifying a name that matches multiple networks, all networks with that na
 
 You can also use the '--dry-run' flag to simulate the removal without actually deleting the networks.`,
 		Example: `# Remove a network by ID or name
-replicated network rm aaaaa11
+replicated network delete aaaaa11
 
 # Remove multiple networks by ID or name
-replicated network rm aaaaa11 bbbbb22 ccccc33
+replicated network delete aaaaa11 bbbbb22 ccccc33
 
 # Remove all networks with a specific name
-replicated network rm --name test-network
+replicated network delete --name test-network
 
 # Remove all networks
-replicated network rm --all
+replicated network delete --all
 
 # Perform a dry run of removing all networks
-replicated network rm --all --dry-run`,
+replicated network delete --all --dry-run`,
 		RunE:              r.removeNetworks,
 		ValidArgsFunction: r.completeNetworkIDsAndNames,
 		Hidden:            true,

@@ -4,9 +4,9 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/manifoldco/promptui"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -25,9 +25,9 @@ type lsOptions struct {
 func (c *Commands) InitNetworkList(parent *cobra.Command) *cobra.Command {
 	r := &lsOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "ls",
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Args:    cobra.NoArgs,
-		Aliases: []string{"list"},
 		Short:   "List test networks",
 		Long:    ``,
 		RunE:    r.listNetworks,

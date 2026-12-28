@@ -11,8 +11,9 @@ import (
 
 func (r *Commands) InitDefaultShowCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:   "show KEY",
-		Short: "Show default value for a key",
+		Use:     "get KEY",
+		Aliases: []string{"show"},
+		Short:   "Show default value for a key",
 		Long: `Shows defaul values for the specified key.
 
 This command shows default values that will be used by other commands run by the current user.
@@ -23,7 +24,7 @@ Supported keys:
 The output can be customized using the --output flag to display results in
 either table or JSON format.`,
 		Example: `# Show default application
-replicated default show app
+replicated default get app
 `,
 		Args: cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {

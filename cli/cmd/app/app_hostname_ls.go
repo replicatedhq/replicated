@@ -13,8 +13,8 @@ import (
 
 func (r *Commands) InitAppHostnameListCommand(parent *cobra.Command) *cobra.Command {
 	cmd := &cobra.Command{
-		Use:     "ls",
-		Aliases: []string{"list"},
+		Use:     "list",
+		Aliases: []string{"ls"},
 		Short:   "List custom hostnames for an application",
 		Long: `List all custom hostnames configured for an application.
 
@@ -26,10 +26,10 @@ This command fetches and displays all custom hostname configurations including:
 
 The app ID or slug can be provided via the --app flag or from the .replicated config file.`,
 		Example: `# List all custom hostnames for an app
-replicated app hostname ls --app myapp
+replicated app hostname list --app myapp
 
 # List hostnames and output as JSON
-replicated app hostname ls --app myapp --output json`,
+replicated app hostname list --app myapp --output json`,
 		PreRunE: func(cmd *cobra.Command, args []string) error {
 			// Resolve app using full precedence: --app flag > REPLICATED_APP > .replicated > cache default
 			resolved := r.ResolveAppSlugOrID(r.AppSelector)

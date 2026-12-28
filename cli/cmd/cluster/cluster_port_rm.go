@@ -16,22 +16,22 @@ type portRmOptions struct {
 func (c *Commands) InitClusterPortRm(parent *cobra.Command) *cobra.Command {
 	r := &portRmOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:     "rm CLUSTER_ID_OR_NAME --id PORT_ID",
-		Aliases: []string{"delete"},
+		Use:     "delete CLUSTER_ID_OR_NAME --id PORT_ID",
+		Aliases: []string{"rm"},
 		Short:   "Remove cluster port by ID.",
-		Long: `The 'cluster port rm' command removes a specific port from a cluster. You must provide the ID or name of the cluster and either the ID of the port or the port number and protocol(s) to remove.
+		Long: `The 'cluster port delete' command removes a specific port from a cluster. You must provide the ID or name of the cluster and either the ID of the port or the port number and protocol(s) to remove.
 
 This command is useful for managing the network settings of your test clusters by allowing you to clean up unused or incorrect ports. After removing a port, the updated list of ports will be displayed.
 
 Note that you can only use either the port ID or port number when removing a port, not both at the same time.`,
 		Example: `# Remove a port using its ID
-replicated cluster port rm CLUSTER_ID_OR_NAME --id PORT_ID
+replicated cluster port delete CLUSTER_ID_OR_NAME --id PORT_ID
 
 # Remove a port using its number (deprecated)
-replicated cluster port rm CLUSTER_ID_OR_NAME --port 8080 --protocol http,https
+replicated cluster port delete CLUSTER_ID_OR_NAME --port 8080 --protocol http,https
 
 # Remove a port and display the result in JSON format
-replicated cluster port rm CLUSTER_ID_OR_NAME --id PORT_ID --output json`,
+replicated cluster port delete CLUSTER_ID_OR_NAME --id PORT_ID --output json`,
 		RunE:              r.clusterPortRemove,
 		Args:              cobra.ExactArgs(1),
 		ValidArgsFunction: r.completeClusterIDsAndNames,
