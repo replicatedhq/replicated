@@ -101,6 +101,8 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 	cmd.Flags().StringVar(&r.OutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Existing contents of the directory are removed before each run. The directory is preserved after the command completes.")
 	cmd.Flags().BoolVar(&r.NoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote-to.")
 
+	cmd.MarkFlagsMutuallyExclusive("quiet", "no-upload")
+
 	// The parent resolves the default app. Config-driven creation uses the
 	// app specified by .replicated instead, just as it did before registration.
 	cmd.PreRunE = func(cmd *cobra.Command, args []string) error {
@@ -110,7 +112,6 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 		return nil
 	}
 
-	cmd.MarkFlagsMutuallyExclusive("quiet", "no-upload")
 	r.AddManifestFile(cmd, &r.YAMLDir, r.releaseCreate)
 }
 
