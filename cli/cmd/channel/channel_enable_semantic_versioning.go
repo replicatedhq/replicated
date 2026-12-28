@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/spf13/cobra"
 )
 
@@ -21,7 +23,7 @@ func (r *Commands) InitChannelEnableSemanticVersioning(parent *cobra.Command) {
 
 func (r *Commands) channelEnableSemanticVersioning(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if len(args) != 1 {

@@ -186,7 +186,7 @@ func validateClusterPrepareFlags(args prepareOptions) error {
 
 func (r *prepareOptions) prepareCluster(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	log := r.Progress()

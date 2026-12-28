@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/pkg/errors"
 	"github.com/spf13/cobra"
 
@@ -49,7 +51,7 @@ replicated customer inspect --app myapp "Acme Inc"`,
 
 func (r *Commands) inspectCustomer(cmd *cobra.Command, customer string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if customer == "" {

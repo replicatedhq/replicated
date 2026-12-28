@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/spf13/cobra"
 )
@@ -16,7 +18,7 @@ type releaseSequenceOptions struct {
 
 func (r *releaseSequenceOptions) resolve(cmd *cobra.Command, selector string) (string, int64, error) {
 	if !r.HasApp() {
-		return "", 0, errors.New("no app specified")
+		return "", 0, cmdutil.ErrNoApp
 	}
 	byChannel := cmd.Flags().Changed("channel-sequence")
 	byRelease := cmd.Flags().Changed("release-sequence")

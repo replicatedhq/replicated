@@ -1,7 +1,9 @@
 package cmdutil
 
 import (
+	"encoding/json"
 	"fmt"
+	"os"
 	"strings"
 	"time"
 
@@ -37,12 +39,33 @@ func (e VMTimeoutError) Error() string {
 	return "wait duration exceeded"
 }
 
+var ErrNoApp = errors.New("no app specified")
+
 func PrintIfError(cmd *cobra.Command, err error) {
 	if err == nil {
 		return
 	}
 
-	cmd.SilenceUsage = true
+	format := os.Getenv("REPLICATED_OUTPUT")
+	if f := cmd.Flags().Lookup("output"); f != nil && f.Changed {
+		format = f.Value.String()
+	}
+	hint := ""
+	if errors.Is(err, ErrNoApp) {
+		hint = "Run 'replicated app list', then use --app <slug> or set REPLICATED_APP."
+	}
+	if format == "json" {
+		_ = json.NewEncoder(cmd.ErrOrStderr()).Encode(struct {
+			Error string `json:"error"`
+			Code  int    `json:"exitCode"`
+			Hint  string `json:"hint,omitempty"`
+		}{err.Error(), ExitCode(err), hint})
+		return
+	}
+	if hint != "" {
+		fmt.Fprintf(cmd.ErrOrStderr(), "Error: %s\n\n%s\n", err, hint)
+		return
+	}
 
 	var apiErr api.APIError
 	var clusterErr ClusterTimeoutError
@@ -51,8 +74,10 @@ func PrintIfError(cmd *cobra.Command, err error) {
 	case errors.As(err, &apiErr):
 		err := apiErr
 		fmt.Fprintf(cmd.ErrOrStderr(), "ERROR: %d\n", err.StatusCode)
-		fmt.Fprintf(cmd.ErrOrStderr(), "METHOD: %s\n", err.Method)
-		fmt.Fprintf(cmd.ErrOrStderr(), "ENDPOINT: %s\n", err.Endpoint)
+		if debug, _ := cmd.Flags().GetBool("debug"); debug {
+			fmt.Fprintf(cmd.ErrOrStderr(), "METHOD: %s\n", err.Method)
+			fmt.Fprintf(cmd.ErrOrStderr(), "ENDPOINT: %s\n", err.Endpoint)
+		}
 		fmt.Fprintln(cmd.ErrOrStderr(), err.Message) // note that this can have multiple lines
 	case errors.As(err, &clusterErr):
 		err := clusterErr

@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
-	"github.com/replicatedhq/replicated/internal/poll"
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/internal/poll"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -184,7 +184,6 @@ func (r *createOptions) createCluster(cmd *cobra.Command, args []string) error {
 		var timeout cmdutil.ClusterTimeoutError
 		if errors.As(err, &timeout) {
 			// Still print the partially ready cluster below, then exit 124.
-			cmdutil.PrintIfError(cmd, err)
 			waitTimeout = err
 		} else {
 			return err

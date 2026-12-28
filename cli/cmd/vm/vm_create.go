@@ -5,10 +5,10 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/replicatedhq/replicated/internal/poll"
-	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/pkg/errors"
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 	"github.com/replicatedhq/replicated/cli/print"
+	"github.com/replicatedhq/replicated/internal/poll"
 	"github.com/replicatedhq/replicated/pkg/api"
 	"github.com/replicatedhq/replicated/pkg/namesgenerator"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -158,7 +158,6 @@ func (r *createOptions) createVM(cmd *cobra.Command, args []string) error {
 		var timeout cmdutil.VMTimeoutError
 		if errors.As(err, &timeout) {
 			// Still print the partially ready VMs below, then exit 124.
-			cmdutil.PrintIfError(cmd, err)
 			waitTimeout = err
 		} else {
 			return err

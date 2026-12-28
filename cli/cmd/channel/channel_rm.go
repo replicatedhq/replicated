@@ -25,7 +25,7 @@ func (r *Commands) InitChannelRemove(parent *cobra.Command) {
 
 func (r *Commands) channelRemove(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if len(args) != 1 {

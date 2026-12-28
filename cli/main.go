@@ -25,5 +25,12 @@ func run() error {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
 	go func() { <-ctx.Done(); stop() }()
-	return root.ExecuteContext(ctx)
+	root.SilenceUsage = true
+	root.SilenceErrors = true
+	selected, err := root.ExecuteContextC(ctx)
+	if selected == nil {
+		selected = root
+	}
+	cmdutil.PrintIfError(selected, err)
+	return err
 }

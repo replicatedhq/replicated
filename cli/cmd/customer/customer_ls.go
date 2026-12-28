@@ -50,7 +50,7 @@ replicated customer ls --app myapp --output json`,
 
 func (r *Commands) listCustomers(cmd *cobra.Command, appVersion string, includeTest bool) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if appVersion == "" {

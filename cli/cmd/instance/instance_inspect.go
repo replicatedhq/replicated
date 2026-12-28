@@ -17,12 +17,11 @@ type inspectOptions struct {
 func (c *Commands) InitInstanceInspectCommand(parent *cobra.Command) *cobra.Command {
 	r := &inspectOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:           "inspect",
-		Short:         "Show full details for a customer instance",
-		Long:          `Show full details for a customer instance`,
-		RunE:          r.inspectInstance,
-		SilenceUsage:  false,
-		SilenceErrors: true, // this command uses custom error printing
+		Use:          "inspect",
+		Short:        "Show full details for a customer instance",
+		Long:         `Show full details for a customer instance`,
+		RunE:         r.inspectInstance,
+		SilenceUsage: false,
 	}
 	parent.AddCommand(cmd)
 	cmd.Flags().StringVar(&r.Customer, "customer", "", "Customer Name or ID")
@@ -32,12 +31,9 @@ func (c *Commands) InitInstanceInspectCommand(parent *cobra.Command) *cobra.Comm
 }
 
 func (r *inspectOptions) inspectInstance(cmd *cobra.Command, _ []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if r.Customer == "" {

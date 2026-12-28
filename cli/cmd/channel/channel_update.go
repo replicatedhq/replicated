@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/spf13/cobra"
 )
 
@@ -17,7 +19,7 @@ func (r *Commands) InitChannelUpdate(parent *cobra.Command) {
 		SilenceUsage: true,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if !r.HasApp() {
-				return fmt.Errorf("no app specified")
+				return cmdutil.ErrNoApp
 			}
 			channel, err := r.API.GetChannelByName(cmd.Context(), r.AppID, args[0])
 			if err != nil {

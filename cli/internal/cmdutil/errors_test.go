@@ -2,6 +2,7 @@ package cmdutil
 
 import (
 	"bytes"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"testing"
@@ -56,4 +57,20 @@ func TestWrappedDiagnostics(t *testing.T) {
 	PrintIfError(cmd, fmt.Errorf("request: %w", api.APIError{Method: "GET", StatusCode: 502, Message: "unavailable"}))
 	require.Contains(t, out.String(), "ERROR: 502")
 	require.Contains(t, out.String(), "unavailable")
+}
+
+func TestApplicationErrorFormats(t *testing.T) {
+	var out bytes.Buffer
+	c := &cobra.Command{}
+	c.SetErr(&out)
+	t.Setenv("REPLICATED_OUTPUT", "table")
+	PrintIfError(c, ErrNoApp)
+	require.Contains(t, out.String(), "replicated app list")
+	out.Reset()
+	t.Setenv("REPLICATED_OUTPUT", "json")
+	PrintIfError(c, NewExitError(2, ErrNoApp))
+	var result map[string]any
+	require.NoError(t, json.Unmarshal(out.Bytes(), &result))
+	require.Equal(t, float64(2), result["exitCode"])
+	require.Contains(t, result["hint"], "--app")
 }

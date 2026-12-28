@@ -72,8 +72,7 @@ replicated customer create --app myapp --name "Full Options Inc" --custom-id "FU
 		RunE: func(cmd *cobra.Command, args []string) error {
 			return r.createCustomer(cmd, opts)
 		},
-		SilenceUsage:  false,
-		SilenceErrors: false,
+		SilenceUsage: false,
 	}
 
 	parent.AddCommand(cmd)
@@ -110,13 +109,10 @@ replicated customer create --app myapp --name "Full Options Inc" --custom-id "FU
 }
 
 func (r *Commands) createCustomer(cmd *cobra.Command, opts createCustomerOpts) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	// Validation
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if err := validateCustomerType(opts.CustomerType); err != nil {

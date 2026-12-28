@@ -17,14 +17,13 @@ type lsOptions struct {
 func (c *Commands) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 	r := &lsOptions{Commands: c}
 	cmd := &cobra.Command{
-		Use:           "ls",
-		Args:          cmdutil.NoPositionalArgs,
-		Aliases:       []string{"list"},
-		Short:         "list customer instances",
-		Long:          `list customer instances`,
-		RunE:          r.listInstances,
-		SilenceUsage:  false,
-		SilenceErrors: true, // this command uses custom error printing
+		Use:          "ls",
+		Args:         cmdutil.NoPositionalArgs,
+		Aliases:      []string{"list"},
+		Short:        "list customer instances",
+		Long:         `list customer instances`,
+		RunE:         r.listInstances,
+		SilenceUsage: false,
 	}
 
 	parent.AddCommand(cmd)
@@ -36,12 +35,9 @@ func (c *Commands) InitInstanceLSCommand(parent *cobra.Command) *cobra.Command {
 }
 
 func (r *lsOptions) listInstances(cmd *cobra.Command, _ []string) (err error) {
-	defer func() {
-		cmdutil.PrintIfError(cmd, err)
-	}()
 
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if r.Customer == "" {

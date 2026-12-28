@@ -42,7 +42,7 @@ func (c *Commands) InitReleaseUpdate(parent *cobra.Command) {
 
 func (r *updateOptions) releaseUpdate(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	specSources := []string{

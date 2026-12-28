@@ -18,9 +18,6 @@ import (
 // prepare only runs for the selected command. Local commands, help and
 // documentation do not open the cache or load credentials.
 func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err error) {
-	if cmd.SilenceErrors {
-		defer func() { cmdutil.PrintIfError(cmd, err) }()
-	}
 	r.ResolveOutputFormat(cmd)
 	switch r.OutputFormat {
 	case "table", "json", "wide":

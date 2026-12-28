@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/replicatedhq/replicated/cli/print"
 	"github.com/replicatedhq/replicated/pkg/types"
 	"github.com/spf13/cobra"
@@ -58,7 +60,7 @@ replicated release image ls --channel Stable --keep-proxy`,
 
 func (r *imageLsOptions) releaseImageLS(cmd *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	if r.Channel == "" {

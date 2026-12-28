@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strconv"
 
+	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
+
 	"github.com/pkg/errors"
 	kotsrelease "github.com/replicatedhq/replicated/pkg/kots/release"
 	"github.com/spf13/cobra"
@@ -60,7 +62,7 @@ replicated release download 1 --output-dir ./manifests`,
 
 func (r *downloadOptions) releaseDownload(command *cobra.Command, args []string) error {
 	if !r.HasApp() {
-		return errors.New("no app specified")
+		return cmdutil.ErrNoApp
 	}
 
 	log := r.Progress()
