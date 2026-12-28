@@ -55,9 +55,29 @@ func publishStage(stage, output string) error {
 	if err := checkOutput(dest); err != nil {
 		return err
 	}
-	// Rename cannot replace an existing directory on all platforms.
-	if err := os.Remove(dest); err != nil && !os.IsNotExist(err) {
+	if _, err := os.Lstat(dest); os.IsNotExist(err) {
+		return os.Rename(stage, dest)
+	} else if err != nil {
 		return err
 	}
-	return os.Rename(stage, dest)
+	// Preserve an existing empty directory, including its permissions and ACLs.
+	// Staging is flat and on the same filesystem. Links never replace files.
+	entries, err := os.ReadDir(stage)
+	if err != nil {
+		return err
+	}
+	for i, entry := range entries {
+		if err := os.Link(filepath.Join(stage, entry.Name()), filepath.Join(dest, entry.Name())); err != nil {
+			for _, linked := range entries[:i] {
+				path := filepath.Join(dest, linked.Name())
+				src, _ := os.Lstat(filepath.Join(stage, linked.Name()))
+				dst, _ := os.Lstat(path)
+				if src != nil && dst != nil && os.SameFile(src, dst) {
+					os.Remove(path)
+				}
+			}
+			return err
+		}
+	}
+	return os.RemoveAll(stage)
 }
