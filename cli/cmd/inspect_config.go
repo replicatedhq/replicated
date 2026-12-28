@@ -64,7 +64,7 @@ type settingRow struct {
 }
 
 func (r *Commands) addInspection(parent *cobra.Command) {
-	for _, name := range []string{"show", "explain"} {
+	for _, name := range []string{"get", "explain"} {
 		c := &cobra.Command{
 			Use:     name,
 			Args:    cobra.NoArgs,
@@ -72,6 +72,9 @@ func (r *Commands) addInspection(parent *cobra.Command) {
 			Long:    "Show locally resolved settings without contacting the API or VM metadata service.",
 			Example: "replicated config " + name + " --output json",
 			RunE:    func(cmd *cobra.Command, _ []string) error { return r.inspectConfig(cmd, name == "explain") },
+		}
+		if name == "get" {
+			c.Aliases = []string{"show"}
 		}
 		if name == "explain" {
 			c.Short = "Explain which flags, environment or files supplied local settings"
