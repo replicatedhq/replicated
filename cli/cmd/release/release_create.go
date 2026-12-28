@@ -17,7 +17,6 @@ import (
 
 	"github.com/replicatedhq/replicated/cli/internal/cmdutil"
 
-	"github.com/google/uuid"
 	"github.com/pkg/errors"
 	"github.com/replicatedhq/replicated/pkg/logger"
 	"github.com/replicatedhq/replicated/pkg/types"
@@ -97,7 +96,7 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 	cmd.Flags().BoolVar(&r.AutoDefaults, "auto", false, "generate default values for use in CI")
 	cmd.Flag("auto").Deprecated = "use a .replicated file instead"
 	cmd.Flags().BoolVar(&r.AutoDefaultsAccept, "confirm-auto", false, "skip the confirmation prompt")
-	cmd.Flags().StringVar(&r.OutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Existing contents of the directory are removed before each run. The directory is preserved after the command completes.")
+	cmd.Flags().StringVar(&r.OutputDir, "output-dir", "", "Stage the release artifacts (packaged charts and manifests) to this directory. Choose a new or empty directory. The directory is preserved after the command completes.")
 	cmd.Flags().BoolVar(&r.NoUpload, "no-upload", false, "Build the release locally but do not upload it. Use with --output-dir to inspect or reuse the staged artifacts. Cannot be used with --promote-to.")
 
 	// The parent resolves the default app. Config-driven creation uses the
@@ -327,13 +326,18 @@ Prepared to create release with defaults:
 			outDir = r.OutputDir
 		}
 		if !useConfigFlow {
-			if err := resetOutputDir(outDir); err != nil {
-				return errors.Wrapf(err, "reset output-dir %s", outDir)
+			stage, err := newStage(outDir)
+			if err != nil {
+				return err
+			}
+			defer os.RemoveAll(stage)
+			if err := os.WriteFile(filepath.Join(stage, "release.json"), []byte(releaseSpec), 0644); err != nil {
+				return err
+			}
+			if err := publishStage(stage, outDir); err != nil {
+				return err
 			}
 			payloadPath := filepath.Join(outDir, "release.json")
-			if err := os.WriteFile(payloadPath, []byte(releaseSpec), 0644); err != nil {
-				return errors.Wrapf(err, "write release payload to %s", payloadPath)
-			}
 			log.ChildActionWithoutSpinner("Release payload written to %s", payloadPath)
 		} else {
 			log.ChildActionWithoutSpinner("Release artifacts staged in %s", outDir)
@@ -477,21 +481,15 @@ func (r *createOptions) validateReleaseCreateParams() error {
 // If r.OutputDir is set, that directory is used (and
 // populated) instead of a temporary directory.
 func (r *createOptions) createReleaseFromConfig(config *project.Config, log *logger.Logger) (stagingDir string, releaseYAML string, err error) {
-	if r.OutputDir != "" {
-		stagingDir, err = filepath.Abs(r.OutputDir)
-		if err != nil {
-			return "", "", errors.Wrapf(err, "resolve output-dir %s", r.OutputDir)
-		}
-		if err = resetOutputDir(stagingDir); err != nil {
-			return "", "", errors.Wrapf(err, "reset output-dir %s", stagingDir)
-		}
-	} else {
-		stagingDir = filepath.Join(os.TempDir(), fmt.Sprintf("replicated-release-%s", uuid.New().String()))
-		if err = os.MkdirAll(stagingDir, 0755); err != nil {
-			return "", "", errors.Wrapf(err, "create staging directory %s", stagingDir)
-		}
+	stagingDir, err = newStage(r.OutputDir)
+	if err != nil {
+		return "", "", err
 	}
-
+	defer func(dir string) {
+		if err != nil {
+			os.RemoveAll(dir)
+		}
+	}(stagingDir)
 	// Package all charts
 	log.ActionWithSpinner("Packaging charts")
 	var packagedCharts []string
@@ -550,23 +548,13 @@ func (r *createOptions) createReleaseFromConfig(config *project.Config, log *log
 	}
 	log.FinishSpinner()
 
+	if r.OutputDir != "" {
+		if err = publishStage(stagingDir, r.OutputDir); err != nil {
+			return "", "", err
+		}
+		return r.OutputDir, releaseYAML, nil
+	}
 	return stagingDir, releaseYAML, nil
-}
-
-// resetOutputDir removes any existing contents of dir and re-creates it empty,
-// so each run produces a clean staging directory. If dir does not exist it is
-// created.
-func resetOutputDir(dir string) error {
-	if dir == "" {
-		return errors.New("output-dir path is empty")
-	}
-	if err := os.RemoveAll(dir); err != nil {
-		return errors.Wrapf(err, "remove existing output-dir %s", dir)
-	}
-	if err := os.MkdirAll(dir, 0755); err != nil {
-		return errors.Wrapf(err, "create output-dir %s", dir)
-	}
-	return nil
 }
 
 // copyFile copies a file from src to dst
@@ -577,7 +565,7 @@ func copyFile(src, dst string) error {
 	}
 	defer sourceFile.Close()
 
-	destFile, err := os.Create(dst)
+	destFile, err := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0644)
 	if err != nil {
 		return errors.Wrapf(err, "create destination file %s", dst)
 	}
