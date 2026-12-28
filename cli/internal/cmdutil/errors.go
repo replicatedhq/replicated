@@ -1,11 +1,13 @@
 package cmdutil
 
 import (
-	"fmt"
 	"errors"
+	"fmt"
 
 	"github.com/replicatedhq/replicated/pkg/api"
 )
+
+var ErrNoApp = errors.New("no app specified")
 
 // ExitError is a command failure that should terminate the process with a
 // specific exit code. It must only be converted to os.Exit at the process
