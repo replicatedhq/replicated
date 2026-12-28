@@ -39,12 +39,10 @@ func (c *Client) ListVMs(ctx context.Context, includeTerminated bool, startTime 
 			return nil, errors.Wrapf(err, "list vms page %d", page)
 		}
 
-		if len(allVMs) == vms.TotalVMs || len(vms.VMs) == 0 {
+		allVMs = append(allVMs, vms.VMs...)
+		if len(vms.VMs) == 0 || (vms.TotalVMs > 0 && len(allVMs) >= vms.TotalVMs) {
 			break
 		}
-
-		allVMs = append(allVMs, vms.VMs...)
-
 		page = page + 1
 	}
 	return allVMs, nil

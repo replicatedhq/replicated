@@ -592,6 +592,9 @@ func copyFile(src, dst string) error {
 
 // resolveApp resolves the app by querying the API with the current appID or appSlug
 func (r *createOptions) resolveApp(ctx context.Context) error {
+	if r.AppID != "" && r.AppSlug != "" {
+		return nil
+	}
 	if r.AppID == "" && r.AppSlug == "" {
 		return nil // nothing to resolve
 	}
