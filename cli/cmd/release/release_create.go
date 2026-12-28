@@ -54,7 +54,7 @@ func (c *Commands) InitReleaseCreate(parent *cobra.Command) {
 		Args:  cmdutil.NoPositionalArgs,
 		Short: "Create a new release",
 		Long: `Create a new release by providing application manifests for the next release in
-your sequence.
+your sequence. Use --no-upload to skip vendor API setup. Adding --lint may require API access.
 
 If no flags are provided, the command will automatically use the configuration from
 .replicated file in the current directory (or parent directories). The config should
@@ -109,6 +109,7 @@ replicated release create --version 1.0.0 --promote-to Unstable --required`,
 		return nil
 	}
 
+	cmdutil.Require(cmd, cmdutil.WithReleaseSource)
 	r.AddManifestFile(cmd, &r.YAMLDir, r.releaseCreate)
 }
 
@@ -209,10 +210,11 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 			return err
 		}
 
-		if err := r.resolveApp(cmd.Context()); err != nil {
-			return errors.Wrap(err, "resolve app from config")
+		if !r.NoUpload || r.Lint {
+			if err := r.resolveApp(cmd.Context()); err != nil {
+				return errors.Wrap(err, "resolve app from config")
+			}
 		}
-
 		// Defer cleanup of staging directory unless the user asked for the
 		// artifacts to be persisted (--output-dir) or to skip upload (--no-upload),
 		// in which case they likely want to inspect the staged files.
@@ -225,8 +227,8 @@ func (r *createOptions) releaseCreate(cmd *cobra.Command, args []string) (err er
 
 	// When using config flow, we've already loaded and resolved the app
 	// For non-config flow, check if app was provided
-	if !useConfigFlow && !r.HasApp() {
-		return errors.New("no app specified")
+	if (!r.NoUpload || r.Lint) && !useConfigFlow && !r.HasApp() {
+		return cmdutil.ErrNoApp
 	}
 
 	if r.AutoDefaults {

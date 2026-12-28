@@ -6,13 +6,14 @@ import "github.com/spf13/cobra"
 type Requirement string
 
 const (
-	WithLint      Requirement = "lint"
-	Local         Requirement = "local"
-	WithCache     Requirement = "cache"
-	WithAPI       Requirement = "api"
-	WithApp       Requirement = "app"
-	WithPolicyApp Requirement = "policy-app"
-	WithCachedAPI Requirement = "cached-api"
+	WithReleaseSource Requirement = "release-source"
+	WithLint          Requirement = "lint"
+	Local             Requirement = "local"
+	WithCache         Requirement = "cache"
+	WithAPI           Requirement = "api"
+	WithApp           Requirement = "app"
+	WithPolicyApp     Requirement = "policy-app"
+	WithCachedAPI     Requirement = "cached-api"
 )
 const requirementKey = "replicated.io/requires"
 

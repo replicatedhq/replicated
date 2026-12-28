@@ -34,6 +34,14 @@ func (r *Commands) prepare(cmd *cobra.Command, need cmdutil.Requirement) (err er
 		}
 		need = cmdutil.WithApp
 	}
+	if need == cmdutil.WithReleaseSource {
+		local, _ := cmd.Flags().GetBool("no-upload")
+		lint, _ := cmd.Flags().GetBool("lint")
+		if local && !lint {
+			return nil
+		}
+		need = cmdutil.WithApp
+	}
 	if need != cmdutil.WithAPI && r.Cache == nil {
 		r.Cache, err = replicatedcache.InitCache()
 		if err != nil {
